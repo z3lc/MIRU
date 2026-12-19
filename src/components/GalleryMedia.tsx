@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { BooruPost } from "../booru";
-import { imageReferrerPolicy } from "../lib/media";
+import { displayMediaUrl, imageReferrerPolicy } from "../lib/media";
 import { logGalleryImageDiagnostic } from "../lib/galleryImageDiagnostics";
 
 type ActiveVideoPreview = {
@@ -111,11 +111,12 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
   const isGif = post.mediaKind === "gif";
   const isAnimated = isVideo || isGif;
   const videoFailed = failedVideoUrl === post.imageUrl;
-  const preview = post.previewUrl || post.sampleUrl || src;
+  const preview = displayMediaUrl(post.previewUrl || post.sampleUrl || src, post.source);
+  const fullImage = displayMediaUrl(post.imageUrl, post.source);
   const effectiveSource = isVideo
     ? (hovered ? `${preview} (poster) + ${post.imageUrl} (video)` : `${preview} (poster)`)
     : isGif
-      ? (hovered ? post.imageUrl : preview)
+      ? (hovered ? fullImage : preview)
       : src;
   const previousSource = useRef(effectiveSource);
 
@@ -217,7 +218,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
           )}
         </>
       ) : isGif ? (
-        <img className="gallery-image" src={hovered && inViewport ? post.imageUrl : preview} referrerPolicy={imageReferrerPolicy(hovered && inViewport ? post.imageUrl : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered && inViewport ? post.imageUrl : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered && inViewport ? post.imageUrl : preview, event)} />
+        <img className="gallery-image" src={hovered && inViewport ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered && inViewport ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered && inViewport ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered && inViewport ? fullImage : preview, event)} />
       ) : (
         <GalleryImage key={src} src={src} alt="" width={post.width} height={post.height} postId={post.id} />
       )}

@@ -1,9 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
+import { documentDir, join } from "@tauri-apps/api/path";
 import type { BooruPost } from "../../booru";
 import type { Download } from "../../types/download";
 import type { Settings } from "../../types/settings";
 import type { Dispatch, SetStateAction } from "react";
+import { isIos } from "../../lib/platform";
 
 export function useMediaActions(settings:Settings,setDownloads:Dispatch<SetStateAction<Download[]>>,clearSelection:()=>void,onSuccessfulMedia: (post:BooruPost)=>void = () => {}) {
 async function addToPhotoPrism(post: BooruPost) {
@@ -36,6 +38,8 @@ async function addToPhotoPrism(post: BooruPost) {
     await invoke<string>("photoprism_upload", {
       serverUrl: settings.photoPrismUrl,
       imageUrl: post.imageUrl,
+      provider: post.source,
+      postId: post.sourceId || String(post.id),
     });
     onSuccessfulMedia(post);
 
@@ -77,7 +81,10 @@ async function addToPhotoPrism(post: BooruPost) {
     `miru-${post.source.toLowerCase().replace(/[^a-z0-9]/g, "")}-${post.id}.${extension}`;
 
   try {
-    const path = await save({
+    const ios = isIos();
+    const selectedPath = ios
+      ? await join(await documentDir(), filename)
+      : await save({
       title: "Save media",
       defaultPath: filename,
       filters: [{
@@ -86,7 +93,8 @@ async function addToPhotoPrism(post: BooruPost) {
       }],
     });
 
-    if (!path) return;
+    if (!selectedPath) return;
+    const path = selectedPath;
 
     const download: Download = {
       name: filename,
@@ -107,13 +115,17 @@ setDownloads(current => [download, ...current]);
 clearSelection();
 
     try {
-      await invoke("download_image", { url, path });
+      const savedPath = await invoke<string>("download_image", {
+        url,
+        path: selectedPath,
+        filename,
+      });
       onSuccessfulMedia(post);
 
       setDownloads(current =>
         current.map(item =>
           item.path === path
-            ? { ...item, status: "Saved" }
+            ? { ...item, path: savedPath, destination: ios ? "Files · On My iPhone · MIRU" : item.destination, status: "Saved" }
             : item
         )
       );

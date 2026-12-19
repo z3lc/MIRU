@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Settings, WarpStatus } from "../../types/settings";
+import { isIos } from "../../lib/platform";
 
 export function useWarp(settings: Settings, updateSettings: (patch: Partial<Settings>) => void) {
   const [warpStatus, setWarpStatus] = useState<WarpStatus>({
@@ -19,6 +20,12 @@ const [warpLastTest, setWarpLastTest] = useState<string | null>(null);
   let cancelled = false;
 
   async function restoreWarp() {
+    if (isIos()) {
+      updateSettings({ warpEnabled: false });
+      setWarpStatus({ enabled: false, starting: false, connected: false, message: "Cloudflare WARP is unavailable on iOS.", lastLog: "" });
+      setWarpInitialised(true);
+      return;
+    }
     try {
       const status = settings.warpEnabled
         ? await invoke<WarpStatus>("warp_start")
@@ -55,6 +62,7 @@ const [warpLastTest, setWarpLastTest] = useState<string | null>(null);
   };
 }, []);
 async function changeWarpEnabled(enabled: boolean) {
+  if (isIos()) return;
   if (warpBusy) return;
 
   setWarpBusy(true);
@@ -125,6 +133,7 @@ async function changeWarpEnabled(enabled: boolean) {
 }
 
 async function testWarpConnection() {
+  if (isIos()) return;
   if (warpBusy || warpTesting) return;
 
   if (!settings.warpEnabled) {

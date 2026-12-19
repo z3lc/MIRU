@@ -9,7 +9,13 @@ use keyring::Entry;
 use reqwest::multipart::{Form, Part};
 use uuid::Uuid;
 use base64::Engine;
+#[cfg(not(target_os = "ios"))]
 mod warp;
+#[cfg(target_os = "ios")]
+#[path = "warp_ios.rs"]
+mod warp;
+mod yanderefix;
+mod photoprism_filename;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -609,7 +615,12 @@ async fn fetch_source(
 }
 
 fn source_keyring(source: &str) -> Result<Entry, String> {
-    Entry::new("miru", &format!("source-{source}" )).map_err(|e| format!("Secure credential storage unavailable: {e}"))
+    credential_entry(&format!("source-{source}" )).map_err(|e| format!("Secure credential storage unavailable: {e}"))
+}
+
+fn credential_entry(user: &str) -> Result<Entry, keyring::Error> {
+    // Entry::new uses the default iOS keychain and keeps MIRU's service name.
+    Entry::new("miru", user)
 }
 
 fn load_source_credentials(source: &str) -> Result<Value, String> {
@@ -925,10 +936,33 @@ let responses = futures_util::future::join_all(
 async fn download_image(
     app: AppHandle,
     url: String,
-    path: String,
-) -> Result<(), String> {
+    path: Option<String>,
+    _filename: Option<String>,
+) -> Result<String, String> {
     use std::io::Write;
     use tauri::Emitter;
+
+    let destination = if let Some(path) = path {
+        #[cfg(target_os = "ios")]
+        {
+            reqwest::Url::parse(&path).ok().and_then(|url| url.to_file_path().ok())
+                .unwrap_or_else(|| std::path::PathBuf::from(path))
+        }
+        #[cfg(not(target_os = "ios"))]
+        { std::path::PathBuf::from(path) }
+    } else {
+        #[cfg(target_os = "ios")]
+        {
+            let safe_name: String = _filename.unwrap_or_else(|| "miru-download.jpg".into())
+                .chars().map(|character| if character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '_') { character } else { '_' }).collect();
+            let directory = app.path().document_dir().map_err(|e| format!("Could not find the iOS Documents directory: {e}"))?;
+            std::fs::create_dir_all(&directory).map_err(|e| format!("Could not prepare the iOS Documents directory: {e}"))?;
+            directory.join(safe_name)
+        }
+        #[cfg(not(target_os = "ios"))]
+        { return Err("A destination path is required.".into()); }
+    };
+    let destination_string = destination.to_string_lossy().into_owned();
 
     if !url.starts_with("https://") && !url.starts_with("http://") {
         return Err("Invalid image URL".to_string());
@@ -953,7 +987,7 @@ async fn download_image(
     let total = response.content_length();
     let mut downloaded: u64 = 0;
 
-    let mut file = std::fs::File::create(&path)
+    let mut file = std::fs::File::create(&destination)
         .map_err(|e| format!("Could not create file: {}", e))?;
 
     while let Some(chunk) = response
@@ -969,7 +1003,7 @@ async fn download_image(
         let _ = app.emit(
             "download-progress",
             serde_json::json!({
-                "path": path,
+                "path": destination_string,
                 "downloaded": downloaded,
                 "total": total,
             }),
@@ -979,7 +1013,7 @@ async fn download_image(
     file.flush()
         .map_err(|e| format!("Could not finish writing file: {}", e))?;
 
-    Ok(())
+    Ok(destination_string)
 }
 
 
@@ -1036,8 +1070,11 @@ async fn photoprism_test_connection(
 
 #[tauri::command]
 async fn photoprism_upload(
+    app: AppHandle,
     server_url: String,
     image_url: String,
+    provider: String,
+    post_id: Option<String>,
 ) -> Result<String, String> {
     const MAX_SIZE: usize = 50 * 1024 * 1024;
 
@@ -1051,11 +1088,14 @@ async fn photoprism_upload(
     let parsed_image_url = reqwest::Url::parse(image_url)
         .map_err(|_| "Invalid image URL.".to_string())?;
 
+    if parsed_image_url.scheme() == "miru-yande" {
+        return Err("PhotoPrism uploads require the original remote image URL, not a display URL.".into());
+    }
     if !["http", "https"].contains(&parsed_image_url.scheme()) {
         return Err("Image URL must use HTTP or HTTPS.".into());
     }
 
-    let entry = keyring::Entry::new("miru", "photoprism")
+    let entry = credential_entry("photoprism")
         .map_err(|e| format!("Keyring error: {e}"))?;
 
     let password = entry.get_password()
@@ -1091,62 +1131,48 @@ async fn photoprism_upload(
         .and_then(Value::as_str)
         .ok_or("Could not find your PhotoPrism user ID.")?;
 
-    // Download the original image.
-    let mut image_response = client
-        .get(parsed_image_url)
-        .send()
-        .await
-        .map_err(|e| format!("Could not download image: {e}"))?;
-
-    if !image_response.status().is_success() {
-        return Err(format!("Image server returned HTTP {}", image_response.status()));
-    }
-
-    if image_response.content_length().is_some_and(|n| n > MAX_SIZE as u64) {
-        return Err("Image is larger than the 50 MB upload limit.".into());
-    }
-
-    let mime = image_response
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("application/octet-stream")
-        .split(';')
-        .next()
-        .unwrap_or("application/octet-stream")
-        .to_string();
-
-    let filename = image_url
-        .split('/')
-        .next_back()
-        .unwrap_or("miru-upload")
-        .split('?')
-        .next()
-        .unwrap_or("miru-upload");
-
-    let filename = if filename.is_empty() {
-        "miru-upload"
-    } else {
-        filename
-    };
-
-    let mut bytes = Vec::new();
-
-    while let Some(chunk) = image_response.chunk().await
-        .map_err(|e| format!("Image download failed: {e}"))?
+    // Always upload the original post URL. Yande files use the validated native
+    // media path/cache; all other providers retain the existing direct HTTP path.
+    let (bytes, mime) = if parsed_image_url.scheme() == "https"
+        && parsed_image_url.host_str().is_some_and(|host| host.eq_ignore_ascii_case("files.yande.re"))
     {
-        if bytes.len() + chunk.len() > MAX_SIZE {
-            return Err("Image exceeds the 50 MB upload limit.".into());
+        yanderefix::fetch_original(app, &parsed_image_url).await?
+    } else {
+        let mut image_response = client
+            .get(parsed_image_url.clone())
+            .send()
+            .await
+            .map_err(|e| format!("Could not download image: {e}"))?;
+        if !image_response.status().is_success() {
+            return Err(format!("Image server returned HTTP {}", image_response.status()));
         }
-
-        bytes.extend_from_slice(&chunk);
+        if image_response.content_length().is_some_and(|length| length > MAX_SIZE as u64) {
+            return Err("Image is larger than the 50 MB upload limit.".into());
+        }
+        let mime = image_response.headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or("application/octet-stream")
+            .split(';').next().unwrap_or("application/octet-stream").to_string();
+        let mut bytes = Vec::new();
+        while let Some(chunk) = image_response.chunk().await.map_err(|e| format!("Image download failed: {e}"))? {
+            if bytes.len() + chunk.len() > MAX_SIZE {
+                return Err("Image exceeds the 50 MB upload limit.".into());
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        (bytes, mime)
+    };
+    if bytes.len() > MAX_SIZE {
+        return Err("Image exceeds the 50 MB upload limit.".into());
     }
 
     // Upload into PhotoPrism's temporary upload area.
     let token = Uuid::new_v4().simple().to_string();
+    let filename = photoprism_filename::normalize_filename(&provider, post_id.as_deref(), &mime, &parsed_image_url);
 
     let part = Part::bytes(bytes)
-        .file_name(filename.to_string())
+        .file_name(filename)
         .mime_str(&mime)
         .map_err(|e| e.to_string())?;
 
@@ -1194,7 +1220,7 @@ fn photoprism_store_password(app_password: String) -> Result<(), String> {
     }
 
     {
-        let entry = Entry::new("miru", "photoprism")
+        let entry = credential_entry("photoprism")
             .map_err(|e| format!("Keyring error: {e}"))?;
 
         entry.set_password(password)
@@ -1202,7 +1228,7 @@ fn photoprism_store_password(app_password: String) -> Result<(), String> {
     }
 
     // New keyring entry, independent of the one used to save.
-    let verify = Entry::new("miru", "photoprism")
+    let verify = credential_entry("photoprism")
         .map_err(|e| format!("Verification entry failed: {e}"))?;
 
     let saved = verify.get_password()
@@ -1219,6 +1245,7 @@ fn photoprism_store_password(app_password: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .register_asynchronous_uri_scheme_protocol("miru-yande", yanderefix::protocol_handler)
         .manage(warp::WarpManager::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())

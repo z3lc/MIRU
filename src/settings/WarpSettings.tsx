@@ -1,7 +1,9 @@
 import type { Settings, WarpStatus } from "../types/settings";
 import { SettingRow } from "../components/SettingRow";
+import { isIos } from "../lib/platform";
 type Props = { settings:Settings; status:WarpStatus; uiStatus:string; uiLabel:string; uiMessage:string; initialised:boolean; busy:boolean; testing:boolean; lastTest:string|null; changeEnabled:(enabled:boolean)=>Promise<void>; testConnection:()=>Promise<void> };
 export function WarpSettings({settings,status,uiStatus,uiLabel,uiMessage,initialised,busy,testing,lastTest,changeEnabled,testConnection}:Props) {
+  if (isIos()) return <section className="settings-card"><div className="settings-card-heading"><div><h2>☁ Cloudflare WARP</h2><p>WARP routing is unavailable on iOS because MIRU's tunnel uses a Linux desktop sidecar.</p></div><span className="photoprism-status">Unavailable</span></div></section>;
   return (
 <section className="settings-card">
   <div className="settings-card-heading">

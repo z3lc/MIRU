@@ -107,6 +107,8 @@ input:focus-visible {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 850ms ease;
 }
 
 .wallpaper-layer img {
@@ -1846,6 +1848,42 @@ input:focus-visible {
 
 .context-menu > button.context-danger:hover {
   background: rgba(240, 128, 145, .12);
+}
+
+.automatic-wallpaper-menu-dismiss {
+  position: fixed;
+  inset: 0;
+  z-index: 510;
+}
+
+.automatic-wallpaper-menu {
+  position: fixed;
+  width: 224px;
+  padding: 6px;
+  border: 1px solid rgba(211, 190, 255, .2);
+  border-radius: 12px;
+  background: rgba(25, 21, 35, .96);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .42);
+  animation: context-appear 140ms var(--spring);
+}
+
+.automatic-wallpaper-menu button {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #dcd5e8;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.automatic-wallpaper-menu button:hover {
+  background: rgba(196, 166, 255, .12);
+  color: white;
 }
 
 

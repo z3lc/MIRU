@@ -31,7 +31,7 @@ import { ContentSettings } from "./settings/ContentSettings";
 import { PhotoPrismSettings } from "./settings/PhotoPrismSettings";
 import { WarpSettings } from "./settings/WarpSettings";
 import { SettingsLayout } from "./settings/SettingsLayout";
-import { YandeImageProbe } from "./dev/YandeImageProbe";
+import { AutomaticWallpaperMenu } from "./components/AutomaticWallpaperMenu";
 
 export default function App() {
   const { downloads, setDownloads } = useDownloads();
@@ -69,7 +69,8 @@ export default function App() {
   const [showFavourites, setShowFavourites] = useState(false);
 
 
-const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, warpInitialised, warpStatus.connected);
+const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, rejectAutomaticWallpaper } = useWallpaper(settings, warpInitialised, warpStatus.connected);
+  const [automaticWallpaperMenu, setAutomaticWallpaperMenu] = useState<{ x: number; y: number } | null>(null);
 
 const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ posts, favouritePosts, favourites, showFavourites, showForYou, settings });
   const { contextMenu, setContextMenu, openContextMenu, hidePost, closeViewer, moveViewer } = useGalleryController(visiblePosts, setPosts, selected, setSelected);
@@ -85,6 +86,10 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
 
   function imageFor(post: BooruPost) {
     return getImageForPost(post, settings.quality);
+  }
+
+  function openPostActions(post: BooruPost) {
+    setContextMenu({ post, x: 8, y: 8 });
   }
 
 
@@ -130,7 +135,11 @@ const warpUiMessage =
 
   return (
     <main
-    
+      onContextMenu={event => {
+        if (event.target !== event.currentTarget || settings.wallpaperUrl.trim() || !currentAutomaticWallpaper) return;
+        event.preventDefault();
+        setAutomaticWallpaperMenu({ x: event.clientX, y: event.clientY });
+      }}
       className={appClasses}
       
       style={{
@@ -236,9 +245,11 @@ const warpUiMessage =
         setPage={setPage}
         toggleFavourite={toggleFavourite}
         favourites={favourites}
+        openPostActions={openPostActions}
       />
 
       <ContextMenu contextMenu={contextMenu} setContextMenu={setContextMenu} saveImage={saveImage} addToPhotoPrism={addToPhotoPrism} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} toggleSaved={toggleSavedWithAutomation} hidePost={hidePost} />
+      <AutomaticWallpaperMenu position={automaticWallpaperMenu} onClose={() => setAutomaticWallpaperMenu(null)} onReject={() => { void rejectAutomaticWallpaper(); }} />
 
       {nsfwPrompt && (
         <div className="settings-backdrop warning-backdrop">
@@ -286,7 +297,6 @@ const warpUiMessage =
     setDownloads(current => current.filter(item => item.path !== path))
   }
 />
-      {import.meta.env.DEV && <YandeImageProbe posts={posts} />}
     </main>
   );
 }

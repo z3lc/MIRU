@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use reqwest::{Client, Proxy};
+use reqwest::{redirect::Policy, Client, Proxy};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_shell::{
@@ -135,6 +135,28 @@ impl WarpManager {
         }
 
         Ok(client)
+    }
+
+    // The Yande media protocol follows redirects itself so each target can be
+    // checked against its narrow host allow-list. Keep its routing consistent
+    // with the normal booru client while disabling reqwest's automatic redirects.
+    pub fn build_yande_media_client(&self) -> Result<Client, String> {
+        let (enabled, connected) = {
+            let runtime = self.runtime.lock().map_err(|_| "WARP state lock failed.".to_string())?;
+            (runtime.enabled, runtime.connected)
+        };
+        if enabled && !connected {
+            return Err("Cloudflare WARP is enabled but not connected.".to_string());
+        }
+        let mut builder = Client::builder()
+            .user_agent("MIRU/0.1 (desktop image viewer)")
+            .connect_timeout(Duration::from_secs(8))
+            .timeout(Duration::from_secs(20))
+            .redirect(Policy::none());
+        if enabled {
+            builder = builder.no_proxy().proxy(Proxy::all(WARP_PROXY).map_err(|e| format!("Could not configure WARP proxy: {e}"))?);
+        }
+        builder.build().map_err(|e| format!("Could not create Yande media client: {e}"))
     }
 }
 

@@ -1,7 +1,8 @@
 import { useLayoutEffect } from "react";
 import type { BooruPost } from "../booru";
-import { imageReferrerPolicy, postKey } from "../lib/media";
+import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
 import { deactivateGalleryMediaPreviews } from "./GalleryMedia";
+import { isIos } from "../lib/platform";
 
 type Props = {
   selected: BooruPost | null;
@@ -12,9 +13,10 @@ type Props = {
   setPage: (value: number) => void;
   toggleFavourite: (post: BooruPost) => void;
   favourites: string[];
+  openPostActions: (post: BooruPost) => void;
 };
 
-export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, setShowFavourites, setPage, toggleFavourite, favourites }: Props) {
+export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, setShowFavourites, setPage, toggleFavourite, favourites, openPostActions }: Props) {
   useLayoutEffect(() => {
     if (selected) deactivateGalleryMediaPreviews();
   }, [selected]);
@@ -48,8 +50,8 @@ export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, se
               />
             ) : (
               <img
-                src={selected.imageUrl}
-                referrerPolicy={imageReferrerPolicy(selected.imageUrl)}
+                src={displayMediaUrl(selected.imageUrl, selected.source)}
+                referrerPolicy={imageReferrerPolicy(displayMediaUrl(selected.imageUrl, selected.source))}
                 alt={selected.tags.join(", ")}
               />
             )}
@@ -77,6 +79,7 @@ export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, se
                 </span>
 
                 <div>
+                  {isIos() && <button onClick={() => openPostActions(selected)} aria-label="More image actions">•••</button>}
                   <button
                     onClick={() => toggleFavourite(selected)}
                     className={

@@ -26,6 +26,7 @@ tauri-plugin-log = "2"
 keyring = { version = "3", features = ["sync-secret-service", "apple-native", "windows-native"] }
 uuid = { version = "1", features = ["v4"] }
 base64 = "0.22"
+sha2 = "0.10"
 tauri-plugin-shell = "2"
 tokio = { version = "1", features = ["sync", "time"] }
 futures-util = "0.3"

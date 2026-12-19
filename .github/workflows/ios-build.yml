@@ -1,0 +1,76 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: Build unsigned iOS IPA
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,x86_64-apple-ios,aarch64-apple-ios-sim
+
+      - name: Install CocoaPods
+        run: sudo gem install cocoapods --no-document
+
+      - name: Initialise Tauri iOS project
+        run: npx tauri ios init --ci
+
+      - name: Install iOS native dependencies
+        run: pod install --project-directory=src-tauri/gen/apple
+
+      - name: Build unsigned iOS IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx tauri ios build --ci --no-sign --target aarch64 2>&1 | tee "$RUNNER_TEMP/MIRU-ios-build.log"
+          ipa_path="$(find src-tauri/gen/apple/build -type f -name '*.ipa' -print -quit)"
+          if [[ -z "$ipa_path" ]]; then
+            echo "Tauri completed without producing an IPA under src-tauri/gen/apple/build." >&2
+            exit 1
+          fi
+          cp "$ipa_path" "$RUNNER_TEMP/MIRU-iOS.ipa"
+          test -s "$RUNNER_TEMP/MIRU-iOS.ipa"
+
+      - name: Upload MIRU iOS IPA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIRU-iOS
+          path: ${{ runner.temp }}/MIRU-iOS.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Preserve Xcode build results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIRU-iOS-build-logs
+          path: |
+            ${{ runner.temp }}/MIRU-ios-build.log
+            src-tauri/gen/apple
+          if-no-files-found: warn
+          retention-days: 14

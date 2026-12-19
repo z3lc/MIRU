@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { imageReferrerPolicy } from "../lib/media";
+import { displayMediaUrl, imageReferrerPolicy } from "../lib/media";
 import type { Download } from "../types/download";
 export type { Download } from "../types/download";
 
@@ -32,7 +32,7 @@ function DownloadToastItem({ download, onOpen, onDismiss }: { download: Download
   const progress = download.totalBytes ? Math.min(100, (download.downloadedBytes / download.totalBytes) * 100) : 0;
   return (
     <article className={`download-toast ${exiting ? "exiting" : ""}`}>
-      <img src={download.previewUrl} referrerPolicy={imageReferrerPolicy(download.previewUrl)} alt="" />
+      <img src={displayMediaUrl(download.previewUrl, download.source)} referrerPolicy={imageReferrerPolicy(displayMediaUrl(download.previewUrl, download.source))} alt="" />
       <div className="download-toast-info">
         <strong>{download.name}</strong>
         <span>{uploaded ? "Added to PhotoPrism" : complete ? "Download complete" : failed ? download.destination === "PhotoPrism" ? "PhotoPrism upload failed" : "Download failed" : uploading ? "Uploading to PhotoPrism..." : download.totalBytes ? `${Math.round(progress)}% downloaded` : "Downloading..."}</span>

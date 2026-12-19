@@ -15,6 +15,17 @@ export function imageReferrerPolicy(url: string): "no-referrer" | undefined {
   }
 }
 
+export function displayMediaUrl(url: string, source?: string): string {
+  if (source !== "Yande.re") return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.hostname.toLowerCase() !== "files.yande.re") return url;
+    return `miru-yande://localhost/${encodeURIComponent(url)}`;
+  } catch {
+    return url;
+  }
+}
+
 export function getResolution(post: BooruPost): string | null {
   const largest = Math.max(post.width || 0, post.height || 0);
   if (!largest) return null;
@@ -39,8 +50,11 @@ export function formatBytes(bytes: number): string {
 }
 
 export function getImageForPost(post: BooruPost, quality: "full" | "medium" | "low"): string {
-  if (post.mediaKind === "gif" || post.mediaKind === "video") return post.imageUrl;
-  if (quality === "full") return post.imageUrl;
-  if (quality === "medium") return post.sampleUrl || post.imageUrl;
-  return post.previewUrl || post.sampleUrl || post.imageUrl;
+  if (post.mediaKind === "video") return post.imageUrl;
+  const selected = post.mediaKind === "gif" || quality === "full"
+    ? post.imageUrl
+    : quality === "medium"
+      ? post.sampleUrl || post.imageUrl
+      : post.previewUrl || post.sampleUrl || post.imageUrl;
+  return displayMediaUrl(selected, post.source);
 }

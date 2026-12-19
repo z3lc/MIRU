@@ -1,5 +1,5 @@
 import type { BooruPost } from "../booru";
-import { imageReferrerPolicy, postKey } from "../lib/media";
+import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
 type ContextMenuState = { post:BooruPost; x:number; y:number };
 type Props = { contextMenu:ContextMenuState|null; setContextMenu:(value:ContextMenuState|null)=>void; saveImage:(post:BooruPost)=>Promise<void>; addToPhotoPrism:(post:BooruPost)=>Promise<void>; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; toggleSaved:(post:BooruPost)=>void; hidePost:(post:BooruPost)=>void };
 export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPrism,toggleFavourite,favourites,saved,toggleSaved,hidePost}:Props) {
@@ -24,8 +24,8 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
           >
             <div className="context-preview">
               <img
-                src={contextMenu.post.previewUrl || contextMenu.post.imageUrl}
-                referrerPolicy={imageReferrerPolicy(contextMenu.post.previewUrl || contextMenu.post.imageUrl)}
+                src={displayMediaUrl(contextMenu.post.previewUrl || contextMenu.post.imageUrl, contextMenu.post.source)}
+                referrerPolicy={imageReferrerPolicy(displayMediaUrl(contextMenu.post.previewUrl || contextMenu.post.imageUrl, contextMenu.post.source))}
                 alt=""
               />
 
