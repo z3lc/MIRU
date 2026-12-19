@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-ssr/
+src-tauri/target/
+.env
+.env.*
+!.env.example
+.DS_Store
