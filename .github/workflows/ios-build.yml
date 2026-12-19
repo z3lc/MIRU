@@ -39,9 +39,6 @@ jobs:
       - name: Initialise Tauri iOS project
         run: npx tauri ios init --ci
 
-      - name: Install iOS native dependencies
-        run: pod install --project-directory=src-tauri/gen/apple
-
       - name: Build unsigned iOS IPA
         shell: bash
         run: |
