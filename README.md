@@ -14,7 +14,7 @@ A native desktop application for browsing and discovering artwork across multipl
 - Favourites, saved posts and recent searches.
 - Content filtering and personalised recommendations.
 - Media downloads and wallpapers.
-- PhotoPrism integration.
+- Optional PhotoPrism integration.
 - Optional Cloudflare WARP integration.
 
 ## Screenshots
