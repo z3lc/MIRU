@@ -6,6 +6,7 @@
 
 A native desktop application for browsing and discovering artwork across multiple booru image sources.
 
+
 ## Features
 
 - Search across 11 image sources.
@@ -15,6 +16,10 @@ A native desktop application for browsing and discovering artwork across multipl
 - Media downloads and wallpapers.
 - PhotoPrism integration.
 - Optional Cloudflare WARP integration.
+
+## Screenshots
+
+![MIRU screenshot](assets/screenshot.png)
 
 ## Linux
 
