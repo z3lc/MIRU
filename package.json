@@ -2,6 +2,12 @@
   "name": "miru",
   "private": true,
   "version": "0.1.0",
+  "description": "A Tauri client for discovering, browsing, and saving artwork from booru image sources.",
+  "author": "Zel / z3lc",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/z3lc/MIRU.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

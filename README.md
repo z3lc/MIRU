@@ -1,103 +1,62 @@
-# MIRU prototype
+<p align="center">
+  <img src="assets/logo.png" alt="MIRU" width="160">
+</p>
 
-A responsive, glassy booru-aggregator UI prototype built with React, TypeScript and Vite. It currently uses mock post data; no booru APIs are connected yet.
+# MIRU
 
-## 1. Requirements
+A native desktop application for browsing and discovering artwork across multiple booru image sources.
 
-- Node.js 20.19+ or 22.12+
-- npm
-- VS Code
+## Features
 
-## 2. Open and run
+- Search across 11 image sources.
+- Browse images, GIFs and videos.
+- Favourites, saved posts and recent searches.
+- Content filtering and personalised recommendations.
+- Media downloads and wallpapers.
+- PhotoPrism integration.
+- Optional Cloudflare WARP integration.
 
-Open this folder in VS Code, then open **Terminal → New Terminal** and run:
+## Linux
 
-```bash
-npm install
-npm run dev
+MIRU currently supports Linux x86_64.
+
+Pre-built releases will be available on the [GitHub Releases](https://github.com/z3lc/MIRU/releases) page.
+
+### Build from source
+
+**Requirements:** Node.js 20.19+ or 22.12+, npm, Rust and [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+```sh
+git clone https://github.com/z3lc/MIRU.git
+cd MIRU
+npm ci
+npm run tauri -- dev
 ```
 
-Vite will print a local address, normally `http://localhost:1420`. Open it in Brave/Firefox/Chrome. Changes to the source files hot-reload automatically.
+Build:
 
-To stop the server, press `Ctrl+C` in the terminal.
-
-## 3. What to try
-
-- Search for `blue`, `clouds`, `rain`, `original`, or an artist name.
-- Use the source dropdown to filter by booru.
-- Click a tag chip to search that tag.
-- Click a post to open its detail view.
-- Heart posts to add/remove favourites.
-- Switch to Favourites in the sidebar.
-
-The images are illustrative remote placeholders, not real booru results. One placeholder URL may fail and simply leave its card blank.
-
-## 4. Add Tauri 2 (after the web prototype works)
-
-On Arch/CachyOS, install the Linux system dependencies:
-
-```bash
-sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file openssl appmenu-gtk-module libappindicator-gtk3 librsvg patchelf
+```sh
+npm run tauri -- build
 ```
 
-Install Rust if it is not already installed:
+## Privacy
 
-```bash
-sudo pacman -S --needed rustup
-rustup default stable
-```
+- No MIRU account or central server required.
+- Application data is stored locally.
+- Credentials are stored using the system keyring where supported.
+- Searches and media requests are sent to the selected providers.
+- PhotoPrism uploads are sent to your configured server.
 
-Then initialise Tauri in this project:
+## Third-party software
 
-```bash
-npm run tauri init
-```
+MIRU is an independent project and is not affiliated with its integrated services.
 
-Suggested answers:
-- App name: `MIRU`
-- Window title: `MIRU`
-- Web assets: `../dist`
-- Dev server URL: `http://localhost:1420`
-- Frontend dev command: `npm run dev`
-- Frontend build command: `npm run build`
+The WARP integration uses [Aether](https://github.com/CluvexStudio/Aether), licensed under AGPL-3.0-only. Third-party licences and notices are included in `src-tauri/resources/aether/LICENSES/`.
 
-Then add these scripts to `package.json`:
+MIRU's own source code is currently unlicensed.
 
-```json
-"tauri:dev": "tauri dev",
-"tauri:build": "tauri build"
-```
+## Links
 
-Run the native desktop app:
-
-```bash
-npm run tauri:dev
-```
-
-Build a distributable package:
-
-```bash
-npm run build
-npm run tauri:build
-```
-
-Tauri's Linux prerequisites can change; if a package name is unavailable on your CachyOS/Arch setup, check the current Tauri v2 Linux prerequisites:
-https://v2.tauri.app/start/prerequisites/
-
-## 5. Project structure
-
-```text
-miru/
-├── index.html
-├── package.json
-├── vite.config.ts
-├── tsconfig*.json
-└── src/
-    ├── App.tsx       # prototype UI and interactions
-    ├── main.tsx      # React entry point
-    └── style.css     # glass design system and responsive layouts
-```
-
-## Important
-
-This is a frontend prototype, not a functioning aggregator yet. The next engineering step is to add source adapters (one per booru API), normalise their post formats, then connect the search UI to those adapters. Keep API credentials out of frontend code.
+- [Repository](https://github.com/z3lc/MIRU)
+- [Releases](https://github.com/z3lc/MIRU/releases)
+- [Issues](https://github.com/z3lc/MIRU/issues)

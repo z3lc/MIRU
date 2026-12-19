@@ -1,9 +1,9 @@
 
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Miru",
+  "productName": "MIRU",
   "version": "0.1.0",
-  "identifier": "com.tauri.dev",
+  "identifier": "com.z3lc.miru",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "Miru BETA",
+        "title": "MIRU",
         "width": 800,
         "height": 600,
         "resizable": true,
