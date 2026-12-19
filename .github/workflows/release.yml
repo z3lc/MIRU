@@ -50,12 +50,25 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: MIRU v__VERSION__
-          releaseBody: |
-            Linux x86_64 release of MIRU.
+releaseBody: |
+  ## MIRU
 
-            Download the AppImage, make it executable, and run it.
+  Linux x86_64 release.
+
+  ### Installation
+  Download the AppImage, make it executable, and run it.
+
+  ### Third-party software
+
+  MIRU includes Aether v2.5.0, licensed under AGPL-3.0-only.
+
+  - [Aether v2.5.0 source code](https://github.com/CluvexStudio/Aether/tree/v2.5.0)
+  - Third-party licence notices are included with MIRU in `src-tauri/resources/aether/LICENSES/`.
+
+  Aether is a separate project and is not affiliated with MIRU.
+
+            
           releaseDraft: true
           prerelease: false
           generateReleaseNotes: true
-          uploadUpdaterJson: false
           args: --bundles appimage
