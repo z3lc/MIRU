@@ -3,7 +3,8 @@ import type { Settings } from "../types/settings";
 
 export const DEFAULT_SETTINGS: Settings = {
   quality: "medium",
-  sources: Object.fromEntries(SOURCES.map(source => [source, true])),
+  sources: Object.fromEntries(SOURCES.map(source => [source, ["Danbooru", "Yande.re", "Konachan", "Safebooru"].includes(source)])),
+  sourceOptions: { Wallhaven: { resolution: "", ratios: "", categories: "111", purity: "100", sorting: "date_added" } },
   nsfw: false,
   nightMode: false,
   nightDim: 45,
@@ -29,6 +30,7 @@ export function loadSettings(): Settings {
       ...DEFAULT_SETTINGS,
       ...saved,
       sources: { ...DEFAULT_SETTINGS.sources, ...saved.sources },
+      sourceOptions: { ...DEFAULT_SETTINGS.sourceOptions, ...saved.sourceOptions },
       blacklistedTags: Array.isArray(saved.blacklistedTags) ? saved.blacklistedTags : [],
     };
   } catch {

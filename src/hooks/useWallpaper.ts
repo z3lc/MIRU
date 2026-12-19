@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { searchBoorus, SOURCES, type BooruPost } from "../booru";
+import { imageReferrerPolicy } from "../lib/media";
 import type { Settings } from "../types/settings";
 
 export function useWallpaper(settings: Settings, warpInitialised: boolean, warpConnected: boolean) {
@@ -11,6 +12,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
     wallpaperLayerRef.current = nextIsA;
     const layer = nextIsA ? "a" : "b";
     const image = new Image();
+    image.referrerPolicy = imageReferrerPolicy(url) ?? "strict-origin-when-cross-origin";
     image.onload = () => {
       setWallpaperLayers(current => ({ ...current, [layer]: url }));
       requestAnimationFrame(() => setActiveWallpaperLayer(layer));

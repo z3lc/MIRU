@@ -1,5 +1,7 @@
+import { useLayoutEffect } from "react";
 import type { BooruPost } from "../booru";
-import { postKey } from "../lib/media";
+import { imageReferrerPolicy, postKey } from "../lib/media";
+import { deactivateGalleryMediaPreviews } from "./GalleryMedia";
 
 type Props = {
   selected: BooruPost | null;
@@ -13,6 +15,10 @@ type Props = {
 };
 
 export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, setShowFavourites, setPage, toggleFavourite, favourites }: Props) {
+  useLayoutEffect(() => {
+    if (selected) deactivateGalleryMediaPreviews();
+  }, [selected]);
+
   if (!selected) return null;
   return (
 
@@ -43,6 +49,7 @@ export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, se
             ) : (
               <img
                 src={selected.imageUrl}
+                referrerPolicy={imageReferrerPolicy(selected.imageUrl)}
                 alt={selected.tags.join(", ")}
               />
             )}

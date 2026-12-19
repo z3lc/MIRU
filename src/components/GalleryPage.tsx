@@ -1,11 +1,16 @@
 import { SOURCES, type BooruPost } from "../booru";
 import type { Settings } from "../types/settings";
 import { Gallery } from "./Gallery";
+import { GallerySortControl } from "./GallerySortControl";
+import { GalleryPagination } from "./GalleryPagination";
+import type { GallerySortMode } from "../hooks/useGalleryPosts";
+import type { SearchPagination } from "../booru";
 
-type Props = { source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; recommendationQueries:string[]; query:string; page:number; setPage:(updater:number|((page:number)=>number))=>void; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[] };
-export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,recommendationQueries,query,page,setPage,changeSource,imageFor,openContextMenu,setSelected,toggleFavourite,favourites,saved}:Props) {
+type Props = { source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
+export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
   return (
     <>
+<div className="gallery-toolbar">
 <nav className="source-bar">
             <button
               className={source === "All" ? "source active" : "source"}
@@ -24,6 +29,8 @@ export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,s
               </button>
             ))}
           </nav>
+          {!showFavourites && <GallerySortControl value={sortMode} onChange={setSortMode} />}
+          </div>
 
           {errors.length > 0 && (
             <div className="errors">
@@ -53,6 +60,13 @@ export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,s
 </div>
           )}
 
+          {showForYou && recommendationQueries.length > 0 && (
+            <section className="recommendation-tags" aria-label="Tags used for For You recommendations">
+              <span>Based on</span>
+              <div>{recommendationQueries.map(tag => <span className="search-tag recommendation-tag" key={tag}>{tag}</span>)}</div>
+            </section>
+          )}
+
           <Gallery
             posts={visiblePosts}
             favourites={favourites}
@@ -64,27 +78,7 @@ export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,s
             toggleFavourite={toggleFavourite}
           />
 
-            {!showFavourites && posts.length > 0 && (
-            <footer className="pagination">
-              <button
-                disabled={page <= 1 || loading}
-                onClick={() =>
-                  setPage(current => Math.max(1, current - 1))
-                }
-              >
-                ←
-              </button>
-
-              <span>{page}</span>
-
-              <button
-                disabled={loading || posts.length < 30}
-                onClick={() => setPage(current => current + 1)}
-              >
-                →
-              </button>
-            </footer>
-          )}
+            {!showFavourites && (posts.length > 0 || page > 1) && <GalleryPagination page={page} loading={loading} pagination={pagination} knownPages={knownPages} navigateToPage={navigateToPage} />}
   </>
   );
 }

@@ -14,7 +14,7 @@ import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useSettingsActions } from "./hooks/useSettingsActions";
 import { useGalleryController } from "./hooks/useGalleryController";
 import { useWallpaper } from "./hooks/useWallpaper";
-import { getImageForPost } from "./lib/media";
+import { getImageForPost, imageReferrerPolicy } from "./lib/media";
 import type { SettingsSection } from "./types/settings";
 import "./style.css";
 import { useWarp } from "./features/warp/useWarp";
@@ -31,6 +31,7 @@ import { ContentSettings } from "./settings/ContentSettings";
 import { PhotoPrismSettings } from "./settings/PhotoPrismSettings";
 import { WarpSettings } from "./settings/WarpSettings";
 import { SettingsLayout } from "./settings/SettingsLayout";
+import { YandeImageProbe } from "./dev/YandeImageProbe";
 
 export default function App() {
   const { downloads, setDownloads } = useDownloads();
@@ -54,10 +55,11 @@ export default function App() {
   const [nsfwPrompt, setNsfwPrompt] = useState(false);
 
   const { favouritePosts, favourites, toggleFavourite } = useFavourites();
-  const { saved, toggleSaved } = useSaved();
+  const { saved, toggleSaved, markSaved } = useSaved();
   const markSuccessfulMedia = useCallback((post: BooruPost) => {
-    if (!favourites.includes(`${post.source}:${post.id}`)) toggleFavourite(post);
-  }, [favourites, toggleFavourite]);
+    markSaved(post);
+    if (settings.autoFavouriteDownloaded && !favourites.includes(`${post.source}:${post.id}`)) toggleFavourite(post);
+  }, [markSaved, settings.autoFavouriteDownloaded, favourites, toggleFavourite]);
   const toggleSavedWithAutomation = useCallback((post: BooruPost) => {
     const isSaved = saved.includes(`${post.source}:${post.id}`);
     toggleSaved(post);
@@ -69,7 +71,7 @@ export default function App() {
 
 const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, warpInitialised, warpStatus.connected);
 
-const visiblePosts = useGalleryPosts({ posts, favouritePosts, favourites, showFavourites, showForYou, settings });
+const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ posts, favouritePosts, favourites, showFavourites, showForYou, settings });
   const { contextMenu, setContextMenu, openContextMenu, hidePost, closeViewer, moveViewer } = useGalleryController(visiblePosts, setPosts, selected, setSelected);
   const { addToPhotoPrism, saveImage } = useMediaActions(settings, setDownloads, () => setSelected(null), markSuccessfulMedia);
   const { addBlacklistedTag, removeBlacklistedTag, toggleSource } = useSettingsActions(settings, updateSettings, setSettings, tagInput, setTagInput);
@@ -133,9 +135,6 @@ const warpUiMessage =
       
       style={{
         "--night-dim": `${settings.nightDim}%`,
-        "--wallpaper-image": settings.wallpaperUrl
-          ? `url("${settings.wallpaperUrl.replace(/["\\]/g, "")}")`
-          : "none",
         "--wallpaper-dim": settings.wallpaperDim / 100,
         "--glass-blur": `${settings.glassBlur}px`,
       } as React.CSSProperties}
@@ -143,21 +142,15 @@ const warpUiMessage =
 
 <div
   className={`wallpaper-layer ${activeWallpaperLayer === "a" ? "active" : ""}`}
-  style={{
-    backgroundImage: wallpaperLayers.a
-      ? `url("${wallpaperLayers.a}")`
-      : "none",
-  }}
-/>
+>
+  {wallpaperLayers.a && <img src={wallpaperLayers.a} referrerPolicy={imageReferrerPolicy(wallpaperLayers.a)} alt="" />}
+</div>
 
 <div
   className={`wallpaper-layer ${activeWallpaperLayer === "b" ? "active" : ""}`}
-  style={{
-    backgroundImage: wallpaperLayers.b
-      ? `url("${wallpaperLayers.b}")`
-      : "none",
-  }}
-/>
+>
+  {wallpaperLayers.b && <img src={wallpaperLayers.b} referrerPolicy={imageReferrerPolicy(wallpaperLayers.b)} alt="" />}
+</div>
 
 
 <header className="topbar">
@@ -230,7 +223,7 @@ const warpUiMessage =
   </SettingsLayout>
       ) : (
         <>
-          <GalleryPage source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} recommendationQueries={recommendationQueries} query={query} page={page} setPage={setPage} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} />
+          <GalleryPage source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} />
         </>
       )}
 
@@ -293,6 +286,7 @@ const warpUiMessage =
     setDownloads(current => current.filter(item => item.path !== path))
   }
 />
+      {import.meta.env.DEV && <YandeImageProbe posts={posts} />}
     </main>
   );
 }

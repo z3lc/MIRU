@@ -1,5 +1,6 @@
 import type { Settings } from "../types/settings";
 import { SettingRow } from "../components/SettingRow";
+import { imageReferrerPolicy } from "../lib/media";
 
 type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) => void; wallpaperLayers: {a:string;b:string}; activeWallpaperLayer: "a"|"b"; };
 
@@ -37,6 +38,7 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
     {settings.wallpaperUrl.trim() ? (
       <img
         src={settings.wallpaperUrl}
+        referrerPolicy={imageReferrerPolicy(settings.wallpaperUrl)}
         alt="Custom wallpaper preview"
       />
     ) : (
@@ -46,6 +48,7 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
             ? wallpaperLayers.a
             : wallpaperLayers.b
         }
+        referrerPolicy={imageReferrerPolicy(activeWallpaperLayer === "a" ? wallpaperLayers.a : wallpaperLayers.b)}
         alt="Automatic wallpaper preview"
       />
     )}

@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { formatBytes } from "../../lib/media";
+import { formatBytes, imageReferrerPolicy } from "../../lib/media";
 import type { Download } from "../../types/download";
 type Props = { downloads:Download[]; setDownloads:Dispatch<SetStateAction<Download[]>> };
 export function DownloadsPage({downloads,setDownloads}:Props) {
@@ -63,6 +63,7 @@ const failed = download.status.startsWith("Failed");
                 <div className="downloads-thumbnail">
                   <img
                     src={download.previewUrl}
+                    referrerPolicy={imageReferrerPolicy(download.previewUrl)}
                     alt=""
                     loading="lazy"
                   />

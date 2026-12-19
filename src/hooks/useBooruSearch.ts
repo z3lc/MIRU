@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { searchBoorus, SOURCES, type BooruPost } from "../booru";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { searchBoorus, SOURCES, type BooruPost, type SearchPagination } from "../booru";
 import { postKey } from "../lib/media";
 import type { Settings } from "../types/settings";
 
@@ -7,6 +7,7 @@ function readStored<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; }
   catch { return fallback; }
 }
+const emptyPagination = (page: number): SearchPagination => ({ page, hasMore: false, hasResults: false, endReached: false });
 
 export function useBooruSearch(settings: Settings, warpInitialised: boolean, warpConnected: boolean, onSearchStart: () => void = () => {}) {
   const [query, setQuery] = useState("");
@@ -15,29 +16,55 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<SearchPagination>(() => emptyPagination(1));
+  const [knownPages, setKnownPages] = useState<number[]>([1]);
   const [showForYou, setShowForYou] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => readStored("miru-recent-searches", []));
   const [searchCounts, setSearchCounts] = useState<Record<string, number>>(() => readStored("miru-search-counts", {}));
   const lastCountedQuery = useRef("");
+  const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : [query.trim()];
+  const recommendationQueries = useMemo(() => Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
+  const selectedSources = source === "All" ? SOURCES.filter(name => settings.sources[name]) : settings.sources[source] ? [source] : [];
+  const identity = JSON.stringify([source, selectedSources, activeQueries, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled]);
+  const appliedIdentity = useRef(identity);
+  const skipIdentitySearch = useRef(false);
+  const pageCache = useRef(new Map<string, Map<number, { posts: BooruPost[]; errors: string[]; pagination: SearchPagination }>>());
+  const navigationLock = useRef(false);
 
   useEffect(() => localStorage.setItem("miru-recent-searches", JSON.stringify(recentSearches)), [recentSearches]);
   useEffect(() => localStorage.setItem("miru-search-counts", JSON.stringify(searchCounts)), [searchCounts]);
 
-  const recommendationQueries = useMemo(() => Object.entries(searchCounts)
-    .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
+  useEffect(() => {
+    if (appliedIdentity.current === identity) return;
+    appliedIdentity.current = identity;
+    pageCache.current.clear();
+    navigationLock.current = false;
+    if (page !== 1) skipIdentitySearch.current = true;
+    setPage(1);
+    setKnownPages([1]);
+    setPagination(emptyPagination(1));
+  }, [identity, page]);
+
+  const navigateToPage = useCallback((requested: number) => {
+    const target = Math.max(1, pagination.totalPages ? Math.min(requested, pagination.totalPages) : requested);
+    if (target === page || loading || navigationLock.current) return;
+    navigationLock.current = true;
+    setLoading(true);
+    setPage(target);
+  }, [loading, page, pagination.totalPages]);
 
   useEffect(() => {
-    if (!warpInitialised || (settings.warpEnabled && !warpConnected)) {
-      setLoading(false);
-      return;
-    }
+    if (skipIdentitySearch.current) { skipIdentitySearch.current = false; return; }
+    if (appliedIdentity.current !== identity) return;
+    if (!warpInitialised || (settings.warpEnabled && !warpConnected)) { setLoading(false); return; }
     let cancelled = false;
-    const activeQueries = showForYou ? recommendationQueries : [query.trim()];
     const timer = window.setTimeout(async () => {
-      setLoading(true);
-      setPosts([]);
-      setErrors([]);
-      onSearchStart();
+      const cached = pageCache.current.get(identity)?.get(page);
+      if (cached) {
+        setPosts(cached.posts); setErrors(cached.errors); setPagination(cached.pagination); setLoading(false); navigationLock.current = false;
+        return;
+      }
+      setLoading(true); setPosts([]); setErrors([]); onSearchStart();
       if (!showForYou) {
         const normalised = query.trim().toLowerCase();
         if (normalised && normalised !== lastCountedQuery.current) {
@@ -46,33 +73,50 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
           setRecentSearches(current => [normalised, ...current.filter(item => item !== normalised)].slice(0, 5));
         }
       }
-      if (!activeQueries.length || !activeQueries[0]) { setLoading(false); return; }
+      if (!activeQueries.length || !activeQueries[0] || !selectedSources.length) { setLoading(false); navigationLock.current = false; return; }
       try {
-        const selectedSources = source === "All"
-          ? SOURCES.filter(name => settings.sources[name])
-          : settings.sources[source] ? [source] : [];
-        if (!selectedSources.length) { setLoading(false); return; }
         const results = await Promise.all(selectedSources.flatMap(name => activeQueries.map(search => searchBoorus(name, search, page, settings.cacheSizeMb))));
-        if (!cancelled) {
-          const seen = new Set<string>();
-          setPosts(results.flatMap(result => result.posts).filter(post => {
-            const key = postKey(post);
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return settings.nsfw || ["g", "s", "safe"].includes(post.rating?.toLowerCase());
-          }));
-          setErrors(results.flatMap(result => result.errors));
+        if (cancelled) return;
+        let found = results.flatMap(result => result.posts);
+        const resultErrors = results.flatMap(result => result.errors);
+        // A provider can return an empty page after a full preceding page. Clamp to the
+        // last reachable page and remember the end so it cannot be requested repeatedly.
+        if (page > 1 && found.length === 0 && resultErrors.length === 0) {
+          const prior = pageCache.current.get(identity)?.get(page - 1);
+          if (prior) {
+            const capped = { ...prior, pagination: { ...prior.pagination, hasMore: false, endReached: true } };
+            pageCache.current.get(identity)?.set(page - 1, capped);
+            setPage(page - 1); setPosts(capped.posts); setErrors([]); setPagination(capped.pagination);
+            setKnownPages(current => current.filter(value => value < page));
+            setLoading(false); navigationLock.current = false; return;
+          }
         }
+        const seen = new Set<string>();
+        found = found.filter(post => {
+          const key = postKey(post);
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return settings.nsfw || ["g", "s", "safe"].includes(post.rating?.toLowerCase());
+        });
+        const metadata = results.map(result => result.pagination);
+        const exact = resultErrors.length === 0 && metadata.length > 0 && metadata.every(item => item.totalPages !== undefined) ? Math.min(...metadata.map(item => item.totalPages!)) : undefined;
+        const nextPagination: SearchPagination = {
+          page, ...(exact !== undefined ? { totalPages: exact } : {}),
+          hasResults: found.length > 0,
+          hasMore: exact !== undefined ? page < exact : metadata.some(item => item.hasMore),
+          endReached: resultErrors.length === 0 && metadata.length > 0 && metadata.every(item => item.endReached),
+        };
+        setPosts(found); setErrors(resultErrors); setPagination(nextPagination);
+        if (found.length) setKnownPages(current => current.includes(page) ? current : [...current, page].sort((a, b) => a - b));
+        const bucket = pageCache.current.get(identity) ?? new Map();
+        bucket.set(page, { posts: found, errors: resultErrors, pagination: nextPagination }); pageCache.current.set(identity, bucket);
       } catch (error) {
-        if (!cancelled) {
-          console.error("MIRU search failed:", error);
-          setErrors(["Search failed. Check the app console for details."]);
-        }
-      } finally { if (!cancelled) setLoading(false); }
+        if (!cancelled) { console.error("MIRU search failed:", error); setErrors(["Search failed. Check the app console for details."]); setPagination(emptyPagination(page)); }
+      } finally { if (!cancelled) { setLoading(false); navigationLock.current = false; } }
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [query, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, recommendationQueries, warpInitialised, warpConnected, onSearchStart]);
+  }, [identity, query, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
 
-  return { query, setQuery, source, setSource, posts, setPosts, errors, loading, page, setPage,
+  return { query, setQuery, source, setSource, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
     showForYou, setShowForYou, recentSearches, recommendationQueries };
 }

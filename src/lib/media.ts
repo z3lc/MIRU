@@ -4,6 +4,17 @@ export function postKey(post: BooruPost): string {
   return `${post.source}:${post.id}`;
 }
 
+export function imageReferrerPolicy(url: string): "no-referrer" | undefined {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "yande.re" || host.endsWith(".yande.re")
+      ? "no-referrer"
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function getResolution(post: BooruPost): string | null {
   const largest = Math.max(post.width || 0, post.height || 0);
   if (!largest) return null;

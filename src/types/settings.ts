@@ -4,6 +4,7 @@ export type SettingsSection = "appearance" | "sources" | "content" | "integratio
 export type Settings = {
   quality: Quality;
   sources: Record<string, boolean>;
+  sourceOptions: Record<string, Record<string, string>>;
   nsfw: boolean;
   nightMode: boolean;
   nightDim: number;

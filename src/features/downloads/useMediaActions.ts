@@ -37,7 +37,7 @@ async function addToPhotoPrism(post: BooruPost) {
       serverUrl: settings.photoPrismUrl,
       imageUrl: post.imageUrl,
     });
-    if (settings.autoFavouriteDownloaded) onSuccessfulMedia(post);
+    onSuccessfulMedia(post);
 
     setDownloads(current =>
       current.map(item =>
@@ -108,7 +108,7 @@ clearSelection();
 
     try {
       await invoke("download_image", { url, path });
-      if (settings.autoFavouriteDownloaded) onSuccessfulMedia(post);
+      onSuccessfulMedia(post);
 
       setDownloads(current =>
         current.map(item =>
