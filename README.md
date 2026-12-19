@@ -52,6 +52,22 @@ npm run tauri -- build
 - Searches and media requests are sent to the selected providers.
 - PhotoPrism uploads are sent to your configured server.
 
+## Roadmap
+
+Planned improvements and features for MIRU.
+
+- [ ] **Cloud sync**: Synchronise favourites, saved posts and settings between devices.
+- [ ] **Search performance**: Backend improvements to make searches faster and more efficient.
+- [ ] **Windows support**: Build and test Windows desktop releases.
+- [ ] **iOS support**: Improve the existing iOS build and prepare device releases.
+- [ ] **Android support**: Develop an Android version.
+- [ ] **Additional providers**: Add support for more image sources.
+- [ ] **Bug fixes**: Ongoing stability, compatibility and performance improvements.
+- [ ] **UI improvements**: Further polish to the interface and overall experience.
+
+This roadmap is subject to change. Features and release timelines may be adjusted as development progresses.
+
+
 ## Third-party software
 
 MIRU is an independent project and is not affiliated with its integrated services.
