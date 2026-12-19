@@ -4,6 +4,7 @@ import type { BooruPost } from "./booru";
 import { useBooruSearch } from "./hooks/useBooruSearch";
 import { useSettings } from "./hooks/useSettings";
 import { useFavourites } from "./hooks/useFavourites";
+import { useSaved } from "./hooks/useSaved";
 import { useDownloads } from "./hooks/useDownloads";
 import { useMediaActions } from "./features/downloads/useMediaActions";
 import { usePhotoPrism } from "./features/photoprism/usePhotoPrism";
@@ -53,6 +54,15 @@ export default function App() {
   const [nsfwPrompt, setNsfwPrompt] = useState(false);
 
   const { favouritePosts, favourites, toggleFavourite } = useFavourites();
+  const { saved, toggleSaved } = useSaved();
+  const markSuccessfulMedia = useCallback((post: BooruPost) => {
+    if (!favourites.includes(`${post.source}:${post.id}`)) toggleFavourite(post);
+  }, [favourites, toggleFavourite]);
+  const toggleSavedWithAutomation = useCallback((post: BooruPost) => {
+    const isSaved = saved.includes(`${post.source}:${post.id}`);
+    toggleSaved(post);
+    if (!isSaved && settings.autoFavouriteSaved) markSuccessfulMedia(post);
+  }, [saved, toggleSaved, settings.autoFavouriteSaved, markSuccessfulMedia]);
 
   const [showFavourites, setShowFavourites] = useState(false);
 
@@ -61,7 +71,7 @@ const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, warpIni
 
 const visiblePosts = useGalleryPosts({ posts, favouritePosts, favourites, showFavourites, showForYou, settings });
   const { contextMenu, setContextMenu, openContextMenu, hidePost, closeViewer, moveViewer } = useGalleryController(visiblePosts, setPosts, selected, setSelected);
-  const { addToPhotoPrism, saveImage } = useMediaActions(settings, setDownloads, () => setSelected(null));
+  const { addToPhotoPrism, saveImage } = useMediaActions(settings, setDownloads, () => setSelected(null), markSuccessfulMedia);
   const { addBlacklistedTag, removeBlacklistedTag, toggleSource } = useSettingsActions(settings, updateSettings, setSettings, tagInput, setTagInput);
 
 
@@ -220,7 +230,7 @@ const warpUiMessage =
   </SettingsLayout>
       ) : (
         <>
-          <GalleryPage source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} recommendationQueries={recommendationQueries} query={query} page={page} setPage={setPage} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} />
+          <GalleryPage source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} recommendationQueries={recommendationQueries} query={query} page={page} setPage={setPage} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} />
         </>
       )}
 
@@ -235,7 +245,7 @@ const warpUiMessage =
         favourites={favourites}
       />
 
-      <ContextMenu contextMenu={contextMenu} setContextMenu={setContextMenu} saveImage={saveImage} addToPhotoPrism={addToPhotoPrism} toggleFavourite={toggleFavourite} favourites={favourites} hidePost={hidePost} />
+      <ContextMenu contextMenu={contextMenu} setContextMenu={setContextMenu} saveImage={saveImage} addToPhotoPrism={addToPhotoPrism} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} toggleSaved={toggleSavedWithAutomation} hidePost={hidePost} />
 
       {nsfwPrompt && (
         <div className="settings-backdrop warning-backdrop">

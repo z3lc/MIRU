@@ -1,8 +1,8 @@
 import type { BooruPost } from "../booru";
 import { postKey } from "../lib/media";
 type ContextMenuState = { post:BooruPost; x:number; y:number };
-type Props = { contextMenu:ContextMenuState|null; setContextMenu:(value:ContextMenuState|null)=>void; saveImage:(post:BooruPost)=>Promise<void>; addToPhotoPrism:(post:BooruPost)=>Promise<void>; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; hidePost:(post:BooruPost)=>void };
-export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPrism,toggleFavourite,favourites,hidePost}:Props) {
+type Props = { contextMenu:ContextMenuState|null; setContextMenu:(value:ContextMenuState|null)=>void; saveImage:(post:BooruPost)=>Promise<void>; addToPhotoPrism:(post:BooruPost)=>Promise<void>; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; toggleSaved:(post:BooruPost)=>void; hidePost:(post:BooruPost)=>void };
+export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPrism,toggleFavourite,favourites,saved,toggleSaved,hidePost}:Props) {
   if (!contextMenu) return null;
   return (
 
@@ -35,6 +35,16 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
             </div>
 
             <div className="context-divider" />
+
+            <button
+              onClick={() => {
+                toggleSaved(contextMenu.post);
+                setContextMenu(null);
+              }}
+            >
+              <span>✓</span>
+              {saved.includes(postKey(contextMenu.post)) ? "Remove saved status" : "Mark as Saved"}
+            </button>
 
             <button
               onClick={() => {

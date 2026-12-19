@@ -13,6 +13,13 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
                 </div>
 
                 <section className="settings-card">
+                  <h2>Automatic favourites</h2>
+                  <p>Choose which successful actions add posts to favourites.</p>
+                  <SettingRow title="Automatically favourite saved posts" description="Add a post to favourites when you mark it as saved." checked={settings.autoFavouriteSaved} onChange={value => updateSettings({ autoFavouriteSaved: value })} />
+                  <SettingRow title="Automatically favourite downloaded/imported posts" description="Add a post to favourites after a successful download or PhotoPrism upload." checked={settings.autoFavouriteDownloaded} onChange={value => updateSettings({ autoFavouriteDownloaded: value })} />
+                </section>
+
+                <section className="settings-card">
                   <h2>Rating preferences</h2>
                   <p>
                     Keep adult content disabled unless you explicitly enable it.

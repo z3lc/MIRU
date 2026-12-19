@@ -18,6 +18,8 @@ export const DEFAULT_SETTINGS: Settings = {
   photoPrismUrl: "https://example.com/ or http://IP:PORT/",
   photoPrismUsername: "admin",
   warpEnabled: false,
+  autoFavouriteSaved: false,
+  autoFavouriteDownloaded: false,
 };
 
 export function loadSettings(): Settings {

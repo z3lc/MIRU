@@ -5,7 +5,7 @@ import type { Download } from "../../types/download";
 import type { Settings } from "../../types/settings";
 import type { Dispatch, SetStateAction } from "react";
 
-export function useMediaActions(settings:Settings,setDownloads:Dispatch<SetStateAction<Download[]>>,clearSelection:()=>void) {
+export function useMediaActions(settings:Settings,setDownloads:Dispatch<SetStateAction<Download[]>>,clearSelection:()=>void,onSuccessfulMedia: (post:BooruPost)=>void = () => {}) {
 async function addToPhotoPrism(post: BooruPost) {
   const cleanUrl = post.imageUrl.split("?")[0];
   const extension = cleanUrl.split(".").pop()?.toLowerCase() || "jpg";
@@ -37,6 +37,7 @@ async function addToPhotoPrism(post: BooruPost) {
       serverUrl: settings.photoPrismUrl,
       imageUrl: post.imageUrl,
     });
+    if (settings.autoFavouriteDownloaded) onSuccessfulMedia(post);
 
     setDownloads(current =>
       current.map(item =>
@@ -107,6 +108,7 @@ clearSelection();
 
     try {
       await invoke("download_image", { url, path });
+      if (settings.autoFavouriteDownloaded) onSuccessfulMedia(post);
 
       setDownloads(current =>
         current.map(item =>

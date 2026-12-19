@@ -1,0 +1,36 @@
+import { useEffect, useState } from "react";
+import type { BooruPost } from "../booru";
+import { postKey } from "../lib/media";
+
+function readSaved(): BooruPost[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem("miru-saved-posts") || "[]");
+    return Array.isArray(value) ? value as BooruPost[] : [];
+  } catch {
+    return [];
+  }
+}
+
+export function useSaved() {
+  const [savedPosts, setSavedPosts] = useState<BooruPost[]>(readSaved);
+  const saved = savedPosts.map(postKey);
+
+  useEffect(() => {
+    localStorage.setItem("miru-saved-posts", JSON.stringify(savedPosts));
+  }, [savedPosts]);
+
+  function toggleSaved(post: BooruPost) {
+    const key = postKey(post);
+    setSavedPosts(current => current.some(item => postKey(item) === key)
+      ? current.filter(item => postKey(item) !== key)
+      : [post, ...current]);
+  }
+
+  function markSaved(post: BooruPost) {
+    setSavedPosts(current => current.some(item => postKey(item) === postKey(post))
+      ? current
+      : [post, ...current]);
+  }
+
+  return { saved, savedPosts, toggleSaved, markSaved };
+}

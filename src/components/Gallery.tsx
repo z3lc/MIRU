@@ -11,9 +11,10 @@ type Props = {
   openContextMenu: (event: React.MouseEvent, post: BooruPost) => void;
   setSelected: (post: BooruPost | null) => void;
   toggleFavourite: (post: BooruPost) => void;
+  saved: string[];
 };
 
-export function Gallery({ posts, favourites, settings, imageFor, openContextMenu, setSelected, toggleFavourite }: Props) {
+export function Gallery({ posts, favourites, saved, settings, imageFor, openContextMenu, setSelected, toggleFavourite }: Props) {
   return (
           <section className="gallery">
             {posts.map(post => {
@@ -42,6 +43,8 @@ export function Gallery({ posts, favourites, settings, imageFor, openContextMenu
                           {getResolution(post)}
                         </span>
                       )}
+
+                      {saved.includes(key) && <span className="post-badge saved-badge">Downloaded</span>}
 
                       <span className="post-badge media-badge">
                         {getMediaBadge(post)}

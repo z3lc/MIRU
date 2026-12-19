@@ -18,6 +18,8 @@ export type Settings = {
   photoPrismUrl: string;
   photoPrismUsername: string;
   warpEnabled: boolean;
+  autoFavouriteSaved: boolean;
+  autoFavouriteDownloaded: boolean;
 };
 
 export type WarpStatus = {

@@ -547,6 +547,11 @@ input:focus-visible {
   box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
 }
 
+.saved-badge {
+  color: #e8f5ee;
+  background: rgba(35, 85, 65, .82);
+}
+
 .resolution-badge.quality-4k {
   color: #24190b;
   background: rgba(235, 194, 112, .94);

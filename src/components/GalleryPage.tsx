@@ -2,8 +2,8 @@ import { SOURCES, type BooruPost } from "../booru";
 import type { Settings } from "../types/settings";
 import { Gallery } from "./Gallery";
 
-type Props = { source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; recommendationQueries:string[]; query:string; page:number; setPage:(updater:number|((page:number)=>number))=>void; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[] };
-export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,recommendationQueries,query,page,setPage,changeSource,imageFor,openContextMenu,setSelected,toggleFavourite,favourites}:Props) {
+type Props = { source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; recommendationQueries:string[]; query:string; page:number; setPage:(updater:number|((page:number)=>number))=>void; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[] };
+export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,recommendationQueries,query,page,setPage,changeSource,imageFor,openContextMenu,setSelected,toggleFavourite,favourites,saved}:Props) {
   return (
     <>
 <nav className="source-bar">
@@ -56,6 +56,7 @@ export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,s
           <Gallery
             posts={visiblePosts}
             favourites={favourites}
+            saved={saved}
             settings={settings}
             imageFor={imageFor}
             openContextMenu={openContextMenu}
