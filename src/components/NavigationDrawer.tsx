@@ -1,0 +1,38 @@
+type Props = {
+  open: boolean;
+  downloadsCount: number;
+  favouritesCount: number;
+  homeActive: boolean;
+  forYouActive: boolean;
+  favouritesActive: boolean;
+  downloadsActive: boolean;
+  settingsActive: boolean;
+  onClose: () => void;
+  onHome: () => void;
+  onForYou: () => void;
+  onFavourites: () => void;
+  onDownloads: () => void;
+  onSettings: () => void;
+};
+
+export function NavigationDrawer({ open, downloadsCount, favouritesCount, homeActive, forYouActive, favouritesActive, downloadsActive, settingsActive, onClose, onHome, onForYou, onFavourites, onDownloads, onSettings }: Props) {
+  if (!open) return null;
+  return (
+    <div className="navigation-backdrop" onClick={onClose}>
+      <aside className="navigation-drawer" onClick={event => event.stopPropagation()}>
+        <div className="navigation-heading">
+          <span>miru<span className="navigation-dot">.</span></span>
+          <button onClick={onClose} aria-label="Close navigation">×</button>
+        </div>
+        <div className="navigation-label">LIBRARY</div>
+        <button className={`navigation-item ${homeActive ? "active" : ""}`} onClick={onHome}><span>⌂</span>Home</button>
+        <button className={`navigation-item ${forYouActive ? "active" : ""}`} onClick={onForYou}><span>✦</span>For You</button>
+        <button className={`navigation-item ${favouritesActive ? "active" : ""}`} onClick={onFavourites}><span>♥</span>Favourites<small>{favouritesCount}</small></button>
+        <button className={`navigation-item ${downloadsActive ? "active" : ""}`} onClick={onDownloads}><span>↓</span>Downloads{downloadsCount > 0 && <small>{downloadsCount}</small>}</button>
+        <div className="navigation-label navigation-settings-label">PREFERENCES</div>
+        <button className={`navigation-item ${settingsActive ? "active" : ""}`} onClick={onSettings}><span>⚙</span>Settings</button>
+        <div className="navigation-footer"><span className="navigation-footer-logo">miru.</span><span>v1.0.0b · u can haz a waifu</span></div>
+      </aside>
+    </div>
+  );
+}

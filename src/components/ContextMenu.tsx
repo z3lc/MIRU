@@ -1,0 +1,124 @@
+import type { BooruPost } from "../booru";
+import { postKey } from "../lib/media";
+type ContextMenuState = { post:BooruPost; x:number; y:number };
+type Props = { contextMenu:ContextMenuState|null; setContextMenu:(value:ContextMenuState|null)=>void; saveImage:(post:BooruPost)=>Promise<void>; addToPhotoPrism:(post:BooruPost)=>Promise<void>; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; hidePost:(post:BooruPost)=>void };
+export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPrism,toggleFavourite,favourites,hidePost}:Props) {
+  if (!contextMenu) return null;
+  return (
+
+        <div
+          className="context-backdrop"
+          onClick={() => setContextMenu(null)}
+          onContextMenu={event => {
+            event.preventDefault();
+            setContextMenu(null);
+          }}
+        >
+          <div
+            className="context-menu"
+            style={{
+              left: contextMenu.x,
+              top: contextMenu.y,
+            }}
+            onClick={event => event.stopPropagation()}
+          >
+            <div className="context-preview">
+              <img
+                src={contextMenu.post.previewUrl || contextMenu.post.imageUrl}
+                alt=""
+              />
+
+              <div>
+                <strong>{contextMenu.post.source}</strong>
+                <small>Post #{contextMenu.post.id}</small>
+              </div>
+            </div>
+
+            <div className="context-divider" />
+
+            <button
+              onClick={() => {
+                void saveImage(contextMenu.post);
+                setContextMenu(null);
+              }}
+            >
+              <span>↓</span>
+              Save image
+              <small>Download</small>
+            </button>
+
+            <button
+  onClick={() => {
+    void addToPhotoPrism(contextMenu.post);
+    setContextMenu(null);
+  }}
+>
+  <span>☁</span>
+  Add to PhotoPrism
+  <small>Upload original</small>
+</button>
+
+            <button
+              onClick={() => {
+                toggleFavourite(contextMenu.post);
+                setContextMenu(null);
+              }}
+            >
+              <span>♥</span>
+              {favourites.includes(postKey(contextMenu.post))
+                ? "Remove favourite"
+                : "Add to favourites"}
+            </button>
+
+            <button
+              onClick={() => {
+                window.open(
+                  contextMenu.post.imageUrl,
+                  "_blank",
+                  "noopener,noreferrer"
+                );
+                setContextMenu(null);
+              }}
+            >
+              <span>↗</span>
+              Open full image
+            </button>
+
+            <button
+              onClick={() => {
+                window.open(
+                  contextMenu.post.postUrl,
+                  "_blank",
+                  "noopener,noreferrer"
+                );
+                setContextMenu(null);
+              }}
+            >
+              <span>◉</span>
+              View original post
+            </button>
+
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(contextMenu.post.imageUrl);
+                setContextMenu(null);
+              }}
+            >
+              <span>▣</span>
+              Copy image URL
+            </button>
+
+            <div className="context-divider" />
+
+            <button
+              className="context-danger"
+              onClick={() => hidePost(contextMenu.post)}
+            >
+              <span>⊘</span>
+              Hide this post
+            </button>
+          </div>
+        </div>
+      
+  );
+}

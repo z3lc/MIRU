@@ -1,0 +1,106 @@
+import type { BooruPost } from "../booru";
+import { postKey } from "../lib/media";
+
+type Props = {
+  selected: BooruPost | null;
+  closeViewer: () => void;
+  moveViewer: (direction: number) => void;
+  changeQuery: (value: string) => void;
+  setShowFavourites: (value: boolean) => void;
+  setPage: (value: number) => void;
+  toggleFavourite: (post: BooruPost) => void;
+  favourites: string[];
+};
+
+export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, setShowFavourites, setPage, toggleFavourite, favourites }: Props) {
+  if (!selected) return null;
+  return (
+
+        <div className="viewer" onClick={closeViewer}>
+          <button className="viewer-close" onClick={closeViewer}>×</button>
+
+          <button
+            className="viewer-arrow left"
+            onClick={event => {
+              event.stopPropagation();
+              moveViewer(-1);
+            }}
+          >
+            ‹
+          </button>
+
+          <div
+            className="viewer-content"
+            onClick={event => event.stopPropagation()}
+          >
+            {selected.mediaKind === "video" ? (
+              <video
+                src={selected.imageUrl}
+                controls
+                autoPlay
+                playsInline
+              />
+            ) : (
+              <img
+                src={selected.imageUrl}
+                alt={selected.tags.join(", ")}
+              />
+            )}
+
+            <div className="viewer-info">
+              <div className="viewer-tags">
+                {selected.tags.slice(0, 30).map(tag => (
+                  <button
+                    key={tag}
+                    onClick={() => {
+                      changeQuery(tag);
+                      setShowFavourites(false);
+                      closeViewer();
+                      setPage(1);
+                    }}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+
+              <div className="viewer-bottom">
+                <span>
+                  {selected.source} · {selected.width || "?"} × {selected.height || "?"}
+                </span>
+
+                <div>
+                  <button
+                    onClick={() => toggleFavourite(selected)}
+                    className={
+                      favourites.includes(postKey(selected)) ? "saved" : ""
+                    }
+                  >
+                    ♥
+                  </button>
+
+                  <a
+                    href={selected.postUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View post ↗
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            className="viewer-arrow right"
+            onClick={event => {
+              event.stopPropagation();
+              moveViewer(1);
+            }}
+          >
+            ›
+          </button>
+        </div>
+      
+  );
+}

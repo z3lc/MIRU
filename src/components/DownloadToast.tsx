@@ -1,17 +1,6 @@
 import { useEffect, useState } from "react";
-
-export type Download = {
-  name: string;
-  path: string;
-  destination?: string;
-  url: string;
-  previewUrl: string;
-  source: string;
-  fileType: string;
-  status: string;
-  downloadedBytes: number;
-  totalBytes: number | null;
-};
+import type { Download } from "../types/download";
+export type { Download } from "../types/download";
 
 export function DownloadToast({ downloads, onOpen, onDismiss }: { downloads: Download[]; onOpen: () => void; onDismiss: (path: string) => void }) {
   const visibleDownloads = downloads.filter(item =>
