@@ -8,7 +8,10 @@ export function useGalleryController(visiblePosts:BooruPost[],setPosts:(updater:
   const [contextMenu,setContextMenu] = useState<ContextMenuState|null>(null);
   function openContextMenu(event:React.MouseEvent,post:BooruPost) {
     event.preventDefault();
-    setContextMenu({post,x:Math.max(8,Math.min(event.clientX,window.innerWidth-225)),y:Math.max(8,Math.min(event.clientY,window.innerHeight-310))});
+    openContextMenuAt(event.clientX,event.clientY,post);
+  }
+  function openContextMenuAt(x:number,y:number,post:BooruPost) {
+    setContextMenu({post,x:Math.max(8,Math.min(x,window.innerWidth-234)),y:Math.max(8,Math.min(y,window.innerHeight-320))});
   }
   function hidePost(post:BooruPost) {
     setPosts(current=>current.filter(item=>postKey(item)!==postKey(post)));
@@ -22,5 +25,5 @@ export function useGalleryController(visiblePosts:BooruPost[],setPosts:(updater:
     const next=index+direction;
     if(next>=0&&next<visiblePosts.length)setSelected(visiblePosts[next]);
   }
-  return {selected,setSelected,contextMenu,setContextMenu,openContextMenu,hidePost,closeViewer,moveViewer};
+  return {selected,setSelected,contextMenu,setContextMenu,openContextMenu,openContextMenuAt,hidePost,closeViewer,moveViewer};
 }

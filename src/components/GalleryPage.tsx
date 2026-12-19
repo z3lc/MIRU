@@ -6,8 +6,8 @@ import { GalleryPagination } from "./GalleryPagination";
 import type { GallerySortMode } from "../hooks/useGalleryPosts";
 import type { SearchPagination } from "../booru";
 
-type Props = { source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
-export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
+type Props = { source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
+export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
   return (
     <>
 <div className="gallery-toolbar">
@@ -74,6 +74,7 @@ export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,s
             settings={settings}
             imageFor={imageFor}
             openContextMenu={openContextMenu}
+            openContextMenuAt={openContextMenuAt}
             setSelected={setSelected}
             toggleFavourite={toggleFavourite}
           />

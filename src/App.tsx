@@ -32,6 +32,7 @@ import { PhotoPrismSettings } from "./settings/PhotoPrismSettings";
 import { WarpSettings } from "./settings/WarpSettings";
 import { SettingsLayout } from "./settings/SettingsLayout";
 import { AutomaticWallpaperMenu } from "./components/AutomaticWallpaperMenu";
+import { useLongPress } from "./hooks/useLongPress";
 
 export default function App() {
   const { downloads, setDownloads } = useDownloads();
@@ -71,9 +72,13 @@ export default function App() {
 
 const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, rejectAutomaticWallpaper } = useWallpaper(settings, warpInitialised, warpStatus.connected);
   const [automaticWallpaperMenu, setAutomaticWallpaperMenu] = useState<{ x: number; y: number } | null>(null);
+  const wallpaperLongPress = useLongPress((x, y) => {
+    if (!settings.wallpaperUrl.trim() && currentAutomaticWallpaper) setAutomaticWallpaperMenu({ x, y });
+  });
+  const isWallpaperTarget = (event: React.PointerEvent<HTMLElement>) => event.target === event.currentTarget || (event.target instanceof Element && event.target.closest(".wallpaper-layer") !== null);
 
 const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ posts, favouritePosts, favourites, showFavourites, showForYou, settings });
-  const { contextMenu, setContextMenu, openContextMenu, hidePost, closeViewer, moveViewer } = useGalleryController(visiblePosts, setPosts, selected, setSelected);
+  const { contextMenu, setContextMenu, openContextMenu, openContextMenuAt, hidePost, closeViewer, moveViewer } = useGalleryController(visiblePosts, setPosts, selected, setSelected);
   const { addToPhotoPrism, saveImage } = useMediaActions(settings, setDownloads, () => setSelected(null), markSuccessfulMedia);
   const { addBlacklistedTag, removeBlacklistedTag, toggleSource } = useSettingsActions(settings, updateSettings, setSettings, tagInput, setTagInput);
 
@@ -140,6 +145,10 @@ const warpUiMessage =
         event.preventDefault();
         setAutomaticWallpaperMenu({ x: event.clientX, y: event.clientY });
       }}
+      onPointerDown={event => { if (isWallpaperTarget(event)) wallpaperLongPress.onPointerDown(event); }}
+      onPointerMove={wallpaperLongPress.onPointerMove}
+      onPointerUp={wallpaperLongPress.onPointerUp}
+      onPointerCancel={wallpaperLongPress.onPointerCancel}
       className={appClasses}
       
       style={{
@@ -232,7 +241,7 @@ const warpUiMessage =
   </SettingsLayout>
       ) : (
         <>
-          <GalleryPage source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} />
+          <GalleryPage source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} />
         </>
       )}
 

@@ -4,6 +4,7 @@ import { GalleryMedia } from "./GalleryMedia";
 import { getMediaBadge, getResolution, postKey } from "../lib/media";
 import { logGalleryImageDiagnostic } from "../lib/galleryImageDiagnostics";
 import { logDuplicatePostKeys } from "../lib/duplicatePostDiagnostics";
+import { useLongPress } from "../hooks/useLongPress";
 import type { Settings } from "../types/settings";
 
 type Props = {
@@ -12,12 +13,32 @@ type Props = {
   settings: Settings;
   imageFor: (post: BooruPost) => string;
   openContextMenu: (event: React.MouseEvent, post: BooruPost) => void;
+  openContextMenuAt: (x: number, y: number, post: BooruPost) => void;
   setSelected: (post: BooruPost | null) => void;
   toggleFavourite: (post: BooruPost) => void;
   saved: string[];
 };
 
-export function Gallery({ posts, favourites, saved, settings, imageFor, openContextMenu, setSelected, toggleFavourite }: Props) {
+type CardProps = Omit<Props, "posts" | "settings"> & { post: BooruPost; identity: string; reactKey: string; showSource: boolean };
+
+function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite }: CardProps) {
+  const isFavourite = favourites.includes(identity);
+  const longPress = useLongPress((x, y) => openContextMenuAt(x, y, post));
+  return <article className="post" key={reactKey} onContextMenu={event => openContextMenu(event, post)} {...longPress}>
+    <button className="post-image" onClick={() => setSelected(post)}>
+      <GalleryMedia post={post} src={imageFor(post)} alt={post.tags.slice(0, 5).join(", ")} />
+      <div className="post-badges">
+        {getResolution(post) && <span className={`post-badge resolution-${getResolution(post)?.toLowerCase()}`}>{getResolution(post)}</span>}
+        {saved.includes(identity) && <span className="post-badge saved-badge">Downloaded</span>}
+        <span className="post-badge media-badge">{getMediaBadge(post)}</span>
+      </div>
+    </button>
+    {showSource && <span className="post-source">{post.source}</span>}
+    <button className={`post-heart ${isFavourite ? "saved" : ""}`} onClick={() => toggleFavourite(post)} title="Favourite">♥</button>
+  </article>;
+}
+
+export function Gallery({ posts, favourites, saved, settings, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite }: Props) {
   const galleryRef = useRef<HTMLElement>(null);
   const previousPosts = useRef<Map<string, { postKey: string; originalUrl: string; previewUrl: string; mediaKind: string; effectiveUrl: string }> | null>(null);
 
@@ -117,54 +138,7 @@ export function Gallery({ posts, favourites, saved, settings, imageFor, openCont
 
   return (
           <section className="gallery" ref={galleryRef}>
-            {renderPosts.map(({ post, identity, reactKey }) => {
-              const isFavourite = favourites.includes(identity);
-
-              return (
-                <article
-                  className="post"
-                  key={reactKey}
-                  onContextMenu={event => openContextMenu(event, post)}
-                >
-                  <button
-                    className="post-image"
-                    onClick={() => setSelected(post)}
-                  >
-                    <GalleryMedia
-                      post={post}
-                      src={imageFor(post)}
-                      alt={post.tags.slice(0, 5).join(", ")}
-                    />
-
-                    <div className="post-badges">
-                      {getResolution(post) && (
-                        <span className={`post-badge resolution-${getResolution(post)?.toLowerCase()}`}>
-                          {getResolution(post)}
-                        </span>
-                      )}
-
-                      {saved.includes(identity) && <span className="post-badge saved-badge">Downloaded</span>}
-
-                      <span className="post-badge media-badge">
-                        {getMediaBadge(post)}
-                      </span>
-                    </div>
-                  </button>
-
-                  {settings.showSource && (
-                    <span className="post-source">{post.source}</span>
-                  )}
-
-                  <button
-                    className={`post-heart ${isFavourite ? "saved" : ""}`}
-                    onClick={() => toggleFavourite(post)}
-                    title="Favourite"
-                  >
-                    ♥
-                  </button>
-                </article>
-              );
-            })}
+            {renderPosts.map(({ post, identity, reactKey }) => <GalleryPost key={reactKey} reactKey={reactKey} post={post} identity={identity} showSource={settings.showSource} favourites={favourites} saved={saved} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} />)}
           </section>
   );
 }
