@@ -2,7 +2,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "MIRU",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "identifier": "com.z3lc.miru",
   "build": {
     "frontendDist": "../dist",
