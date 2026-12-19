@@ -5,6 +5,9 @@ import "./style.css";
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
+import { GalleryMedia } from "./components/GalleryMedia";
+import { DownloadToast, type Download } from "./components/DownloadToast";
+import { SettingRow } from "./components/SettingRow";
 
 type Quality = "full" | "medium" | "low";
 type SettingsSection =
@@ -30,19 +33,6 @@ type Settings = {
   photoPrismUrl: string;
   photoPrismUsername: string;
   warpEnabled: boolean;
-};
-
-type Download = {
-  name: string;
-  path: string;
-  destination?: string;
-  url: string;
-  previewUrl: string;
-  source: string;
-  fileType: string;
-  status: string;
-  downloadedBytes: number;
-  totalBytes: number | null;
 };
 
 type WarpStatus = {
@@ -91,6 +81,39 @@ function loadSettings(): Settings {
 
 function postKey(post: BooruPost) {
   return `${post.source}:${post.id}`;
+}
+
+function getResolution(post: BooruPost) {
+  const largest = Math.max(post.width || 0, post.height || 0);
+
+  if (!largest) return null;
+  if (largest >= 3840) return "4K";
+  if (largest >= 2560) return "2K";
+  if (largest >= 1920) return "1080p";
+  return "LOW";
+}
+
+function formatBytes(bytes: number): string {
+  if (!bytes) return "0 B";
+
+  const units = ["B", "KB", "MB", "GB"];
+  const index = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+    units.length - 1
+  );
+
+  return `${(bytes / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+}
+
+function getMediaBadge(post: BooruPost) {
+  if (post.fileType && post.fileType !== "IMAGE") {
+    return post.fileType.toUpperCase();
+  }
+
+  if (post.mediaKind === "gif") return "GIF";
+  if (post.mediaKind === "video") return "VIDEO";
+
+  return "IMAGE";
 }
 
 export default function App() {
@@ -2510,359 +2533,3 @@ const failed = download.status.startsWith("Failed");
 
 
 
-function DownloadToast({
-  downloads,
-  onOpen,
-  onDismiss,
-}: {
-  downloads: Download[];
-  onOpen: () => void;
-  onDismiss: (path: string) => void;
-}) {
-const visibleDownloads = downloads
-  .filter(item =>
-    item.status === "Downloading" ||
-    item.status === "Saved" ||
-    item.status === "Uploading" ||
-    item.status === "Uploaded" ||
-    item.status.startsWith("Failed")
-  )
-  .slice(0, 3);
-
-  if (visibleDownloads.length === 0) return null;
-
-  return (
-    <div className="download-toasts">
-      {visibleDownloads.map(download => (
-        <DownloadToastItem
-          key={download.path}
-          download={download}
-          onOpen={onOpen}
-          onDismiss={onDismiss}
-        />
-      ))}
-    </div>
-  );
-}
-
-function DownloadToastItem({
-  download,
-  onOpen,
-  onDismiss,
-}: {
-  download: Download;
-  onOpen: () => void;
-  onDismiss: (path: string) => void;
-}) {
-  const [exiting, setExiting] = useState(false);
-
-const uploaded = download.status === "Uploaded";
-const uploading = download.status === "Uploading";
-const complete = download.status === "Saved" || uploaded;
-const failed = download.status.startsWith("Failed");
-
-  useEffect(() => {
-    if (!complete && !failed) return;
-
-    const exitTimer = window.setTimeout(() => {
-      setExiting(true);
-    }, 4500);
-
-    const dismissTimer = window.setTimeout(() => {
-      onDismiss(download.path);
-    }, 5000);
-
-    return () => {
-      window.clearTimeout(exitTimer);
-      window.clearTimeout(dismissTimer);
-    };
-  }, [complete, failed, download.path, onDismiss]);
-
-  const progress = download.totalBytes
-    ? Math.min(100, (download.downloadedBytes / download.totalBytes) * 100)
-    : 0;
-
-  return (
-    <article className={`download-toast ${exiting ? "exiting" : ""}`}>
-      <img src={download.previewUrl} alt="" />
-
-      <div className="download-toast-info">
-        <strong>{download.name}</strong>
-
-<span>
-  {uploaded
-    ? "Added to PhotoPrism"
-    : complete
-      ? "Download complete"
-      : failed
-        ? download.destination === "PhotoPrism"
-          ? "PhotoPrism upload failed"
-          : "Download failed"
-        : uploading
-          ? "Uploading to PhotoPrism..."
-          : download.totalBytes
-            ? `${Math.round(progress)}% downloaded`
-            : "Downloading..."}
-</span>
-
-        <div className="download-toast-progress">
-          <div
-            className={complete ? "complete" : failed ? "failed" : ""}
-            style={{ width: complete ? "100%" : `${progress}%` }}
-          />
-        </div>
-      </div>
-
-      <button
-        className="download-toast-action"
-        onClick={() => {
-          if (complete || failed) onDismiss(download.path);
-          else onOpen();
-        }}
-        title={complete || failed ? "Dismiss" : "Open downloads"}
-      >
-        {complete ? "✓" : failed ? "×" : "↗"}
-      </button>
-    </article>
-  );
-}
-
-
-
-function getResolution(post: BooruPost) {
-  const largest = Math.max(post.width || 0, post.height || 0);
-
-  if (!largest) return null;
-  if (largest >= 3840) return "4K";
-  if (largest >= 2560) return "2K";
-  if (largest >= 1920) return "1080p";
-  return "LOW";
-}
-
-function formatBytes(bytes: number): string {
-  if (!bytes) return "0 B";
-
-  const units = ["B", "KB", "MB", "GB"];
-  const index = Math.min(
-    Math.floor(Math.log(bytes) / Math.log(1024)),
-    units.length - 1
-  );
-
-  return `${(bytes / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
-}
-
-function getMediaBadge(post: BooruPost) {
-  if (post.fileType && post.fileType !== "IMAGE") {
-    return post.fileType.toUpperCase();
-  }
-
-  if (post.mediaKind === "gif") return "GIF";
-  if (post.mediaKind === "video") return "VIDEO";
-
-  return "IMAGE";
-}
-
-
-
-
-function GalleryMedia({ post, src }: { post: BooruPost; src: string }) {
-  const [hovered, setHovered] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [videoFailed, setVideoFailed] = useState(false);
-
-  const isVideo = post.mediaKind === "video";
-  const isGif = post.mediaKind === "gif";
-  const isAnimated = isVideo || isGif;
-
-  const preview = post.previewUrl || post.sampleUrl || src;
-
-  useEffect(() => {
-    setHovered(false);
-    setProgress(0);
-    setVideoFailed(false);
-  }, [post.id, post.imageUrl]);
-
- 
-return (
-  <div
-    className={`gallery-media ${isAnimated ? "gallery-media-animated" : ""}`}
-    onMouseEnter={() => {
-      if (isAnimated) {
-        setVideoFailed(false);
-        setHovered(true);
-      }
-    }}
-    onMouseLeave={() => {
-      setHovered(false);
-      setProgress(0);
-    }}
-  >
-    {isVideo ? (
-      <>
-        <img
-          className="gallery-image"
-          src={preview}
-          loading="lazy"
-          decoding="async"
-          alt=""
-        />
-
-        {hovered && !videoFailed && (
-          <video
-            key={`${post.id}-${post.imageUrl}`}
-            className="gallery-image gallery-video-overlay"
-            src={post.imageUrl}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="none"
-            onTimeUpdate={(event) => {
-              const video = event.currentTarget;
-
-              if (video.duration && Number.isFinite(video.duration)) {
-                setProgress((video.currentTime / video.duration) * 100);
-              }
-            }}
-            onError={() => setVideoFailed(true)}
-          />
-        )}
-      </>
-    ) : isGif ? (
-      <img
-        className="gallery-image"
-        src={hovered ? post.imageUrl : preview}
-        loading="lazy"
-        decoding="async"
-        alt=""
-      />
-    ) : (
-      <GalleryImage
-        src={src}
-        alt=""
-        width={post.width}
-        height={post.height}
-      />
-    )}
-
-    {isVideo && hovered && videoFailed && (
-      <span className="video-error">Video unavailable</span>
-    )}
-
-    {isVideo && hovered && !videoFailed && (
-      <div className="media-progress">
-        <div
-          className="media-progress-fill"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-    )}
-
-    {isGif && hovered && (
-      <div className="media-progress gif-progress">
-        <div className="media-progress-fill" />
-      </div>
-    )}
-  </div>
-);
-
-}
-
-
-
-function GalleryImage({
-  src,
-  alt,
-  width,
-  height,
-}: {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-}) {
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const imageRef = useRef<HTMLImageElement>(null);
-
-  useEffect(() => {
-    setLoaded(false);
-    setFailed(false);
-
-    const image = imageRef.current;
-
-    if (image?.complete) {
-      if (image.naturalWidth > 0) {
-        setLoaded(true);
-      } else {
-        setFailed(true);
-      }
-    }
-  }, [src]);
-
-  return (
-    <div
-      className={`gallery-image-frame ${loaded ? "image-loaded" : ""} ${
-        failed ? "image-failed" : ""
-      }`}
-      style={{
-        aspectRatio:
-          width > 0 && height > 0 ? `${width} / ${height}` : "1 / 1",
-      }}
-    >
-      {!loaded && !failed && (
-        <img className="image-loading" src="/loading.webp" alt="" />
-      )}
-
-      {!failed && (
-        <img
-          ref={imageRef}
-          className="gallery-image"
-          src={src}
-          alt={alt}
-          loading="lazy"
-          decoding="async"
-          onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
-        />
-      )}
-
-      {failed && <span className="image-error">Image unavailable</span>}
-    </div>
-  );
-}
-
-
-
-function SettingRow({
-  title,
-  description,
-  checked,
-  onChange,
-  disabled = false,
-}: {
-  title: string;
-  description: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="setting-row">
-      <div>
-        <strong>{title}</strong>
-        <small>{description}</small>
-      </div>
-
-      <label className="miru-switch">
-<input
-  type="checkbox"
-  checked={checked}
-  disabled={disabled}
-          onChange={event => onChange(event.target.checked)}
-        />
-        <span />
-      </label>
-    </div>
-  );
-}
