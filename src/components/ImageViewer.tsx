@@ -8,15 +8,16 @@ type Props = {
   selected: BooruPost | null;
   closeViewer: () => void;
   moveViewer: (direction: number) => void;
-  changeQuery: (value: string) => void;
+  changeQuery: (value: string) => string;
+  submitSearch: (value?: string) => void;
+  setShowForYou: (value: boolean) => void;
   setShowFavourites: (value: boolean) => void;
-  setPage: (value: number) => void;
   toggleFavourite: (post: BooruPost) => void;
   favourites: string[];
   openPostActions: (post: BooruPost) => void;
 };
 
-export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, setShowFavourites, setPage, toggleFavourite, favourites, openPostActions }: Props) {
+export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, submitSearch, setShowForYou, setShowFavourites, toggleFavourite, favourites, openPostActions }: Props) {
   useLayoutEffect(() => {
     if (selected) deactivateGalleryMediaPreviews();
   }, [selected]);
@@ -62,10 +63,11 @@ export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, se
                   <button
                     key={tag}
                     onClick={() => {
-                      changeQuery(tag);
+                      const nextQuery = changeQuery(tag);
+                      setShowForYou(false);
                       setShowFavourites(false);
                       closeViewer();
-                      setPage(1);
+                      submitSearch(nextQuery);
                     }}
                   >
                     {tag}

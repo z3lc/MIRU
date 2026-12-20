@@ -45,8 +45,8 @@ export default function App() {
   const clearSelectionForSearch = useCallback(() => setSelected(null), []);
   const { warpStatus, warpInitialised, warpBusy, warpTesting, warpLastTest, changeWarpEnabled, testWarpConnection } = useWarp(settings, updateSettings);
   const search = useBooruSearch(settings, warpInitialised, warpStatus.connected, clearSelectionForSearch);
-  const { query, setQuery, source, setSource, posts, setPosts, errors, loading, page, setPage,
-    showForYou, setShowForYou, recentSearches, recommendationQueries, submitSearch, validationMessage } = search;
+  const { query, setQuery, source, selectSource, posts, setPosts, errors, loading, page, setPage,
+    showForYou, setShowForYou, openForYou, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage } = search;
   const { searchTags, setSearchTags, tagDraft, setTagDraft, searchInputRef, commitSearchTags, commitSearchTag, removeSearchTag, changeQuery } = useSearchTags(setQuery, setPage);
   const { password: photoPrismPassword, setPassword: setPhotoPrismPassword, status: photoPrismStatus, setStatus: setPhotoPrismStatus, passwordSaved: photoPrismPasswordSaved, setPasswordSaved: setPhotoPrismPasswordSaved, message: photoPrismMessage, setMessage: setPhotoPrismMessage, testConnection: testPhotoPrismConnection, saveConnection: savePhotoPrismConnection } = usePhotoPrism(settings);
   const [searchHistoryOpen, setSearchHistoryOpen] = useState(false);
@@ -85,9 +85,19 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
 
 
   function changeSource(value: string) {
-    setSource(value);
-    setPage(1);
+    selectSource(value);
     setShowFavourites(false);
+  }
+
+  function goHome() {
+    setSelected(null);
+    setSettingsOpen(false);
+    setShowDownloads(false);
+    setShowFavourites(false);
+    setMenuOpen(false);
+    setSearchTags([]);
+    setTagDraft("");
+    resetSearch();
   }
 
   function imageFor(post: BooruPost) {
@@ -186,15 +196,7 @@ const warpUiMessage =
 
   <button
     className="logo"
-    onClick={() => {
-      setSettingsOpen(false);
-      setShowFavourites(false);
-      setQuery("");
-      setPage(1);
-      setMenuOpen(false);
-      setShowForYou(false);
-      setShowDownloads(false);
-    }}
+    onClick={goHome}
   >
     miru<span>.</span>
   </button>
@@ -219,8 +221,8 @@ const warpUiMessage =
   downloadsActive={showDownloads}
   settingsActive={settingsOpen}
   onClose={() => setMenuOpen(false)}
-  onHome={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setQuery(""); setPage(1); setMenuOpen(false); }}
-  onForYou={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(true); setPage(1); setMenuOpen(false); }}
+  onHome={goHome}
+  onForYou={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openForYou(); setMenuOpen(false); }}
   onFavourites={() => { setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFavourites(true); setMenuOpen(false); }}
   onDownloads={() => { setShowDownloads(true); setSettingsOpen(false); setMenuOpen(false); }}
   onSettings={() => { setShowDownloads(false); setShowFavourites(false); setSettingsOpen(true); setMenuOpen(false); }}
@@ -253,8 +255,9 @@ const warpUiMessage =
         closeViewer={closeViewer}
         moveViewer={moveViewer}
         changeQuery={changeQuery}
+        submitSearch={submitSearch}
+        setShowForYou={setShowForYou}
         setShowFavourites={setShowFavourites}
-        setPage={setPage}
         toggleFavourite={toggleFavourite}
         favourites={favourites}
         openPostActions={openPostActions}

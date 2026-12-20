@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-type Props = { searchTags:string[]; tagDraft:string; setTagDraft:(value:string)=>void; inputRef:RefObject<HTMLInputElement>; commitSearchTags:(values:string[])=>void; commitSearchTag:()=>void; removeSearchTag:(index:number)=>void; setSearchTags:(tags:string[])=>void; setQuery:(query:string)=>void; setPage:(page:number)=>void; historyOpen:boolean; setHistoryOpen:(open:boolean)=>void; recentSearches:string[]; changeQuery:(value:string)=>void; setShowForYou:(value:boolean)=>void; setShowFavourites:(value:boolean)=>void; submitSearch:(value?:string)=>void };
+type Props = { searchTags:string[]; tagDraft:string; setTagDraft:(value:string)=>void; inputRef:RefObject<HTMLInputElement>; commitSearchTags:(values:string[])=>void; commitSearchTag:()=>void; removeSearchTag:(index:number)=>void; setSearchTags:(tags:string[])=>void; setQuery:(query:string)=>void; setPage:(page:number)=>void; historyOpen:boolean; setHistoryOpen:(open:boolean)=>void; recentSearches:string[]; changeQuery:(value:string)=>string; setShowForYou:(value:boolean)=>void; setShowFavourites:(value:boolean)=>void; submitSearch:(value?:string)=>void };
 export function SearchBar({searchTags,tagDraft,setTagDraft,inputRef,commitSearchTags,commitSearchTag,removeSearchTag,setSearchTags,setQuery,setPage,historyOpen,setHistoryOpen,recentSearches,changeQuery,setShowForYou,setShowFavourites,submitSearch}:Props) {
   return (
 <div className="search tag-search">
@@ -103,10 +103,11 @@ setTagDraft(remaining);
           key={search}
           onMouseDown={event => event.preventDefault()}
           onClick={() => {
-            changeQuery(search);
+            const nextQuery = changeQuery(search);
             setShowForYou(false);
             setShowFavourites(false);
             setHistoryOpen(false);
+            submitSearch(nextQuery);
           }}
         >
           <span>↺</span>

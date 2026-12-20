@@ -44,6 +44,61 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const navigationLock = useRef(false);
   const processedRevision = useRef(0);
 
+  const selectSource = useCallback((value: string) => {
+    setSource(value);
+    setPage(1);
+    setValidationMessage("");
+    if (showForYou) {
+      setSearchRevision(revision => revision + 1);
+      return;
+    }
+    const clean = submittedQuery.trim();
+    if (!clean) return;
+    const tagCount = clean.split(/[\s,]+/).filter(Boolean).length;
+    if (value === "Danbooru" && tagCount > 2) {
+      setPosts([]);
+      setErrors([]);
+      setValidationMessage("Danbooru only supports searches with 2 or fewer tags.");
+      return;
+    }
+    lastSubmission.current = `${value}\u0000${clean}`;
+    setSearchRevision(revision => revision + 1);
+  }, [showForYou, submittedQuery]);
+
+  const openForYou = useCallback(() => {
+    setShowForYou(true);
+    setPage(1);
+    setValidationMessage("");
+    lastSubmission.current = "";
+    if (recommendationQueries.length === 0) {
+      setPosts([]);
+      setErrors([]);
+      setPagination(emptyPagination(1));
+      setKnownPages([1]);
+      setLoading(false);
+      navigationLock.current = false;
+      return;
+    }
+    setSearchRevision(revision => revision + 1);
+  }, [recommendationQueries.length]);
+
+  const resetSearch = useCallback(() => {
+    lastSubmission.current = "";
+    processedRevision.current = 0;
+    navigationLock.current = false;
+    setShowForYou(false);
+    setQuery("");
+    setSubmittedQuery("");
+    setSearchRevision(0);
+    setValidationMessage("");
+    setPosts([]);
+    setErrors([]);
+    setLoading(false);
+    setPage(1);
+    setKnownPages([1]);
+    setPagination(emptyPagination(1));
+  }, []);
+
   useEffect(() => localStorage.setItem("miru-recent-searches", JSON.stringify(recentSearches)), [recentSearches]);
   useEffect(() => localStorage.setItem("miru-search-counts", JSON.stringify(searchCounts)), [searchCounts]);
 
@@ -68,12 +123,12 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   useEffect(() => {
     if (searchRevision === 0 || processedRevision.current === searchRevision) return;
     if (appliedIdentity.current !== identity) return;
-    if (!warpInitialised || (settings.warpEnabled && !warpConnected)) { setLoading(false); return; }
-    processedRevision.current = searchRevision;
+    if (!warpInitialised || (settings.warpEnabled && !warpConnected)) { setLoading(false); navigationLock.current = false; return; }
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       const cached = pageCache.current.get(identity)?.get(page);
       if (cached) {
+        processedRevision.current = searchRevision;
         setPosts(cached.posts); setErrors(cached.errors); setPagination(cached.pagination); setLoading(false); navigationLock.current = false;
         return;
       }
@@ -86,13 +141,14 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
           setRecentSearches(current => [normalised, ...current.filter(item => item !== normalised)].slice(0, 5));
         }
       }
-      if (!activeQueries.length || !activeQueries[0] || !selectedSources.length) { setLoading(false); navigationLock.current = false; return; }
+      if (!activeQueries.length || !activeQueries[0] || !selectedSources.length) { processedRevision.current = searchRevision; setLoading(false); navigationLock.current = false; return; }
       try {
       const tagCount = submittedQuery.trim() ? submittedQuery.trim().split(/[\s,]+/).filter(Boolean).length : 0;
       const sourcesToSearch = selectedSources.filter(name => !(name === "Danbooru" && tagCount > 2));
-      if (sourcesToSearch.length === 0) { setPosts([]); setErrors([]); setLoading(false); return; }
+      if (sourcesToSearch.length === 0) { processedRevision.current = searchRevision; setPosts([]); setErrors([]); setLoading(false); navigationLock.current = false; return; }
       const results = await Promise.all(sourcesToSearch.flatMap(name => activeQueries.map(search => searchBoorus(name, search, page, settings.cacheSizeMb))));
         if (cancelled) return;
+        processedRevision.current = searchRevision;
         let found = results.flatMap(result => result.posts);
         const resultErrors = results.flatMap(result => result.errors);
         // A provider can return an empty page after a full preceding page. Clamp to the
@@ -127,12 +183,17 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
         const bucket = pageCache.current.get(identity) ?? new Map();
         bucket.set(page, { posts: found, errors: resultErrors, pagination: nextPagination }); pageCache.current.set(identity, bucket);
       } catch (error) {
-        if (!cancelled) { console.error("MIRU search failed:", error); setErrors(["Search failed. Check the app console for details."]); setPagination(emptyPagination(page)); }
-      } finally { if (!cancelled) { setLoading(false); navigationLock.current = false; } }
+        if (!cancelled) { processedRevision.current = searchRevision; console.error("MIRU search failed:", error); setErrors(["Search failed. Check the app console for details."]); setPagination(emptyPagination(page)); }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+          navigationLock.current = false;
+        }
+      }
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
 
-  return { query, setQuery, source, setSource, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
-    showForYou, setShowForYou, recentSearches, recommendationQueries, submitSearch, validationMessage };
+  return { query, setQuery, source, setSource, selectSource, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
+    showForYou, setShowForYou, openForYou, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage };
 }

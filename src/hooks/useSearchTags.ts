@@ -18,7 +18,9 @@ export function useSearchTags(setQuery: (value: string) => void, setPage: (page:
   }
   function changeQuery(value: string) {
     const tags = [...new Set(value.split(/[\s,]+/).map(normaliseTag).filter(Boolean))];
-    setSearchTags(tags); setTagDraft(""); setQuery(tags.join(" ")); setPage(1);
+    const next = tags.join(" ");
+    setSearchTags(tags); setTagDraft(""); setQuery(next); setPage(1);
+    return next;
   }
 
   return { searchTags, setSearchTags, tagDraft, setTagDraft, searchInputRef, commitSearchTags, commitSearchTag, removeSearchTag, changeQuery };
