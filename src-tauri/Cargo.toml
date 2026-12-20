@@ -1,9 +1,9 @@
 [package]
 name = "miru"
-version = "0.1.0"
+version = "1.0.2"
 description = "A Tauri client for discovering, browsing, and saving artwork from booru image sources."
 authors = ["Zel / z3lc"]
-license = ""
+license = "PolyForm-Noncommercial-1.0.0"
 repository = "https://github.com/z3lc/MIRU"
 edition = "2024"
 rust-version = "1.92"

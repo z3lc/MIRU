@@ -25,13 +25,34 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "deb",
+      "rpm",
+      "pacman"
+    ],
     "externalBin": [
       "binaries/aether"
     ],
     "resources": [
       "resources/aether/"
     ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0"
+        ]
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1"
+        ]
+      },
+      "pacman": {
+        "depends": [
+          "webkit2gtk-4.1"
+        ]
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -41,6 +62,8 @@
     ],
     "android": {
       "debugApplicationIdSuffix": ".debug"
-    }
+    },
+    "license": "PolyForm-Noncommercial-1.0.0",
+    "licenseFile": "../LICENSE"
   }
 }
