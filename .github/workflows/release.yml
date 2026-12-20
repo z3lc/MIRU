@@ -91,3 +91,10 @@ jobs:
           prerelease: false
           generateReleaseNotes: true
           args: --bundles deb,rpm,pacman
+
+      - name: Upload Pacman package
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: src-tauri/target/release/bundle/pacman/MIRU_*_x86_64.tar.gz
+          fail_on_unmatched_files: true
