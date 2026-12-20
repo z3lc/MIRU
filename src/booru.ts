@@ -46,6 +46,11 @@ export const SOURCES = [
   "e926",
   "Sakugabooru",
   "Wallhaven",
+  "Realbooru",
+  "Xbooru",
+  "Genboard",
+  "HypnoHub",
+  "Bing Wallpapers",
 ];
 
 export const SOURCE_INFO: Record<string, { description: string; limitation?: string; credentials?: string[] }> = {
@@ -60,6 +65,11 @@ export const SOURCE_INFO: Record<string, { description: string; limitation?: str
   "e926": { description: "SFW counterpart to e621. Detailed furry artwork and character tagging.", limitation: "Furry-focused and safe-only." },
   "Sakugabooru": { description: "Specialist anime animation archive. Excellent for keyframes, animators and animation artwork.", limitation: "Highly specialised; not a general wallpaper archive." },
   "Wallhaven": { description: "Excellent dedicated wallpaper archive. Great for 1440p, 4K, ultrawide and high-resolution artwork.", limitation: "Restricted content access may require an API key.", credentials: ["apiKey"] },
+  "Realbooru": { description: "Realbooru image archive.", limitation: "Original file links can be unavailable for some older posts." },
+  "Xbooru": { description: "Anime image archive with Gelbooru style search.", limitation: "Cloudflare may deny requests with HTTP 403." },
+  "Genboard": { description: "Genshiken ITB image archive." },
+  "HypnoHub": { description: "HypnoHub image archive.", limitation: "Content is subject to the site's restrictions." },
+  "Bing Wallpapers": { description: "Recent Bing daily wallpapers and photographer attribution.", limitation: "Feed covers recent images, not a historical archive." },
 };
 
 export async function searchBoorus(

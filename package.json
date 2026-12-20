@@ -1,7 +1,7 @@
 {
   "name": "miru",
   "private": true,
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "A Tauri client for discovering, browsing, and saving artwork from booru image sources.",
   "author": "Zel / z3lc",
   "repository": {
