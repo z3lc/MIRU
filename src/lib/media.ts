@@ -15,12 +15,30 @@ export function imageReferrerPolicy(url: string): "no-referrer" | undefined {
   }
 }
 
-export function displayMediaUrl(url: string, source?: string): string {
-  if (source !== "Yande.re") return url;
+const MEDIA_PROXY_HOSTS = new Set([
+  "files.yande.re",
+  "assets.yande.re",
+  "cdn.donmai.us",
+  "danbooru.donmai.us",
+  "konachan.com",
+  "safebooru.org",
+  "gelbooru.com",
+  "tbib.org",
+  "www.sakugabooru.com",
+  "static1.e621.net",
+  "static1.e926.net",
+  "w.wallhaven.cc",
+  "th.wallhaven.cc",
+  "wallhaven.cc",
+  "wimg.rule34.xxx",
+  "api-cdn.rule34.xxx",
+]);
+
+export function displayMediaUrl(url: string, _source?: string): string {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== "https:" || parsed.hostname.toLowerCase() !== "files.yande.re") return url;
-    return `miru-yande://localhost/${encodeURIComponent(url)}`;
+    if (parsed.protocol !== "https:" || !MEDIA_PROXY_HOSTS.has(parsed.hostname.toLowerCase())) return url;
+    return `miru-media://localhost/${encodeURIComponent(url)}`;
   } catch {
     return url;
   }
