@@ -113,7 +113,7 @@ impl WarpManager {
         }
 
         let mut builder = Client::builder()
-            .user_agent("MIRU/0.1 (personal booru aggregator)")
+            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (personal booru aggregator)"))
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(20))
             .pool_idle_timeout(Duration::from_secs(90))
@@ -149,7 +149,7 @@ impl WarpManager {
             return Err("Cloudflare WARP is enabled but not connected.".to_string());
         }
         let mut builder = Client::builder()
-            .user_agent("MIRU/0.1 (desktop image viewer)")
+            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (desktop image viewer)"))
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(20))
             .redirect(Policy::none());
@@ -169,7 +169,7 @@ fn make_warp_probe_client() -> Result<Client, String> {
     Client::builder()
         .no_proxy()
         .proxy(proxy)
-        .user_agent("MIRU/0.1 WARP connection check")
+        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " WARP connection check"))
         .timeout(Duration::from_secs(6))
         .build()
         .map_err(|e| format!("Could not create WARP test client: {e}"))

@@ -580,7 +580,7 @@ async fn fetch_source(
         .query(&params)
         .header(
             reqwest::header::USER_AGENT,
-            "MIRU/0.1 (desktop booru client)",
+            concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (desktop booru client)"),
         )
         .header(
             reqwest::header::ACCEPT,
@@ -758,7 +758,7 @@ async fn source_test_connection(source: String, credentials: Value) -> Result<St
     };
     if source == "Rule34" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) { return Err("Rule34 requires a User ID and API key.".into()); }
     if source == "Gelbooru" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) { return Err("Gelbooru requires a User ID and API key.".into()); }
-    let client = Client::builder().user_agent("MIRU/0.1 (desktop booru client)").timeout(std::time::Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
+    let client = Client::builder().user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (desktop booru client)")).timeout(std::time::Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
     let mut request = client.get(format!("{base}{endpoint}"));
     match source.as_str() {
         "Danbooru" => { request = request.query(&[("limit", "1")]); if let (Some(user), Some(key)) = (credentials["username"].as_str(), credentials["apiKey"].as_str()) { let value = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{key}")); request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {value}")); } },
@@ -1046,7 +1046,7 @@ async fn download_image(
     }
 
     let client = Client::builder()
-        .user_agent("MIRU/0.1")
+        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(60))
         .build()
         .map_err(|e| e.to_string())?;
@@ -1115,7 +1115,7 @@ async fn photoprism_test_connection(
     }
 
     let client = Client::builder()
-        .user_agent("MIRU/0.1")
+        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(15))
         .build()
         .map_err(|e| format!("Could not create HTTP client: {}", e))?;
@@ -1179,7 +1179,7 @@ async fn photoprism_upload(
         .map_err(|e| format!("Could not retrieve PhotoPrism password: {e}"))?;
 
     let client = Client::builder()
-        .user_agent("MIRU/0.1")
+        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(90))
         .build()
         .map_err(|e| e.to_string())?;

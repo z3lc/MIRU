@@ -40,7 +40,7 @@ impl WarpManager {
 
     pub fn build_booru_client(&self) -> Result<Client, String> {
         Client::builder()
-            .user_agent("MIRU/0.1 (personal booru aggregator)")
+            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (personal booru aggregator)"))
             .connect_timeout(std::time::Duration::from_secs(8))
             .timeout(std::time::Duration::from_secs(20))
             .build()
@@ -49,7 +49,7 @@ impl WarpManager {
 
     pub fn build_yande_media_client(&self) -> Result<Client, String> {
         Client::builder()
-            .user_agent("MIRU/0.1 (iOS image viewer)")
+            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (iOS image viewer)"))
             .connect_timeout(std::time::Duration::from_secs(8))
             .timeout(std::time::Duration::from_secs(20))
             .redirect(Policy::none())

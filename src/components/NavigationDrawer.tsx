@@ -1,3 +1,5 @@
+import { version } from "../../package.json";
+
 type Props = {
   open: boolean;
   downloadsCount: number;
@@ -31,7 +33,7 @@ export function NavigationDrawer({ open, downloadsCount, favouritesCount, homeAc
         <button className={`navigation-item ${downloadsActive ? "active" : ""}`} onClick={onDownloads}><span>↓</span>Downloads{downloadsCount > 0 && <small>{downloadsCount}</small>}</button>
         <div className="navigation-label navigation-settings-label">PREFERENCES</div>
         <button className={`navigation-item ${settingsActive ? "active" : ""}`} onClick={onSettings}><span>⚙</span>Settings</button>
-        <div className="navigation-footer"><span className="navigation-footer-logo">miru.</span><span>v1.0.0b · u can haz a waifu</span></div>
+        <div className="navigation-footer"><span className="navigation-footer-logo">miru.</span><span>{`v${version} · u can haz a waifu`}</span></div>
       </aside>
     </div>
   );
