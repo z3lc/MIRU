@@ -905,7 +905,7 @@ async fn search_boorus(
     // 1. Get a shared lock for this exact search.
     let manager = app.state::<warp::WarpManager>();
 
-    let search_key = format!("{source}\0{tags}\0{page}");
+    let search_key = cache_filename(&source, &tags, page, &source_options, nsfw);
 
     let search_lock = match manager.search_lock(&search_key) {
         Ok(lock) => lock,

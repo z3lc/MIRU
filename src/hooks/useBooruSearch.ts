@@ -38,7 +38,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     lastSubmission.current = key;
     setValidationMessage(""); setSubmittedQuery(clean); setPage(1); setSearchRevision(revision => revision + 1);
   }, [query, source, submittedQuery, page, loading]);
-  const identity = JSON.stringify([source, selectedSources, activeQueries, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled]);
+  const identity = JSON.stringify([source, selectedSources, activeQueries, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, settings.sourceOptions]);
   const appliedIdentity = useRef(identity);
   const pageCache = useRef(new Map<string, Map<number, { posts: BooruPost[]; errors: string[]; pagination: SearchPagination }>>());
   const navigationLock = useRef(false);
@@ -146,7 +146,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       const tagCount = submittedQuery.trim() ? submittedQuery.trim().split(/[\s,]+/).filter(Boolean).length : 0;
       const sourcesToSearch = selectedSources.filter(name => !(name === "Danbooru" && tagCount > 2));
       if (sourcesToSearch.length === 0) { processedRevision.current = searchRevision; setPosts([]); setErrors([]); setLoading(false); navigationLock.current = false; return; }
-      const results = await Promise.all(sourcesToSearch.flatMap(name => activeQueries.map(search => searchBoorus(name, search, page, settings.cacheSizeMb))));
+      const results = await Promise.all(sourcesToSearch.flatMap(name => activeQueries.map(search => searchBoorus(name, search, page, settings.cacheSizeMb, settings.sourceOptions, settings.nsfw))));
         if (cancelled) return;
         processedRevision.current = searchRevision;
         let found = results.flatMap(result => result.posts);

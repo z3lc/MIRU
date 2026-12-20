@@ -10,11 +10,11 @@ function suitable(post: BooruPost): boolean {
     post.width >= 1920 && post.height >= 1080 && post.width / post.height >= 1.6 && Boolean(post.imageUrl);
 }
 
-async function findWallpaper(sources: string[], cacheSizeMb: number, rejected?: BooruPost): Promise<BooruPost | null> {
+async function findWallpaper(sources: string[], cacheSizeMb: number, sourceOptions: Settings["sourceOptions"], rejected?: BooruPost): Promise<BooruPost | null> {
   if (!sources.length) return null;
   const enabled = new Set(sources);
   for (const query of ["wallpaper", "landscape", "scenery"]) {
-    const results = await Promise.all(sources.map(name => searchBoorus(name, query, 1, cacheSizeMb)));
+    const results = await Promise.all(sources.map(name => searchBoorus(name, query, 1, cacheSizeMb, sourceOptions, false)));
     const candidates = results.flatMap(result => result.posts).filter(post => enabled.has(post.source) && suitable(post)).filter(post =>
       !rejected || (postKey(post) !== postKey(rejected) && post.imageUrl !== rejected.imageUrl)
     );
@@ -72,7 +72,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
     if (!rejected || settings.wallpaperUrl.trim() || !enabledSources.length) return false;
     const request = ++requestSequence.current;
     try {
-      const replacement = await findWallpaper(enabledSources, settings.cacheSizeMb, rejected);
+      const replacement = await findWallpaper(enabledSources, settings.cacheSizeMb, settings.sourceOptions, rejected);
       // The enabled set or selected background could have changed while requests ran.
       const live = latestSettings.current;
       const stillEnabled = replacement && live.sources[replacement.source] === true;
@@ -83,7 +83,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
       console.error("MIRU wallpaper replacement failed:", error);
       return false;
     }
-  }, [enabledSources.join("\u0000"), settings.sources, settings.wallpaperUrl, settings.cacheSizeMb, showWallpaper]);
+  }, [enabledSources.join("\u0000"), settings.sources, settings.wallpaperUrl, settings.cacheSizeMb, settings.sourceOptions, showWallpaper]);
 
   useEffect(() => {
     if (!warpInitialised || (settings.warpEnabled && !warpConnected) || settings.wallpaperUrl.trim()) return;
@@ -92,7 +92,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
       if (!enabledSources.length) return;
       const request = ++requestSequence.current;
       try {
-        const chosen = await findWallpaper(enabledSources, settings.cacheSizeMb);
+        const chosen = await findWallpaper(enabledSources, settings.cacheSizeMb, settings.sourceOptions);
         if (!cancelled && request === requestSequence.current && chosen && latestSettings.current.sources[chosen.source] === true && !latestSettings.current.wallpaperUrl.trim()) showWallpaper(chosen.imageUrl, chosen);
       } catch (error) {
         if (!cancelled) console.error("MIRU wallpaper search failed:", error);
@@ -101,7 +101,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
     void loadWallpaper();
     const interval = window.setInterval(() => { void loadWallpaper(); }, 180000);
     return () => { cancelled = true; window.clearInterval(interval); };
-  }, [settings.wallpaperUrl, settings.sources, settings.cacheSizeMb, settings.warpEnabled, warpInitialised, warpConnected, enabledSources.join("\u0000"), showWallpaper]);
+  }, [settings.wallpaperUrl, settings.sources, settings.cacheSizeMb, settings.sourceOptions, settings.warpEnabled, warpInitialised, warpConnected, enabledSources.join("\u0000"), showWallpaper]);
 
   return { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, rejectAutomaticWallpaper };
 }
