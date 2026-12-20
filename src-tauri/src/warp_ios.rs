@@ -47,7 +47,7 @@ impl WarpManager {
             .map_err(|e| format!("Could not create booru HTTP client: {e}"))
     }
 
-    pub fn build_yande_media_client(&self) -> Result<Client, String> {
+    pub fn build_media_client(&self) -> Result<Client, String> {
         Client::builder()
             .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (iOS image viewer)"))
             .connect_timeout(std::time::Duration::from_secs(8))

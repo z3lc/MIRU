@@ -39,35 +39,52 @@ pub fn protocol_handler<R: Runtime>(
     responder: UriSchemeResponder,
 ) {
     let app = context.app_handle().clone();
+
     tauri::async_runtime::spawn(async move {
         let response = serve(app, request).await;
+
         responder.respond(response);
     });
 }
 
 /// Fetch an original media URL through the same validated path used by
 /// the WebView protocol. This lets native upload actions reuse its disk cache.
-pub async fn fetch_original<R: Runtime>(app: tauri::AppHandle<R>, url: &reqwest::Url) -> Result<(Vec<u8>, String), String> {
+pub async fn fetch_original<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    url: &reqwest::Url,
+) -> Result<(Vec<u8>, String), String> {
     if !permitted_url(url) {
         return Err("Media URL is not permitted.".into());
     }
+
     let uri = format!("miru-media://localhost/{}", encode_component(url.as_str()));
+
     let request = http::Request::builder()
         .method(http::Method::GET)
         .uri(uri)
         .body(Vec::new())
         .map_err(|_| "Could not prepare media retrieval.".to_string())?;
+
     let response = serve(app, request).await;
+
     if !response.status().is_success() {
-        return Err(format!("Image retrieval failed with HTTP {}.", response.status()));
+        return Err(format!(
+            "Image retrieval failed with HTTP {}.",
+            response.status()
+        ));
     }
-    let mime = response.headers().get(header::CONTENT_TYPE)
+
+    let mime = response
+        .headers()
+        .get(header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
         .unwrap_or("application/octet-stream")
         .to_string();
+
     if response.body().is_empty() {
         return Err("Image retrieval returned no image data.".into());
     }
+
     Ok((response.into_body(), mime))
 }
 

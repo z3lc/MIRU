@@ -137,10 +137,10 @@ impl WarpManager {
         Ok(client)
     }
 
-    // The Yande media protocol follows redirects itself so each target can be
+    // The media proxy follows redirects itself so each target can be
     // checked against its narrow host allow-list. Keep its routing consistent
     // with the normal booru client while disabling reqwest's automatic redirects.
-    pub fn build_yande_media_client(&self) -> Result<Client, String> {
+    pub fn build_media_client(&self) -> Result<Client, String> {
         let (enabled, connected) = {
             let runtime = self.runtime.lock().map_err(|_| "WARP state lock failed.".to_string())?;
             (runtime.enabled, runtime.connected)

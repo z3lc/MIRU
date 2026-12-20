@@ -77,7 +77,7 @@ jobs:
 
             - Debian: Install the `.deb` package.
             - Fedora: Install the `.rpm` package.
-            - Arch Linux: Download the Pacman build archive, extract it, and run `makepkg -si`.
+            - Arch Linux: Download the `.pkg.tar.zst` package and install it with `sudo pacman -U miru-bin-*.pkg.tar.zst`.
 
             ### Third-party software
 
@@ -92,9 +92,13 @@ jobs:
           generateReleaseNotes: true
           args: --bundles deb,rpm,pacman
 
-      - name: Upload Pacman package
+      - name: Build Arch package
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work/src-tauri/target/release/bundle/pacman archlinux:latest bash -lc "pacman -Syu --noconfirm --needed base-devel shadow && useradd --create-home builder && chown -R builder:builder . && su builder -c 'makepkg --nodeps --noconfirm'"
+
+      - name: Upload Arch package
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          files: src-tauri/target/release/bundle/pacman/MIRU_*_x86_64.tar.gz
+          files: src-tauri/target/release/bundle/pacman/*.pkg.tar.zst
           fail_on_unmatched_files: true

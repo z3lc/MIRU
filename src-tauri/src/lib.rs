@@ -15,7 +15,7 @@ mod warp;
 #[cfg(target_os = "ios")]
 #[path = "warp_ios.rs"]
 mod warp;
-mod yanderefix;
+mod media_proxy;
 mod photoprism_filename;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -1165,7 +1165,7 @@ async fn photoprism_upload(
     let parsed_image_url = reqwest::Url::parse(image_url)
         .map_err(|_| "Invalid image URL.".to_string())?;
 
-    if parsed_image_url.scheme() == "miru-yande" {
+    if parsed_image_url.scheme() == "miru-media" {
         return Err("PhotoPrism uploads require the original remote image URL, not a display URL.".into());
     }
     if !["http", "https"].contains(&parsed_image_url.scheme()) {
@@ -1208,12 +1208,10 @@ async fn photoprism_upload(
         .and_then(Value::as_str)
         .ok_or("Could not find your PhotoPrism user ID.")?;
 
-    // Always upload the original post URL. Yande files use the validated native
-    // media path/cache; all other providers retain the existing direct HTTP path.
-    let (bytes, mime) = if parsed_image_url.scheme() == "https"
-        && parsed_image_url.host_str().is_some_and(|host| host.eq_ignore_ascii_case("files.yande.re"))
-    {
-        yanderefix::fetch_original(app, &parsed_image_url).await?
+    // Always upload the original post URL. Allowlisted provider files use the validated
+    // native media path/cache; all other providers retain the existing direct HTTP path.
+    let (bytes, mime) = if media_proxy::permitted_url(&parsed_image_url) {
+        media_proxy::fetch_original(app, &parsed_image_url).await?
     } else {
         let mut image_response = client
             .get(parsed_image_url.clone())
@@ -1322,7 +1320,7 @@ fn photoprism_store_password(app_password: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .register_asynchronous_uri_scheme_protocol("miru-yande", yanderefix::protocol_handler)
+        .register_asynchronous_uri_scheme_protocol("miru-media", media_proxy::protocol_handler)
         .manage(warp::WarpManager::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
