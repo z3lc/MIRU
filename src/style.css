@@ -3029,6 +3029,17 @@ body:has(.app[data-theme="light"]) { background: #f2f0f5; }
 .developer-import-preview ul { display: grid; gap: 7px; margin: 14px 0 0; padding: 0; list-style: none; }
 .developer-import-preview li { display: flex; justify-content: space-between; gap: 18px; padding: 9px 11px; border-radius: 7px; background: var(--surface-raised); color: var(--text); font-size: 12px; text-transform: capitalize; }
 .developer-import-preview li strong { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.developer-import-sources { display: grid; gap: 8px; margin: 12px 0 18px; }
+.developer-import-source { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); cursor: pointer; }
+.developer-import-source:has(input:checked) { border-color: var(--border-bright); background: var(--accent-soft); }
+.developer-import-source.unavailable { opacity: .62; cursor: not-allowed; }
+.developer-import-source input { flex: 0 0 auto; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.developer-import-source-copy { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.developer-import-source-copy strong { font-size: 12px; font-weight: 650; }
+.developer-import-source-copy small, .developer-import-source-count { color: var(--muted); font-size: 10px; }
+.developer-import-source-copy code { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.developer-import-source-count { flex: 0 0 auto; text-align: right; }
+.developer-import-preview li.developer-import-selected { border: 1px solid var(--border-soft); background: transparent; }
 .developer-import-button { padding: 9px 13px; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--text); font-size: 12px; font-weight: 650; }
 .developer-import-button:hover:not(:disabled) { background: var(--surface-hover); }
 .search-submit { flex:0 0 30px; width:30px; height:30px; border:0; border-radius:8px; background:var(--surface-hover); color:var(--text); }

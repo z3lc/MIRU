@@ -86,40 +86,78 @@ fn string_value(value: &Value) -> String {
 
 #[tauri::command]
 fn inspect_legacy_local_storage() -> Result<Value, String> {
-    let base = if cfg!(target_os = "windows") {
-        std::env::var_os("APPDATA").map(std::path::PathBuf::from).ok_or("APPDATA is unavailable")?
+    let base = application_data_base()?;
+    let old_directory = base.join("com.tauri.dev").join("localstorage");
+    let dev_database = base.join("com.z3lc.miru").join("localstorage/http_localhost_1420.localstorage");
+    let mut old_data = serde_json::Map::new();
+    let old_detected = read_legacy_directory(&old_directory, &mut old_data)?;
+    let dev_available = dev_database.is_file();
+    let mut dev_data = serde_json::Map::new();
+    if dev_available { read_legacy_database(&dev_database, &mut dev_data)?; }
+    Ok(serde_json::json!({
+        "location": base.to_string_lossy(),
+        "sources": [
+            {"id": "previous", "name": "Previous installation", "detail": "com.tauri.dev", "location": old_directory.to_string_lossy(), "detected": old_detected, "data": old_data},
+            {"id": "development", "name": "Development build", "detail": "com.z3lc.miru/http_localhost_1420", "location": dev_database.to_string_lossy(), "detected": dev_available, "data": dev_data}
+        ]
+    }))
+}
+
+#[cfg(test)]
+fn selected_legacy_data(sources: &[(&str, &serde_json::Map<String, Value>)], selected: &[String]) -> serde_json::Map<String, Value> {
+    let mut data = serde_json::Map::new();
+    for (id, source_data) in sources {
+        if selected.iter().any(|choice| choice == id) {
+            for (key, value) in *source_data { data.insert(key.clone(), value.clone()); }
+        }
+    }
+    data
+}
+
+fn application_data_base() -> Result<std::path::PathBuf, String> {
+    if cfg!(target_os = "windows") {
+        std::env::var_os("APPDATA").map(std::path::PathBuf::from).ok_or_else(|| "APPDATA is unavailable".into())
     } else if cfg!(target_os = "macos") {
-        std::env::var_os("HOME").map(std::path::PathBuf::from).ok_or("HOME is unavailable")?.join("Library/Application Support")
+        std::env::var_os("HOME").map(std::path::PathBuf::from).ok_or_else(|| "HOME is unavailable".into()).map(|home| home.join("Library/Application Support"))
     } else {
-        std::env::var_os("XDG_DATA_HOME").map(std::path::PathBuf::from).unwrap_or_else(|| std::env::var_os("HOME").map(std::path::PathBuf::from).unwrap_or_default().join(".local/share"))
-    };
-    let directory = base.join("com.tauri.dev").join("localstorage");
-    let mut merged = serde_json::Map::new();
-    let entries = std::fs::read_dir(&directory).map_err(|e| format!("{}: {e}", directory.display()))?;
+        Ok(std::env::var_os("XDG_DATA_HOME").map(std::path::PathBuf::from).unwrap_or_else(|| std::env::var_os("HOME").map(std::path::PathBuf::from).unwrap_or_default().join(".local/share")))
+    }
+}
+
+fn read_legacy_directory(directory: &std::path::Path, merged: &mut serde_json::Map<String, Value>) -> Result<bool, String> {
+    let Ok(entries) = std::fs::read_dir(directory) else { return Ok(false) };
+    let mut available = false;
     for entry in entries.flatten() {
         let path = entry.path();
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else { continue };
         if !(name.starts_with("tauri_localhost_") || name.starts_with("http_localhost_")) || !name.ends_with(".localstorage") { continue; }
-        let connection = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| format!("{}: {e}", path.display()))?;
-        let Ok(mut statement) = connection.prepare("SELECT key, value FROM ItemTable") else { continue };
-        let rows = statement.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))).map_err(|e| e.to_string())?;
-        for row in rows.flatten() {
-            let (key, bytes) = row;
-            if !["miru-settings", "miru-favourites", "miru-favourite-posts", "miru-saved-posts", "miru-recent-searches", "miru-search-counts"].contains(&key.as_str()) { continue; }
-            let decoded = if bytes.len() % 2 == 0 && bytes.iter().skip(1).step_by(2).filter(|b| **b == 0).count() > bytes.len() / 4 {
-                String::from_utf16_lossy(&bytes.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect::<Vec<_>>())
-            } else { String::from_utf8_lossy(&bytes).into_owned() };
-            if let Ok(value) = serde_json::from_str::<Value>(&decoded) {
-                let expected = match key.as_str() {
-                    "miru-settings" | "miru-search-counts" => value.is_object(),
-                    "miru-favourites" | "miru-favourite-posts" | "miru-saved-posts" | "miru-recent-searches" => value.is_array(),
-                    _ => false,
-                };
-                if expected { merged.insert(key, value); }
-            }
+        available = true;
+        read_legacy_database(&path, merged)?;
+    }
+    Ok(available)
+}
+
+fn read_legacy_database(path: &std::path::Path, merged: &mut serde_json::Map<String, Value>) -> Result<(), String> {
+    // READ_ONLY lets SQLite read a consistent WAL snapshot without checkpointing or changing the source.
+    let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| format!("{}: {e}", path.display()))?;
+    let Ok(mut statement) = connection.prepare("SELECT key, value FROM ItemTable") else { return Ok(()) };
+    let rows = statement.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))).map_err(|e| e.to_string())?;
+    for row in rows.flatten() {
+        let (key, bytes) = row;
+        if !["miru-settings", "miru-favourites", "miru-favourite-posts", "miru-saved-posts", "miru-recent-searches", "miru-search-counts"].contains(&key.as_str()) { continue; }
+        let decoded = if bytes.len() % 2 == 0 && bytes.iter().skip(1).step_by(2).filter(|b| **b == 0).count() > bytes.len() / 4 {
+            String::from_utf16_lossy(&bytes.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect::<Vec<_>>())
+        } else { String::from_utf8_lossy(&bytes).into_owned() };
+        if let Ok(value) = serde_json::from_str::<Value>(&decoded) {
+            let expected = match key.as_str() {
+                "miru-settings" | "miru-search-counts" => value.is_object(),
+                "miru-favourites" | "miru-favourite-posts" | "miru-saved-posts" | "miru-recent-searches" => value.is_array(),
+                _ => false,
+            };
+            if expected { merged.insert(key, value); }
         }
     }
-    Ok(serde_json::json!({"location": directory.to_string_lossy(), "data": merged}))
+    Ok(())
 }
 
 fn first_string(post: &Value, keys: &[&str]) -> String {
@@ -1310,6 +1348,49 @@ pub fn run() {
 #[cfg(test)]
 mod source_tests {
     use super::*;
+
+    #[test]
+    fn imports_both_legacy_localstorage_formats_read_only() {
+        let root = std::env::temp_dir().join(format!("miru-import-test-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+        let old_dir = root.join("com.tauri.dev/localstorage");
+        let dev_dir = root.join("com.z3lc.miru/localstorage");
+        std::fs::create_dir_all(&old_dir).unwrap();
+        std::fs::create_dir_all(&dev_dir).unwrap();
+        let old_db = old_dir.join("tauri_localhost_0.localstorage");
+        let dev_db = dev_dir.join("http_localhost_1420.localstorage");
+        let unrelated_db = dev_dir.join("session.localstorage");
+        fn make_db(path: &std::path::Path, rows: &[(&str, Vec<u8>)]) {
+            let db = Connection::open(path).unwrap();
+            db.execute("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value BLOB)", []).unwrap();
+            for (key, value) in rows { db.execute("INSERT INTO ItemTable (key, value) VALUES (?1, ?2)", rusqlite::params![key, value]).unwrap(); }
+        }
+        make_db(&old_db, &[("miru-settings", br#"{"theme":"old"}"#.to_vec()), ("unrelated-cache", b"{}".to_vec())]);
+        let utf16 = "[{\"id\":1}]".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        make_db(&dev_db, &[("miru-favourites", utf16)]);
+        make_db(&unrelated_db, &[("miru-saved-posts", br#"[{"id":2}]"#.to_vec())]);
+        let old_before = std::fs::read(&old_db).unwrap();
+        let dev_before = std::fs::read(&dev_db).unwrap();
+        let mut old_data = serde_json::Map::new();
+        let mut dev_data = serde_json::Map::new();
+        assert!(read_legacy_directory(&old_dir, &mut old_data).unwrap());
+        read_legacy_database(&dev_db, &mut dev_data).unwrap();
+        assert!(!old_data.contains_key("unrelated-cache"));
+        assert!(!dev_data.contains_key("miru-saved-posts"));
+        let sources = [("previous", &old_data), ("development", &dev_data)];
+        let previous = selected_legacy_data(&sources, &["previous".to_string()]);
+        let development = selected_legacy_data(&sources, &["development".to_string()]);
+        let both = selected_legacy_data(&sources, &["previous".to_string(), "development".to_string()]);
+        assert_eq!(previous["miru-settings"]["theme"], "old");
+        assert!(!previous.contains_key("miru-favourites"));
+        assert_eq!(development["miru-favourites"][0]["id"], 1);
+        assert!(!development.contains_key("miru-settings"));
+        assert!(both.contains_key("miru-settings") && both.contains_key("miru-favourites"));
+        let none = selected_legacy_data(&sources, &[]);
+        assert!(none.is_empty());
+        assert_eq!(std::fs::read(&old_db).unwrap(), old_before);
+        assert_eq!(std::fs::read(&dev_db).unwrap(), dev_before);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn normalizes_tbib_url_and_available_metadata() {
