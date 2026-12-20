@@ -11,6 +11,10 @@ const emptyPagination = (page: number): SearchPagination => ({ page, hasMore: fa
 
 export function useBooruSearch(settings: Settings, warpInitialised: boolean, warpConnected: boolean, onSearchStart: () => void = () => {}) {
   const [query, setQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [searchRevision, setSearchRevision] = useState(0);
+  const [validationMessage, setValidationMessage] = useState("");
+  const lastSubmission = useRef("");
   const [source, setSource] = useState("All");
   const [posts, setPosts] = useState<BooruPost[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
@@ -22,14 +26,23 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const [recentSearches, setRecentSearches] = useState<string[]>(() => readStored("miru-recent-searches", []));
   const [searchCounts, setSearchCounts] = useState<Record<string, number>>(() => readStored("miru-search-counts", {}));
   const lastCountedQuery = useRef("");
-  const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : [query.trim()];
+  const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : [submittedQuery.trim()];
   const recommendationQueries = useMemo(() => Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
   const selectedSources = source === "All" ? SOURCES.filter(name => settings.sources[name]) : settings.sources[source] ? [source] : [];
+  const submitSearch = useCallback((value = query) => {
+    const clean = value.trim();
+    const tagCount = clean ? clean.split(/[\s,]+/).filter(Boolean).length : 0;
+    if (source === "Danbooru" && tagCount > 2) { setValidationMessage("Danbooru only supports searches with 2 or fewer tags."); return; }
+    const key = `${source}\u0000${clean}`;
+    if (key === lastSubmission.current && page === 1 && !loading) return;
+    lastSubmission.current = key;
+    setValidationMessage(""); setSubmittedQuery(clean); setPage(1); setSearchRevision(revision => revision + 1);
+  }, [query, source, submittedQuery, page, loading]);
   const identity = JSON.stringify([source, selectedSources, activeQueries, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled]);
   const appliedIdentity = useRef(identity);
-  const skipIdentitySearch = useRef(false);
   const pageCache = useRef(new Map<string, Map<number, { posts: BooruPost[]; errors: string[]; pagination: SearchPagination }>>());
   const navigationLock = useRef(false);
+  const processedRevision = useRef(0);
 
   useEffect(() => localStorage.setItem("miru-recent-searches", JSON.stringify(recentSearches)), [recentSearches]);
   useEffect(() => localStorage.setItem("miru-search-counts", JSON.stringify(searchCounts)), [searchCounts]);
@@ -39,7 +52,6 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     appliedIdentity.current = identity;
     pageCache.current.clear();
     navigationLock.current = false;
-    if (page !== 1) skipIdentitySearch.current = true;
     setPage(1);
     setKnownPages([1]);
     setPagination(emptyPagination(1));
@@ -50,13 +62,14 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     if (target === page || loading || navigationLock.current) return;
     navigationLock.current = true;
     setLoading(true);
-    setPage(target);
+    setPage(target); setSearchRevision(revision => revision + 1);
   }, [loading, page, pagination.totalPages]);
 
   useEffect(() => {
-    if (skipIdentitySearch.current) { skipIdentitySearch.current = false; return; }
+    if (searchRevision === 0 || processedRevision.current === searchRevision) return;
     if (appliedIdentity.current !== identity) return;
     if (!warpInitialised || (settings.warpEnabled && !warpConnected)) { setLoading(false); return; }
+    processedRevision.current = searchRevision;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       const cached = pageCache.current.get(identity)?.get(page);
@@ -66,7 +79,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       }
       setLoading(true); setPosts([]); setErrors([]); onSearchStart();
       if (!showForYou) {
-        const normalised = query.trim().toLowerCase();
+        const normalised = submittedQuery.trim().toLowerCase();
         if (normalised && normalised !== lastCountedQuery.current) {
           lastCountedQuery.current = normalised;
           setSearchCounts(current => ({ ...current, [normalised]: (current[normalised] || 0) + 1 }));
@@ -75,7 +88,10 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       }
       if (!activeQueries.length || !activeQueries[0] || !selectedSources.length) { setLoading(false); navigationLock.current = false; return; }
       try {
-        const results = await Promise.all(selectedSources.flatMap(name => activeQueries.map(search => searchBoorus(name, search, page, settings.cacheSizeMb))));
+      const tagCount = submittedQuery.trim() ? submittedQuery.trim().split(/[\s,]+/).filter(Boolean).length : 0;
+      const sourcesToSearch = selectedSources.filter(name => !(name === "Danbooru" && tagCount > 2));
+      if (sourcesToSearch.length === 0) { setPosts([]); setErrors([]); setLoading(false); return; }
+      const results = await Promise.all(sourcesToSearch.flatMap(name => activeQueries.map(search => searchBoorus(name, search, page, settings.cacheSizeMb))));
         if (cancelled) return;
         let found = results.flatMap(result => result.posts);
         const resultErrors = results.flatMap(result => result.errors);
@@ -115,8 +131,8 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       } finally { if (!cancelled) { setLoading(false); navigationLock.current = false; } }
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [identity, query, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
+  }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
 
   return { query, setQuery, source, setSource, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
-    showForYou, setShowForYou, recentSearches, recommendationQueries };
+    showForYou, setShowForYou, recentSearches, recommendationQueries, submitSearch, validationMessage };
 }

@@ -1,6 +1,7 @@
 import type { BooruPost } from "../booru";
+import { invoke } from "@tauri-apps/api/core";
 import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
-type ContextMenuState = { post:BooruPost; x:number; y:number };
+type ContextMenuState = { post:BooruPost; x:number; y:number; origin?:"viewer" };
 type Props = { contextMenu:ContextMenuState|null; setContextMenu:(value:ContextMenuState|null)=>void; saveImage:(post:BooruPost)=>Promise<void>; addToPhotoPrism:(post:BooruPost)=>Promise<void>; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; toggleSaved:(post:BooruPost)=>void; hidePost:(post:BooruPost)=>void };
 export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPrism,toggleFavourite,favourites,saved,toggleSaved,hidePost}:Props) {
   if (!contextMenu) return null;
@@ -97,11 +98,11 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
 
             <button
               onClick={() => {
-                window.open(
-                  contextMenu.post.postUrl,
-                  "_blank",
-                  "noopener,noreferrer"
-                );
+                if (contextMenu.origin === "viewer") {
+                  void invoke("plugin:shell|open", { path: contextMenu.post.postUrl, with: null });
+                } else {
+                  window.open(contextMenu.post.postUrl, "_blank", "noopener,noreferrer");
+                }
                 setContextMenu(null);
               }}
             >

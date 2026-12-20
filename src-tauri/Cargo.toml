@@ -32,3 +32,4 @@ tokio = { version = "1", features = ["sync", "time"] }
 futures-util = "0.3"
 reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream", "multipart", "socks"] }
 tauri-plugin-dialog = "2"
+rusqlite = { version = "0.32", features = ["bundled"] }

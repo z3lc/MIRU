@@ -1,7 +1,9 @@
 export type Quality = "full" | "medium" | "low";
-export type SettingsSection = "appearance" | "sources" | "content" | "integrations";
+export type SettingsSection = "appearance" | "sources" | "content" | "integrations" | "about" | "developer";
+export type Theme = "light" | "dark" | "oled";
 
 export type Settings = {
+  theme: Theme;
   quality: Quality;
   sources: Record<string, boolean>;
   sourceOptions: Record<string, Record<string, string>>;

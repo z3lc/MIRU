@@ -1,8 +1,7 @@
-
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "MIRU",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "identifier": "com.z3lc.miru",
   "build": {
     "frontendDist": "../dist",
@@ -31,7 +30,7 @@
       "binaries/aether"
     ],
     "resources": [
-  "resources/aether/"
+      "resources/aether/"
     ],
     "icon": [
       "icons/32x32.png",

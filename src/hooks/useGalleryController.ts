@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { BooruPost } from "../booru";
 import { postKey } from "../lib/media";
 
-export type ContextMenuState = { post:BooruPost; x:number; y:number };
+export type ContextMenuState = { post:BooruPost; x:number; y:number; origin?:"viewer" };
 
 export function useGalleryController(visiblePosts:BooruPost[],setPosts:(updater:(posts:BooruPost[])=>BooruPost[])=>void,selected:BooruPost|null,setSelected:(post:BooruPost|null)=>void) {
   const [contextMenu,setContextMenu] = useState<ContextMenuState|null>(null);

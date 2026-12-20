@@ -13,6 +13,7 @@ let activeVideoPreview: ActiveVideoPreview | null = null;
 let mediaViewportObserver: IntersectionObserver | null = null;
 const mediaViewportSubscribers = new Map<Element, (visible: boolean) => void>();
 const mediaDeactivationSubscribers = new Set<() => void>();
+const mediaOwnerDeactivation = new Map<symbol, () => void>();
 
 export function deactivateGalleryMediaPreviews() {
   for (const deactivate of mediaDeactivationSubscribers) deactivate();
@@ -46,8 +47,10 @@ function observeMediaViewport(element: Element, onVisibilityChange: (visible: bo
 
 function claimMediaOwner(owner: symbol) {
   if (activeMediaOwner === owner) return;
+  const previousOwner = activeMediaOwner;
   activeMediaOwner = owner;
   activeVideoPreview?.release();
+  if (previousOwner) mediaOwnerDeactivation.get(previousOwner)?.();
 }
 
 function releaseMediaOwner(owner: symbol) {
@@ -151,8 +154,10 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
       setHovered(false);
     };
     mediaDeactivationSubscribers.add(deactivate);
+    mediaOwnerDeactivation.set(owner, deactivate);
     return () => {
       mediaDeactivationSubscribers.delete(deactivate);
+      mediaOwnerDeactivation.delete(owner);
       releaseMediaOwner(owner);
     };
   }, [isAnimated, owner]);
@@ -199,8 +204,8 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
     <div
       ref={mediaRef}
       className={`gallery-media ${isAnimated ? "gallery-media-animated" : ""}`}
-      onMouseEnter={handleMediaEnter}
-      onMouseLeave={handleMediaLeave}
+      onPointerEnter={handleMediaEnter}
+      onPointerLeave={handleMediaLeave}
     >
       {isVideo ? (
         <>

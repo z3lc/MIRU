@@ -9,6 +9,7 @@ use keyring::Entry;
 use reqwest::multipart::{Form, Part};
 use uuid::Uuid;
 use base64::Engine;
+use rusqlite::{Connection, OpenFlags};
 #[cfg(not(target_os = "ios"))]
 mod warp;
 #[cfg(target_os = "ios")]
@@ -81,6 +82,44 @@ fn string_value(value: &Value) -> String {
         Value::Number(n) => n.to_string(),
         _ => String::new(),
     }
+}
+
+#[tauri::command]
+fn inspect_legacy_local_storage() -> Result<Value, String> {
+    let base = if cfg!(target_os = "windows") {
+        std::env::var_os("APPDATA").map(std::path::PathBuf::from).ok_or("APPDATA is unavailable")?
+    } else if cfg!(target_os = "macos") {
+        std::env::var_os("HOME").map(std::path::PathBuf::from).ok_or("HOME is unavailable")?.join("Library/Application Support")
+    } else {
+        std::env::var_os("XDG_DATA_HOME").map(std::path::PathBuf::from).unwrap_or_else(|| std::env::var_os("HOME").map(std::path::PathBuf::from).unwrap_or_default().join(".local/share"))
+    };
+    let directory = base.join("com.tauri.dev").join("localstorage");
+    let mut merged = serde_json::Map::new();
+    let entries = std::fs::read_dir(&directory).map_err(|e| format!("{}: {e}", directory.display()))?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Some(name) = path.file_name().and_then(|n| n.to_str()) else { continue };
+        if !(name.starts_with("tauri_localhost_") || name.starts_with("http_localhost_")) || !name.ends_with(".localstorage") { continue; }
+        let connection = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| format!("{}: {e}", path.display()))?;
+        let Ok(mut statement) = connection.prepare("SELECT key, value FROM ItemTable") else { continue };
+        let rows = statement.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))).map_err(|e| e.to_string())?;
+        for row in rows.flatten() {
+            let (key, bytes) = row;
+            if !["miru-settings", "miru-favourites", "miru-favourite-posts", "miru-saved-posts", "miru-recent-searches", "miru-search-counts"].contains(&key.as_str()) { continue; }
+            let decoded = if bytes.len() % 2 == 0 && bytes.iter().skip(1).step_by(2).filter(|b| **b == 0).count() > bytes.len() / 4 {
+                String::from_utf16_lossy(&bytes.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect::<Vec<_>>())
+            } else { String::from_utf8_lossy(&bytes).into_owned() };
+            if let Ok(value) = serde_json::from_str::<Value>(&decoded) {
+                let expected = match key.as_str() {
+                    "miru-settings" | "miru-search-counts" => value.is_object(),
+                    "miru-favourites" | "miru-favourite-posts" | "miru-saved-posts" | "miru-recent-searches" => value.is_array(),
+                    _ => false,
+                };
+                if expected { merged.insert(key, value); }
+            }
+        }
+    }
+    Ok(serde_json::json!({"location": directory.to_string_lossy(), "data": merged}))
 }
 
 fn first_string(post: &Value, keys: &[&str]) -> String {
@@ -1259,6 +1298,7 @@ pub fn run() {
             photoprism_test_connection,
             photoprism_store_password,
             photoprism_upload,
+            inspect_legacy_local_storage,
             warp::warp_start,
             warp::warp_stop,
             warp::warp_status

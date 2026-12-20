@@ -2,6 +2,7 @@ import { SOURCES } from "../booru";
 import type { Settings } from "../types/settings";
 
 export const DEFAULT_SETTINGS: Settings = {
+  theme: "dark",
   quality: "medium",
   sources: Object.fromEntries(SOURCES.map(source => [source, ["Danbooru", "Yande.re", "Konachan", "Safebooru"].includes(source)])),
   sourceOptions: { Wallhaven: { resolution: "", ratios: "", categories: "111", purity: "100", sorting: "date_added" } },
@@ -29,6 +30,7 @@ export function loadSettings(): Settings {
     return {
       ...DEFAULT_SETTINGS,
       ...saved,
+      theme: saved.theme === "light" || saved.theme === "oled" || saved.theme === "dark" ? saved.theme : "dark",
       sources: { ...DEFAULT_SETTINGS.sources, ...saved.sources },
       sourceOptions: { ...DEFAULT_SETTINGS.sourceOptions, ...saved.sourceOptions },
       blacklistedTags: Array.isArray(saved.blacklistedTags) ? saved.blacklistedTags : [],

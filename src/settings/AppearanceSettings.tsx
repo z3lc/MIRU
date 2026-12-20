@@ -64,6 +64,22 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                 <section className="settings-card">
                   <div className="settings-card-heading">
                     <div>
+                      <h2>Theme</h2>
+                      <p>Choose a light, dark or true black interface.</p>
+                    </div>
+                  </div>
+                  <div className="theme-options" role="group" aria-label="Interface theme">
+                    {([ ["light", "Light"], ["dark", "Dark"], ["oled", "OLED"] ] as const).map(([value, label]) => (
+                      <button key={value} className={settings.theme === value ? "chosen" : ""} aria-pressed={settings.theme === value} onClick={() => updateSettings({ theme: value })}>
+                        <span className={`theme-swatch ${value}`} />{label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="settings-card">
+                  <div className="settings-card-heading">
+                    <div>
                       <h2>Image quality</h2>
                       <p>Choose how images are loaded in the gallery.</p>
                     </div>

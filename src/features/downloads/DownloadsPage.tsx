@@ -19,13 +19,14 @@ export function DownloadsPage({downloads,setDownloads}:Props) {
   item.status === "Saved" || item.status === "Uploaded"
 ) && (
 <button
-  onClick={() =>
+  onClick={() => {
+    if (!window.confirm("Clear completed entries from download history? Downloaded files will not be deleted.")) return;
     setDownloads(current =>
       current.filter(item =>
         item.status !== "Saved" && item.status !== "Uploaded"
       )
     )
-  }
+  }}
 >
   Clear completed
 </button>

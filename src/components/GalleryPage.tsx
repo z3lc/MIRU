@@ -6,8 +6,8 @@ import { GalleryPagination } from "./GalleryPagination";
 import type { GallerySortMode } from "../hooks/useGalleryPosts";
 import type { SearchPagination } from "../booru";
 
-type Props = { source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
-export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
+type Props = { validationMessage:string; source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
+export function GalleryPage({validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
   return (
     <>
 <div className="gallery-toolbar">
@@ -32,9 +32,9 @@ export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,s
           {!showFavourites && <GallerySortControl value={sortMode} onChange={setSortMode} />}
           </div>
 
-          {errors.length > 0 && (
+          {(errors.length > 0 || validationMessage) && (
             <div className="errors">
-              {errors.map((error, i) => (
+              {validationMessage && <span>{validationMessage}</span>}{errors.map((error, i) => (
                 <span key={i}>{error}</span>
               ))}
             </div>
@@ -46,7 +46,7 @@ export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,s
             </div>
           )}
 
-          {!loading && visiblePosts.length === 0 && (
+          {!loading && errors.length === 0 && !validationMessage && visiblePosts.length === 0 && (
 <div className="empty">
   {showFavourites
     ? "No favourites saved yet."
@@ -54,8 +54,8 @@ export function GalleryPage({source,settings,errors,loading,posts,visiblePosts,s
   ? recommendationQueries.length > 0
     ? "Couldn't find anything from your search interests."
     : "Search for a few things first. MIRU will learn what you like."
-      : query
-        ? "Nothing found. Try another search."
+        : query
+        ? "Oopsie, nothing to look at here. Try a broader search?"
         : "Nothing here yet. Search for something."}
 </div>
           )}

@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
-type Props = { searchTags:string[]; tagDraft:string; setTagDraft:(value:string)=>void; inputRef:RefObject<HTMLInputElement>; commitSearchTags:(values:string[])=>void; commitSearchTag:()=>void; removeSearchTag:(index:number)=>void; setSearchTags:(tags:string[])=>void; setQuery:(query:string)=>void; setPage:(page:number)=>void; historyOpen:boolean; setHistoryOpen:(open:boolean)=>void; recentSearches:string[]; changeQuery:(value:string)=>void; setShowForYou:(value:boolean)=>void; setShowFavourites:(value:boolean)=>void };
-export function SearchBar({searchTags,tagDraft,setTagDraft,inputRef,commitSearchTags,commitSearchTag,removeSearchTag,setSearchTags,setQuery,setPage,historyOpen,setHistoryOpen,recentSearches,changeQuery,setShowForYou,setShowFavourites}:Props) {
+type Props = { searchTags:string[]; tagDraft:string; setTagDraft:(value:string)=>void; inputRef:RefObject<HTMLInputElement>; commitSearchTags:(values:string[])=>void; commitSearchTag:()=>void; removeSearchTag:(index:number)=>void; setSearchTags:(tags:string[])=>void; setQuery:(query:string)=>void; setPage:(page:number)=>void; historyOpen:boolean; setHistoryOpen:(open:boolean)=>void; recentSearches:string[]; changeQuery:(value:string)=>void; setShowForYou:(value:boolean)=>void; setShowFavourites:(value:boolean)=>void; submitSearch:(value?:string)=>void };
+export function SearchBar({searchTags,tagDraft,setTagDraft,inputRef,commitSearchTags,commitSearchTag,removeSearchTag,setSearchTags,setQuery,setPage,historyOpen,setHistoryOpen,recentSearches,changeQuery,setShowForYou,setShowFavourites,submitSearch}:Props) {
   return (
 <div className="search tag-search">
   <span className="search-icon">⌕</span>
@@ -51,12 +51,12 @@ setTagDraft(remaining);
         if (event.key === "Enter") {
           event.preventDefault();
 
-          if (tagDraft.trim()) {
-            commitSearchTag();
-          } else {
-            setHistoryOpen(false);
-            inputRef.current?.blur();
-          }
+          const tags = [...searchTags, ...tagDraft.split(/[\s,]+/).filter(Boolean)];
+          if (tags.length) {
+            if (tagDraft.trim()) commitSearchTag();
+            submitSearch(tags.join(" "));
+            setHistoryOpen(false); setShowForYou(false); setShowFavourites(false); inputRef.current?.blur();
+          } else { setHistoryOpen(false); inputRef.current?.blur(); }
         }
 
         if (
@@ -75,6 +75,7 @@ setTagDraft(remaining);
       placeholder={searchTags.length ? "Add another tag..." : "Search tags..."}
       spellCheck={false}
     />
+    <button className="search-submit" aria-label="Search" title="Search" onClick={() => { const tags = [...searchTags, ...tagDraft.split(/[\s,]+/).filter(Boolean)]; if (tagDraft.trim()) commitSearchTag(); submitSearch(tags.join(" ")); setShowForYou(false); setShowFavourites(false); setHistoryOpen(false); }}>⌕</button>
   </div>
 
   {(searchTags.length > 0 || tagDraft) && (

@@ -1,9 +1,24 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { listen } from "@tauri-apps/api/event";
 import type { Download } from "../types/download";
 
 export function useDownloads() {
-  const [downloads, setDownloads] = useState<Download[]>([]);
+  const [downloads, setDownloadsState] = useState<Download[]>(() => {
+    try { return JSON.parse(localStorage.getItem("miru-download-history") || "[]") as Download[]; } catch { return []; }
+  });
+  const downloadsRef = useRef(downloads);
+  const [toastPaths, setToastPaths] = useState<string[]>([]);
+  const setDownloads: Dispatch<SetStateAction<Download[]>> = useCallback(action => {
+    const next = typeof action === "function" ? action(downloadsRef.current) : action;
+    const known = new Set(downloadsRef.current.map(item => item.path));
+    const added = next.filter(item => !known.has(item.path)).map(item => item.path);
+    downloadsRef.current = next;
+    setDownloadsState(next);
+    if (added.length) setToastPaths(paths => [...new Set([...paths, ...added])]);
+  }, []);
+
+  useEffect(() => { localStorage.setItem("miru-download-history", JSON.stringify(downloads)); }, [downloads]);
 
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -16,5 +31,6 @@ export function useDownloads() {
     return () => unlisten?.();
   }, []);
 
-  return { downloads, setDownloads };
+  const dismissToast = useCallback((path: string) => setToastPaths(paths => paths.filter(item => item !== path)), []);
+  return { downloads, setDownloads, toastDownloads: downloads.filter(item => toastPaths.includes(item.path)), dismissToast };
 }
