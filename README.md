@@ -74,7 +74,12 @@ MIRU is an independent project and is not affiliated with its integrated service
 
 The WARP integration uses [Aether](https://github.com/CluvexStudio/Aether), licensed under AGPL-3.0-only. Third-party licences and notices are included in `src-tauri/resources/aether/LICENSES/`.
 
-MIRU's own source code is currently unlicensed.
+## License
+
+MIRU is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+Forks and modifications are welcome under the terms of the license.
+See [TRADEMARKS.md](TRADEMARKS.md) for project branding guidelines.
 
 ## Links
 
