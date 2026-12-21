@@ -143,6 +143,7 @@ export function SearchBar({
               }}
               title="Edit tag"
             >
+              {tag.toLowerCase().startsWith("user:") ? <UserRound size={12} aria-hidden="true" /> : <Hash size={12} aria-hidden="true" />}
               {tag}
             </button>
             <button
