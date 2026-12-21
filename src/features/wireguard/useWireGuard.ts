@@ -18,6 +18,7 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
   const [status, setStatus] = useState<WireGuardStatus>(disconnected);
   const [busy, setBusy] = useState(false);
   const [initialised, setInitialised] = useState(false);
+  const [exitIp, setExitIp] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -61,6 +62,21 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
       setBusy(false);
     }
   }, [busy, updateSettings]);
+
+  const testConnection = useCallback(async () => {
+    if (busy || !status.connected) return;
+    setBusy(true);
+    try {
+      const ip = await invoke<string>("wireguard_test");
+      setExitIp(ip);
+      setStatus(current => ({ ...current, message: `Tunnel verified. Public exit IP: ${ip}` }));
+    } catch (error) {
+      setExitIp(null);
+      setStatus(current => ({ ...current, message: `Tunnel test failed: ${String(error)}` }));
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, status.connected]);
 
   const importConfig = useCallback(async () => {
     if (busy || status.enabled) return;
@@ -125,5 +141,5 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
     };
   }, [connect, settings.wireguardEnabled]);
 
-  return { status, busy, initialised, refresh, connect, disconnect, importConfig, forgetConfig };
+  return { status, busy, initialised, exitIp, refresh, connect, disconnect, testConnection, importConfig, forgetConfig };
 }
