@@ -3,7 +3,7 @@ use std::{
     sync::{Arc, Mutex, Weak},
 };
 
-use reqwest::{Client, redirect::Policy};
+use reqwest::{Client, Proxy, redirect::Policy};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use tokio::sync::Mutex as AsyncMutex;
@@ -38,23 +38,32 @@ impl WarpManager {
         Ok(lock)
     }
 
-    pub fn build_booru_client(&self) -> Result<Client, String> {
-        Client::builder()
-            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (personal booru aggregator)"))
+    fn routed_client(&self, wireguard: &crate::wireguard::WireGuardManager, timeout: std::time::Duration, no_redirects: bool) -> Result<Client, String> {
+        let proxy_url = wireguard.proxy_url()?;
+        let mut builder = Client::builder()
+            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (iOS client)"))
             .connect_timeout(std::time::Duration::from_secs(8))
-            .timeout(std::time::Duration::from_secs(20))
-            .build()
-            .map_err(|e| format!("Could not create booru HTTP client: {e}"))
+            .timeout(timeout);
+        if no_redirects {
+            builder = builder.redirect(Policy::none());
+        }
+        if let Some(proxy_url) = proxy_url {
+            let proxy = Proxy::all(proxy_url).map_err(|e| format!("Could not configure WireGuard proxy: {e}"))?;
+            builder = builder.no_proxy().proxy(proxy);
+        }
+        builder.build().map_err(|e| format!("Could not create routed HTTP client: {e}"))
     }
 
-    pub fn build_media_client(&self) -> Result<Client, String> {
-        Client::builder()
-            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (iOS image viewer)"))
-            .connect_timeout(std::time::Duration::from_secs(8))
-            .timeout(std::time::Duration::from_secs(20))
-            .redirect(Policy::none())
-            .build()
-            .map_err(|e| format!("Could not create Yande media client: {e}"))
+    pub fn build_booru_client(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<Client, String> {
+        self.routed_client(wireguard, std::time::Duration::from_secs(20), false)
+    }
+
+    pub fn build_media_client(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<Client, String> {
+        self.routed_client(wireguard, std::time::Duration::from_secs(20), true)
+    }
+
+    pub fn build_download_client(&self, wireguard: &crate::wireguard::WireGuardManager, timeout: std::time::Duration) -> Result<Client, String> {
+        self.routed_client(wireguard, timeout, false)
     }
 }
 
