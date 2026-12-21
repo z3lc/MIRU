@@ -6,6 +6,7 @@ use std::{
 };
 
 use keyring::Entry;
+use reqwest::{Client, Proxy};
 use serde::Serialize;
 use tauri::State;
 use tokio::{net::TcpListener, task::JoinHandle};
@@ -316,6 +317,32 @@ pub async fn wireguard_stop(manager: State<'_, WireGuardManager>) -> Result<Wire
     let _ = manager.stop_inner().await?;
     set_enabled(false)?;
     manager.status()
+}
+
+#[tauri::command]
+pub async fn wireguard_test(manager: State<'_, WireGuardManager>) -> Result<String, String> {
+    let proxy_url = manager.proxy_url()?
+        .ok_or_else(|| "WireGuard is not enabled.".to_string())?;
+    let proxy = Proxy::all(proxy_url)
+        .map_err(|e| format!("Could not configure the WireGuard test proxy: {e}"))?;
+    let client = Client::builder()
+        .no_proxy()
+        .proxy(proxy)
+        .connect_timeout(Duration::from_secs(8))
+        .timeout(Duration::from_secs(15))
+        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " WireGuard test"))
+        .build()
+        .map_err(|e| format!("Could not create the WireGuard test client: {e}"))?;
+    let response = client.get("https://api.ipify.org").send().await
+        .map_err(|e| format!("WireGuard tunnel test failed: {e}"))?;
+    if !response.status().is_success() {
+        return Err(format!("WireGuard IP check returned HTTP {}.", response.status()));
+    }
+    let body = response.text().await
+        .map_err(|e| format!("Could not read the WireGuard IP check: {e}"))?;
+    body.trim().parse::<IpAddr>()
+        .map(|ip| ip.to_string())
+        .map_err(|_| "The IP check returned an unexpected response.".into())
 }
 
 #[tauri::command]
