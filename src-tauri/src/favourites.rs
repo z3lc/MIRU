@@ -166,13 +166,6 @@ fn write_encrypted_file(path: &Path, plaintext: &[u8]) -> Result<(), String> {
             return Err(format!("Could not secure encrypted favourite file: {error}"));
         }
     }
-    #[cfg(windows)]
-    if path.exists() {
-        fs::remove_file(path).map_err(|error| {
-            let _ = fs::remove_file(&temporary);
-            format!("Could not replace encrypted favourite file: {error}")
-        })?;
-    }
     fs::rename(&temporary, path).map_err(|error| {
         let _ = fs::remove_file(&temporary);
         format!("Could not finish saving encrypted favourite file: {error}")
