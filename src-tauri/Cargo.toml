@@ -28,7 +28,8 @@ uuid = { version = "1", features = ["v4"] }
 base64 = "0.22"
 sha2 = "0.10"
 tauri-plugin-shell = "2"
-tokio = { version = "1", features = ["sync", "time"] }
+tokio = { version = "1", features = ["sync", "time", "net", "io-util"] }
+wgproxyrs = "0.3.0"
 futures-util = "0.3"
 reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream", "multipart", "socks"] }
 tauri-plugin-dialog = "2"
