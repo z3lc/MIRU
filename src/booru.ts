@@ -24,6 +24,7 @@ export type BooruPost = {
   colors?: string[];
   createdAt?: string | number;
   fileSize?: number;
+  similarity?: number;
 };
 
 export type SearchPagination = {
