@@ -16,12 +16,13 @@ mod warp;
 #[path = "warp_ios.rs"]
 mod warp;
 mod media_proxy;
+mod favourites;
 mod photoprism_filename;
 mod wireguard;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-struct BooruPost {
+pub(crate) struct BooruPost {
     id: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     source_id: Option<String>,
@@ -1733,6 +1734,7 @@ fn photoprism_store_password(app_password: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .register_asynchronous_uri_scheme_protocol("miru-media", media_proxy::protocol_handler)
+        .register_asynchronous_uri_scheme_protocol("miru-favourite", favourites::protocol_handler)
         .manage(warp::WarpManager::default())
         .manage(wireguard::WireGuardManager::default())
         .plugin(tauri_plugin_dialog::init())
@@ -1745,6 +1747,9 @@ pub fn run() {
             source_credentials_present,
             source_test_connection,
             download_image,
+            favourites::favourite_store,
+            favourites::favourite_list,
+            favourites::favourite_remove,
             photoprism_test_connection,
             photoprism_store_password,
             photoprism_upload,
