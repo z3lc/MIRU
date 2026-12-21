@@ -556,16 +556,6 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         client.get(format!("{base}/counts/posts.json"))
             .query(&[("tags", tags)])
             .send().await
-    } else if source == "Safebooru" {
-        client.get(format!("{base}/index.php"))
-            .query(&[
-                ("page", "dapi"),
-                ("s", "post"),
-                ("q", "index"),
-                ("tags", tags),
-                ("limit", "1"),
-            ])
-            .send().await
     } else {
         client.get(format!("{base}/post.xml"))
             .query(&[("tags", tags), ("limit", "1")])
@@ -577,6 +567,7 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         Err(error) => {
             #[cfg(debug_assertions)]
             eprintln!("[MIRU tag count] source={source} request failed: {error}");
+            cache.lock().await.insert(cache_key, (std::time::Instant::now(), None));
             return None;
         }
     };
@@ -585,6 +576,7 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
     if !status.is_success() {
         #[cfg(debug_assertions)]
         eprintln!("[MIRU tag count] source={source} HTTP {status} tags={tags:?}");
+        cache.lock().await.insert(cache_key, (std::time::Instant::now(), None));
         return None;
     }
 
