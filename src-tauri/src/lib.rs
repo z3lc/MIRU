@@ -654,7 +654,8 @@ async fn autocomplete_tags(
     };
 
     let manager = app.state::<warp::WarpManager>();
-    let client = manager.build_booru_client()?;
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_booru_client(&wireguard)?;
     let mut suggestions = Vec::new();
 
     if is_safebooru {
@@ -1061,7 +1062,7 @@ fn source_credentials_present(source: String) -> Result<bool, String> {
 }
 
 #[tauri::command]
-async fn source_test_connection(source: String, credentials: Value) -> Result<String, String> {
+async fn source_test_connection(app: AppHandle, source: String, credentials: Value) -> Result<String, String> {
     let saved = load_source_credentials(&source).unwrap_or_else(|_| serde_json::json!({}));
     let mut credentials = credentials;
     if let (Some(saved), Some(provided)) = (saved.as_object(), credentials.as_object_mut()) {
@@ -1079,7 +1080,9 @@ async fn source_test_connection(source: String, credentials: Value) -> Result<St
     };
     if source == "Rule34" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) { return Err("Rule34 requires a User ID and API key.".into()); }
     if source == "Gelbooru" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) { return Err("Gelbooru requires a User ID and API key.".into()); }
-    let client = Client::builder().user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (desktop booru client)")).timeout(std::time::Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(15))?;
     let mut request = client.get(format!("{base}{endpoint}"));
     match source.as_str() {
         "Danbooru" => { request = request.query(&[("limit", "1")]); if let (Some(user), Some(key)) = (credentials["username"].as_str(), credentials["apiKey"].as_str()) { let value = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{key}")); request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {value}")); } },
@@ -1266,7 +1269,8 @@ async fn search_boorus(
     let source_count = sources.len();
 
     // 3. Obtain the reusable WARP-aware client.
-    let client = match manager.build_booru_client() {
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = match manager.build_booru_client(&wireguard) {
         Ok(client) => client,
         Err(error) => {
             return SearchResult {
@@ -1366,11 +1370,9 @@ async fn download_image(
         return Err("Invalid image URL".to_string());
     }
 
-    let client = Client::builder()
-        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION")))
-        .timeout(std::time::Duration::from_secs(60))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(60))?;
 
     let mut response = client
         .get(&url)
@@ -1417,6 +1419,7 @@ async fn download_image(
 
 #[tauri::command]
 async fn photoprism_test_connection(
+    app: AppHandle,
     server_url: String,
     username: String,
     app_password: String,
@@ -1435,11 +1438,9 @@ async fn photoprism_test_connection(
         return Err("Username and app password are required.".to_string());
     }
 
-    let client = Client::builder()
-        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION")))
-        .timeout(std::time::Duration::from_secs(15))
-        .build()
-        .map_err(|e| format!("Could not create HTTP client: {}", e))?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(15))?;
 
     let response = client
         .post(format!("{}/api/v1/session", server_url))
@@ -1499,11 +1500,9 @@ async fn photoprism_upload(
     let password = entry.get_password()
         .map_err(|e| format!("Could not retrieve PhotoPrism password: {e}"))?;
 
-    let client = Client::builder()
-        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION")))
-        .timeout(std::time::Duration::from_secs(90))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(90))?;
 
     let auth = format!("Bearer {password}");
 
