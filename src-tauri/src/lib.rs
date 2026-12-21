@@ -455,7 +455,7 @@ fn extract_posts(data: Value) -> Vec<Value> {
 
 fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
     // Xbooru returns HTTP 200 with an empty body for valid searches with no matches.
-    if source == "Xbooru" && body.trim().is_empty() {
+    if matches!(source, "Xbooru" | "Safebooru" | "TBIB") && body.trim().is_empty() {
         return Ok(Value::Array(Vec::new()));
     }
     serde_json::from_str(body).map_err(|error| {
@@ -974,6 +974,17 @@ async fn fetch_source(
     };
 
     let url = format!("{base}{endpoint}");
+    // Danbooru namespaces artist tags. Most Gelbooru/Moebooru/e621-style
+    // APIs search artist tags by their plain tag name instead.
+    let provider_tags = if source == "Danbooru" {
+        tags.to_string()
+    } else {
+        tags.split_whitespace().map(|tag| {
+            tag.strip_prefix("~artist:")
+                .or_else(|| tag.strip_prefix("artist:"))
+                .unwrap_or(tag)
+        }).collect::<Vec<_>>().join(" ")
+    };
 
     let credentialled = ["Danbooru", "Gelbooru", "Rule34", "e621", "Wallhaven"].contains(&source);
     let credentials = if credentialled { load_source_credentials(source)? } else { serde_json::json!({}) };
@@ -991,9 +1002,9 @@ async fn fetch_source(
             ("json", "1".to_string()),
             ("limit", "30".to_string()),
             ("pid", if source == "Xbooru" { page.to_string() } else { (page - 1).to_string() }),
-            ("tags", tags.to_string()),
+            ("tags", provider_tags.clone()),
         ],
-        "e621" => vec![("limit", "30".to_string()), ("page", page.to_string()), ("tags", tags.to_string()), ("mode", "extended".to_string())],
+        "e621" => vec![("limit", "30".to_string()), ("page", page.to_string()), ("tags", provider_tags.clone()), ("mode", "extended".to_string())],
         "wallhaven" => {
             let wallhaven_tags = tags.split_whitespace().map(|tag| if tag.starts_with('-') || tag.starts_with('+') { tag.to_string() } else { format!("+{tag}") }).collect::<Vec<_>>().join(" ");
             let mut values = vec![("per_page", "24".to_string()), ("page", page.to_string()), ("q", wallhaven_tags), ("categories", options.get("categories").cloned().unwrap_or_else(|| "111".into())), ("purity", if nsfw { options.get("purity").cloned().unwrap_or_else(|| "100".into()) } else { "100".into() }), ("sorting", options.get("sorting").cloned().unwrap_or_else(|| "date_added".into()))];
@@ -1006,7 +1017,7 @@ async fn fetch_source(
         _ => vec![
             ("limit", "30".to_string()),
             ("page", page.to_string()),
-            ("tags", tags.to_string()),
+            ("tags", provider_tags.clone()),
         ],
     };
 
@@ -1357,7 +1368,7 @@ async fn search_boorus(
     source_options: std::collections::HashMap<String, std::collections::HashMap<String, String>>,
     nsfw: bool,
 ) -> SearchResult {
-    let tags = normalize_tag_query(&tags);
+    let tags = normalize_tag_query(&tags).replace("profile:", "user:");
     let page = page.max(1);
     let cache_dir = app.path().app_cache_dir().ok();
 
