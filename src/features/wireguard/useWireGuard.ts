@@ -84,6 +84,8 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
     const selected = await open({
       multiple: false,
       filters: [{ name: "WireGuard configuration", extensions: ["conf"] }],
+      pickerMode: "document",
+      fileAccessMode: "copy",
     });
     if (typeof selected !== "string") return;
     setBusy(true);
