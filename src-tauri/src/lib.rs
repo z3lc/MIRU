@@ -525,26 +525,72 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
     let response = if source == "Danbooru" {
         client.get(format!("{base}/counts/posts.json"))
             .query(&[("tags", tags)])
-            .send().await.ok()?
+            .send().await
     } else {
-        // Moebooru exposes the matching total in the count response header.
         client.get(format!("{base}/post.xml"))
             .query(&[("tags", tags), ("limit", "1")])
-            .send().await.ok()?
+            .send().await
     };
 
-    if !response.status().is_success() {
+    let response = match response {
+        Ok(response) => response,
+        Err(error) => {
+            #[cfg(debug_assertions)]
+            eprintln!("[MIRU tag count] source={source} request failed: {error}");
+            return None;
+        }
+    };
+
+    let status = response.status();
+    if !status.is_success() {
+        #[cfg(debug_assertions)]
+        eprintln!("[MIRU tag count] source={source} HTTP {status} tags={tags:?}");
         return None;
     }
 
-    if source == "Danbooru" {
-        let payload: Value = response.json().await.ok()?;
-        payload.get("counts")?.get("posts")?
-            .as_u64()
-            .or_else(|| payload["counts"]["posts"].as_str()?.parse().ok())
+    let count = if source == "Danbooru" {
+        match response.json::<Value>().await {
+            Ok(payload) => payload.get("counts")
+                .and_then(|counts| counts.get("posts"))
+                .and_then(|posts| posts.as_u64().or_else(|| posts.as_str()?.parse().ok())),
+            Err(error) => {
+                #[cfg(debug_assertions)]
+                eprintln!("[MIRU tag count] source={source} invalid JSON: {error}");
+                None
+            }
+        }
     } else {
-        response.headers().get("count")?.to_str().ok()?.parse().ok()
+        match response.text().await {
+            Ok(body) => {
+                // Moebooru returns the total as an attribute on the XML root:
+                // <posts count="123" offset="0">, not as an HTTP header.
+                let root_start = body.find("<posts")?;
+                let root_end = body[root_start..].find('>')? + root_start;
+                let root = &body[root_start..root_end];
+                let count_start = root.find("count=")? + "count=".len();
+                let quote = root.as_bytes().get(count_start).copied()?;
+                if quote != b'"' && quote != b'\\'' {
+                    None
+                } else {
+                    let value_start = count_start + 1;
+                    let value_end = root[value_start..].find(quote as char)? + value_start;
+                    root[value_start..value_end].parse().ok()
+                }
+            }
+            Err(error) => {
+                #[cfg(debug_assertions)]
+                eprintln!("[MIRU tag count] source={source} XML read failed: {error}");
+                None
+            }
+        }
+    };
+
+    #[cfg(debug_assertions)]
+    if count.is_none() {
+        eprintln!("[MIRU tag count] source={source} could not parse count for tags={tags:?}");
     }
+
+    count
 }
 
 #[tauri::command]
