@@ -20,7 +20,17 @@ function readTabs(): StoredTabs {
   try {
     const stored = JSON.parse(localStorage.getItem("miru-search-tabs") || "null") as StoredTabs | null;
     if (stored?.tabs?.length) {
-      const tabs = stored.tabs.filter(tab => tab && typeof tab.id === "string" && typeof tab.name === "string");
+      const tabs = stored.tabs
+        .filter(tab => tab && typeof tab.id === "string" && typeof tab.name === "string")
+        .map((tab, index) => ({
+          id: tab.id,
+          name: tab.name || `Tab ${index + 1}`,
+          query: typeof tab.query === "string" ? tab.query : "",
+          searchTags: Array.isArray(tab.searchTags) ? tab.searchTags.filter((tag): tag is string => typeof tag === "string") : [],
+          tagDraft: typeof tab.tagDraft === "string" ? tab.tagDraft : "",
+          source: typeof tab.source === "string" ? tab.source : "All",
+          page: Number.isInteger(tab.page) && tab.page > 0 ? tab.page : 1,
+        }));
       if (tabs.length) return { tabs, activeTabId: tabs.some(tab => tab.id === stored.activeTabId) ? stored.activeTabId : tabs[0].id };
     }
   } catch { /* Start with a clean tab when stored data is invalid. */ }
@@ -50,7 +60,8 @@ export function useSearchTabs() {
 
   function createTab() {
     if (tabs.length >= 12) return;
-    const tab = makeTab(tabs.length + 1);
+    const nextIndex = tabs.reduce((highest, tab) => Math.max(highest, Number(tab.name.match(/^Tab (\d+)$/)?.[1] ?? 0)), 0) + 1;
+    const tab = makeTab(nextIndex);
     setStored(current => ({ tabs: [...current.tabs, tab], activeTabId: tab.id }));
   }
 
