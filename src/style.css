@@ -1170,22 +1170,26 @@ input:focus-visible {
   text-align: left;
   font-size: 13px;
   transition:
-    background 180ms ease,
-    color 180ms ease,
-    transform 180ms var(--spring),
-    border-color 180ms ease;
+    background 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
 }
 
-.settings-sidebar > button span {
-  width: 18px;
-  font-size: 17px;
-  text-align: center;
+.settings-sidebar > button svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  stroke-width: 1.8;
 }
 
 .settings-sidebar > button:hover {
   background: rgba(255, 255, 255, .055);
   color: white;
-  transform: translateX(2px);
+  transform: none;
+}
+
+.settings-sidebar > button:active {
+  transform: none;
 }
 
 .settings-sidebar > button.selected {
@@ -3326,3 +3330,35 @@ button:disabled { opacity: .5; }
 .source-provider-card .source-limitation { display: block; margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .source-provider-card .source-config { margin-top: 12px; }
 @media (max-width: 760px) { .provider-grid { grid-template-columns: minmax(0,1fr); } .source-manager-card { padding: 16px !important; } }
+
+/* Consistent Lucide icon treatment for settings and integration headings. */
+.settings-sidebar > button,
+.navigation-item {
+  -webkit-tap-highlight-color: transparent;
+}
+.settings-sidebar > button:active,
+.navigation-item:active {
+  transform: none;
+}
+.integration-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.integration-heading svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  color: var(--accent-bright);
+  stroke-width: 1.8;
+}
+.navigation-item > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  stroke-width: 1.8;
+}
+.navigation-heading > button svg {
+  width: 19px;
+  height: 19px;
+}
