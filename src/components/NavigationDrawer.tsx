@@ -12,7 +12,7 @@ type Props = {
   downloadsActive: boolean;
   settingsActive: boolean;
   tabs: SearchTab[];
-  activeTabId: string;
+  activeTabId: string | null;
   onClose: () => void;
   onHome: () => void;
   onForYou: () => void;
