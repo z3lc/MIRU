@@ -64,8 +64,10 @@ export function useFavourites() {
       // WireGuard configuration is still restoring its userspace tunnel.
       // A disabled tunnel is fine: MIRU's normal direct/WARP routing applies.
       let network = await invoke<{ enabled: boolean; connected: boolean }>("wireguard_status");
-      while (network.enabled && !network.connected) {
+      if (network.enabled && !network.connected) {
         console.info("MIRU favourites: waiting for the WireGuard tunnel before syncing offline images...");
+      }
+      while (network.enabled && !network.connected) {
         await new Promise(resolve => window.setTimeout(resolve, 1000));
         network = await invoke<{ enabled: boolean; connected: boolean }>("wireguard_status");
       }
