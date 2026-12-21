@@ -201,13 +201,22 @@ input:focus-visible {
 .topbar {
   position: relative;
   z-index: 20;
-  height: 82px;
+  height: auto;
+  min-height: 82px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 22px;
   width: calc(100% - 48px);
   max-width: none;
   margin: 0 auto;
+  padding-top: 18px;
+  padding-bottom: 14px;
+  box-sizing: border-box;
+}
+
+.topbar .logo {
+  flex: 0 0 auto;
+  margin-top: 4px;
 }
 
 .logo {
@@ -3267,6 +3276,7 @@ button:disabled { opacity: .5; }
 /* Tag autocomplete */
 .tag-search {
   position: relative;
+  align-self: flex-start;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
