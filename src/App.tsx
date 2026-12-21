@@ -257,6 +257,8 @@ const warpUiMessage =
   favouritesCount={favourites.length}
   homeActive={!settingsOpen && !showDownloads && !showFavourites && !showForYou && !showFollowing && !searchTabs.activeTabId}
   forYouActive={showForYou}
+  followingActive={showFollowing}
+  followingCount={following.followedArtists.length}
   favouritesActive={showFavourites}
   downloadsActive={showDownloads}
   settingsActive={settingsOpen}
@@ -269,7 +271,7 @@ const warpUiMessage =
   onSettings={() => { setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
   tabs={searchTabs.tabs}
   activeTabId={searchTabs.activeTabId}
-  onSelectTab={id => { searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
+  onSelectTab={id => { searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
   onCreateTab={() => { searchTabs.createTab(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
   onCloseTab={searchTabs.closeTab}
 />
@@ -311,6 +313,8 @@ const warpUiMessage =
         saveImage={saveImage}
         addToPhotoPrism={addToPhotoPrism}
         openPostActions={openPostActions}
+        isFollowingArtist={following.isFollowingArtist}
+        toggleFollowArtist={followPostArtist}
       />
 
       <ContextMenu contextMenu={contextMenu} setContextMenu={setContextMenu} saveImage={saveImage} addToPhotoPrism={addToPhotoPrism} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} toggleSaved={toggleSavedWithAutomation} hidePost={hidePost} isFollowingArtist={following.isFollowingArtist} toggleFollowArtist={followPostArtist} />
