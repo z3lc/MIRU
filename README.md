@@ -57,6 +57,7 @@ MIRU brings a whole constellation of image boards into one fast, native-feeling 
 - **Your media stays yours:** MIRU Server syncs post metadata and source URLs, not image or video files. Each device fetches and stores its own offline favourite copies locally.
 - **Change propagation:** Updates and removals are synchronised between paired devices.
 - **No central MIRU account:** Use your own server and network. Keep it on your trusted LAN or Tailscale, or use HTTPS for remote access.
+- **Bring your own server:** The [MIRU-SERVER implementation](https://github.com/z3lc/MIRU-SERVER) is separately licensed under 0BSD, so you can fork it, adapt it, or build your own compatible server, including for commercial use. This does not change the MIRU client licence.
 
 ### Built for your desktop
 
@@ -126,11 +127,12 @@ The WARP integration uses [Aether](https://github.com/CluvexStudio/Aether), lice
 
 MIRU is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 
-Forks and modifications are welcome under the terms of the license.
+Forks and modifications are welcome under the terms of the license. The separate [MIRU-SERVER](https://github.com/z3lc/MIRU-SERVER) implementation uses the permissive 0BSD license and can be reused independently.
 See [TRADEMARKS.md](TRADEMARKS.md) for project branding guidelines.
 
 ## Links
 
 - [Repository](https://github.com/z3lc/MIRU)
+- [MIRU Server](https://github.com/z3lc/MIRU-SERVER)
 - [Releases](https://github.com/z3lc/MIRU/releases)
 - [Issues](https://github.com/z3lc/MIRU/issues)
