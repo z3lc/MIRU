@@ -40,6 +40,14 @@ fn post_key(post: &BooruPost) -> String {
     format!("{}:{}", post.source, post.id)
 }
 
+fn clear_plaintext_media_cache<R: Runtime>(app: &AppHandle<R>, post: &BooruPost) {
+    for value in [&post.image_url, &post.sample_url, &post.preview_url] {
+        if let Ok(url) = reqwest::Url::parse(value) {
+            media_proxy::remove_cached(app, &url);
+        }
+    }
+}
+
 fn identity_hash(identity: &str) -> String {
     Sha256::digest(identity.as_bytes()).iter()
         .map(|byte| format!("{byte:02x}"))
@@ -283,10 +291,11 @@ pub(crate) async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<F
     // Save encrypted metadata first, so an interrupted or offline download remains retryable.
     let pending = PlainRecord { post: post.clone(), mime_type: String::new() };
     write_metadata(&app, &identity, &pending)?;
+    clear_plaintext_media_cache(&app, &post);
 
     let url = reqwest::Url::parse(&post.image_url)
         .map_err(|_| "Favourite has an invalid media URL.".to_string())?;
-    let (media, mime_type) = media_proxy::fetch_original(app.clone(), &url).await?;
+    let (media, mime_type) = media_proxy::fetch_original_uncached(app.clone(), &url).await?;
     if media.is_empty() || media.len() > MAX_FAVOURITE_BYTES {
         return Err("Favourite media is empty or exceeds the 50 MB offline limit.".into());
     }
@@ -294,6 +303,7 @@ pub(crate) async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<F
     // Write media before marking metadata as complete. An interrupted write leaves
     // the encrypted pending record retryable rather than falsely marked offline-ready.
     write_media(&app, &identity, &media)?;
+    clear_plaintext_media_cache(&app, &post);
     let complete = PlainRecord { post: post.clone(), mime_type: mime_type.clone() };
     write_metadata(&app, &identity, &complete)?;
     Ok(FavouriteRecord { post, offline_available: true, mime_type })
@@ -332,6 +342,9 @@ pub(crate) fn favourite_list(app: AppHandle) -> Result<Vec<FavouriteRecord>, Str
 
 #[tauri::command]
 pub(crate) fn favourite_remove(app: AppHandle, key: String) -> Result<(), String> {
+    if let Ok(record) = read_metadata(&app, &key) {
+        clear_plaintext_media_cache(&app, &record.post);
+    }
     let metadata = metadata_path(&app, &key)?;
     let media = media_path(&app, &key)?;
     for path in [metadata, media] {
