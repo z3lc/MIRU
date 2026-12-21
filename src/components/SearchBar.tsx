@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { getTagSuggestions, type TagSuggestion } from "../booru";
+import { getTagSuggestions, getUserSuggestions, type TagSuggestion } from "../booru";
+import { Hash, UserRound } from "lucide-react";
 
 type Props = {
   source: string;
@@ -20,10 +21,11 @@ type Props = {
   changeQuery: (value: string) => string;
   setShowForYou: (value: boolean) => void;
   setShowFavourites: (value: boolean) => void;
+  setShowFollowing: (value: boolean) => void;
   submitSearch: (value?: string) => void;
 };
 
-const AUTOCOMPLETE_SOURCES = ["All", "Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard"];
+const AUTOCOMPLETE_SOURCES = ["All", "Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "Xbooru"];
 
 function categoryLabel(category?: string | null) {
   if (!category) return "";
@@ -41,15 +43,19 @@ export function SearchBar({
   source, searchTags, tagDraft, setTagDraft, inputRef, commitSearchTags,
   commitSearchTag, removeSearchTag, setSearchTags, setQuery, setPage,
   historyOpen, setHistoryOpen, recentSearches, changeQuery, setShowForYou,
-  setShowFavourites, submitSearch,
+  setShowFavourites, setShowFollowing, submitSearch,
 }: Props) {
   const searchRef = useRef<HTMLDivElement>(null);
   const [suggestions, setSuggestions] = useState<TagSuggestion[]>([]);
   const [activeSuggestion, setActiveSuggestion] = useState(0);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [suggestionsError, setSuggestionsError] = useState("");
   const requestSequence = useRef(0);
   const draftParts = tagDraft.trim().split(/\s+/).filter(Boolean);
   const currentToken = draftParts[draftParts.length - 1] ?? "";
+  const userMode = /^(?:user|profile):/i.test(currentToken);
+  const userPrefix = currentToken.toLowerCase().startsWith("profile:") ? "profile:" : "user:";
+  const autocompleteQuery = userMode ? currentToken.slice(userPrefix.length) : currentToken;
 
   useEffect(() => {
     function handleOutsidePointer(event: PointerEvent) {
@@ -65,9 +71,10 @@ export function SearchBar({
 
   useEffect(() => {
     const requestId = ++requestSequence.current;
-    if (!AUTOCOMPLETE_SOURCES.includes(source) || currentToken.length < 3) {
+    if (!AUTOCOMPLETE_SOURCES.includes(source) || (userMode ? autocompleteQuery.length < 2 : currentToken.length < 3)) {
       setSuggestions([]);
       setSuggestionsLoading(false);
+      setSuggestionsError("");
       setActiveSuggestion(0);
       return;
     }
@@ -75,15 +82,22 @@ export function SearchBar({
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setSuggestionsLoading(true);
+      setSuggestionsError("");
       try {
         const contextTags = [...searchTags, ...draftParts.slice(0, -1)];
-        const results = await getTagSuggestions(source, currentToken, contextTags);
+        const results = userMode
+          ? (await getUserSuggestions(source, autocompleteQuery)).map(user => ({ name: `${userPrefix}${user.name}`, category: "user" }))
+          : await getTagSuggestions(source, currentToken, contextTags);
         if (!cancelled && requestId === requestSequence.current) {
           setSuggestions(results);
           setActiveSuggestion(0);
         }
-      } catch {
-        if (!cancelled && requestId === requestSequence.current) setSuggestions([]);
+      } catch (error) {
+        console.error("[MIRU autocomplete]", source, currentToken, error);
+        if (!cancelled && requestId === requestSequence.current) {
+          setSuggestions([]);
+          setSuggestionsError(String(error));
+        }
       } finally {
         if (!cancelled && requestId === requestSequence.current) setSuggestionsLoading(false);
       }
@@ -93,10 +107,17 @@ export function SearchBar({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [source, currentToken, searchTags.join(" "), draftParts.slice(0, -1).join(" ")]);
+  }, [source, currentToken, userMode, autocompleteQuery, searchTags.join(" "), draftParts.slice(0, -1).join(" ")]);
 
   function chooseSuggestion(suggestion: TagSuggestion) {
     const precedingTags = draftParts.slice(0, -1);
+    if (suggestion.category === "user") {
+      setTagDraft([...precedingTags, suggestion.name].join(" "));
+      setActiveSuggestion(0);
+      setHistoryOpen(true);
+      inputRef.current?.focus();
+      return;
+    }
     commitSearchTags([...precedingTags, suggestion.name]);
     setSuggestions([]);
     setActiveSuggestion(0);
@@ -122,6 +143,7 @@ export function SearchBar({
               }}
               title="Edit tag"
             >
+              {tag.toLowerCase().startsWith("user:") ? <UserRound size={12} aria-hidden="true" /> : <Hash size={12} aria-hidden="true" />}
               {tag}
             </button>
             <button
@@ -171,6 +193,7 @@ export function SearchBar({
                 setHistoryOpen(false);
                 setShowForYou(false);
                 setShowFavourites(false);
+                setShowFollowing(false);
                 inputRef.current?.blur();
               } else {
                 setHistoryOpen(false);
@@ -186,7 +209,7 @@ export function SearchBar({
             }
           }}
           onFocus={() => setHistoryOpen(true)}
-          placeholder={searchTags.length ? "Add another tag..." : "Search tags..."}
+          placeholder={searchTags.length ? "Add another tag..." : "Search tags or user:..."}
           spellCheck={false}
           autoComplete="off"
         />
@@ -201,6 +224,7 @@ export function SearchBar({
             submitSearch(tags.join(" "));
             setShowForYou(false);
             setShowFavourites(false);
+            setShowFollowing(false);
             setHistoryOpen(false);
             setSuggestions([]);
           }}
@@ -209,10 +233,11 @@ export function SearchBar({
         </button>
       </div>
 
-      {historyOpen && suggestions.length > 0 && (
+      {historyOpen && (suggestions.length > 0 || userMode) && (
         <section className="search-panel-section autocomplete-section">
-          <div className="search-panel-heading">SUGGESTIONS</div>
-          <div className="tag-autocomplete" role="listbox" aria-label="Tag suggestions">
+          <div className="search-panel-heading">{userMode ? "USERS" : "TAGS"}</div>
+          <div className="tag-autocomplete" role="listbox" aria-label={userMode ? "User suggestions" : "Tag suggestions"}>
+          {userMode && suggestions.length === 0 && !suggestionsLoading && <div className="tag-autocomplete-status">{source === "All" || source === "Danbooru" ? "Type at least two characters of a Danbooru username." : "Switch to All or Danbooru to search users."}</div>}
           {suggestions.map((suggestion, index) => (
             <button
               key={suggestion.name}
@@ -224,15 +249,15 @@ export function SearchBar({
               onMouseEnter={() => setActiveSuggestion(index)}
               onClick={() => chooseSuggestion(suggestion)}
             >
-              <span className="tag-suggestion-name">{suggestion.name}</span>
-              {suggestion.count != null && (
+              <span className="tag-suggestion-name"><span className="tag-suggestion-icon">{suggestion.category === "user" ? <UserRound size={13} aria-hidden="true" /> : <Hash size={13} aria-hidden="true" />}</span>{suggestion.name}</span>
+              {suggestion.category === "user" ? <span className="tag-suggestion-category">Danbooru user · press comma to confirm</span> : suggestion.count != null && (
                 <span className="tag-suggestion-count">
                   {suggestion.count.toLocaleString()} {suggestion.count === 1 ? "post" : "posts"}
                 </span>
               )}
               {suggestion.providers?.length ? (
                 <span className="tag-suggestion-category">{suggestion.providers.join(", ")}</span>
-              ) : categoryLabel(suggestion.category) ? (
+              ) : suggestion.category !== "user" && categoryLabel(suggestion.category) ? (
                 <span className="tag-suggestion-category">{categoryLabel(suggestion.category)}</span>
               ) : null}
             </button>
@@ -241,7 +266,10 @@ export function SearchBar({
         </section>
       )}
       {historyOpen && suggestionsLoading && currentToken.length >= 3 && suggestions.length === 0 && (
-        <div className="tag-autocomplete-status">Looking for tags…</div>
+        <div className="tag-autocomplete-status">Looking for {userMode ? "users" : "tags"}…</div>
+      )}
+      {historyOpen && suggestionsError && (userMode ? autocompleteQuery.length >= 2 : currentToken.length >= 3) && (
+        <div className="tag-autocomplete-status" role="status">Autocomplete failed: {suggestionsError}</div>
       )}
 
       {(searchTags.length > 0 || tagDraft) && (

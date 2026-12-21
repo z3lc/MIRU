@@ -16,11 +16,13 @@ mod warp;
 #[path = "warp_ios.rs"]
 mod warp;
 mod media_proxy;
+mod favourites;
 mod photoprism_filename;
+mod wireguard;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-struct BooruPost {
+pub(crate) struct BooruPost {
     id: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     source_id: Option<String>,
@@ -444,13 +446,85 @@ let file_type = if api_file_type != "IMAGE" {
 fn extract_posts(data: Value) -> Vec<Value> {
     match data {
         Value::Array(posts) => posts,
-
         Value::Object(object) => match object.get("post").or_else(|| object.get("data")) {
             Some(Value::Array(posts)) => posts.clone(), Some(Value::Object(post)) => vec![Value::Object(post.clone())], _ => Vec::new(),
         },
-
         _ => Vec::new(),
     }
+}
+
+fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
+    // Xbooru returns HTTP 200 with an empty body for valid searches with no matches.
+    if matches!(source, "Xbooru" | "Safebooru" | "TBIB") && body.trim().is_empty() {
+        return Ok(Value::Array(Vec::new()));
+    }
+    serde_json::from_str(body).map_err(|error| {
+        let preview: String = body.chars().take(500).collect();
+        format!("{source}: Invalid JSON: {error}. Response preview: {}", preview.replace('\n', " ").replace('\r', ""))
+    })
+}
+
+fn parse_xbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSuggestion>, String> {
+    // Xbooru's DAPI returns XML even when json=1 is requested:
+    // <tags type="array"><tag type="0" count="5632" name="Cat" .../></tags>
+    let mut reader = quick_xml::Reader::from_str(body);
+    reader.config_mut().trim_text(true);
+    let mut suggestions = Vec::new();
+
+    loop {
+        let event = reader.read_event().map_err(|error| {
+            format!("Could not parse Xbooru tag XML: {error}")
+        })?;
+        let is_tag = match &event {
+            quick_xml::events::Event::Start(element) | quick_xml::events::Event::Empty(element) =>
+                element.name().as_ref() == "tag",
+            quick_xml::events::Event::Eof => break,
+            _ => false,
+        };
+        if !is_tag {
+            continue;
+        }
+
+        let element = match &event {
+            quick_xml::events::Event::Start(element) | quick_xml::events::Event::Empty(element) => element,
+            _ => continue,
+        };
+        let mut name = None;
+        let mut tag_type = None;
+        let mut count = None;
+        for attribute in element.attributes() {
+            let attribute = attribute.map_err(|error| format!("Invalid Xbooru tag attribute: {error}"))?;
+            let value = attribute.normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                .map_err(|error| format!("Invalid Xbooru tag attribute value: {error}"))?
+                .into_owned();
+            match attribute.key.as_ref() {
+                "name" => name = Some(value),
+                "type" => tag_type = Some(value),
+                "count" => count = value.parse::<u64>().ok(),
+                _ => {}
+            }
+        }
+
+        let Some(name) = name.map(|value| value.trim().to_string()).filter(|value| {
+            !value.is_empty() && value.to_lowercase().starts_with(query)
+        }) else {
+            continue;
+        };
+        let category = tag_type.map(|raw| match raw.as_str() {
+            "0" => "general".to_string(),
+            "1" => "artist".to_string(),
+            "3" => "copyright".to_string(),
+            "4" => "character".to_string(),
+            "5" => "metadata".to_string(),
+            _ => raw,
+        });
+        suggestions.push(TagSuggestion { name, category, count });
+        if suggestions.len() == 10 {
+            break;
+        }
+    }
+
+    Ok(suggestions)
 }
 
 #[cfg(debug_assertions)]
@@ -519,6 +593,7 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         "Konachan" => "https://konachan.net",
         "Sakugabooru" => "https://www.sakugabooru.com",
         "Genboard" => "https://img.genshiken-itb.org",
+        "Xbooru" => "https://xbooru.com",
         // Safebooru's DAPI count endpoint is currently returning HTTP 404.
         // Avoid repeatedly calling a route that is not working.
         "Safebooru" => return None,
@@ -556,6 +631,10 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
     let response = if source == "Danbooru" {
         client.get(format!("{base}/counts/posts.json"))
             .query(&[("tags", tags)])
+            .send().await
+    } else if source == "Xbooru" {
+        client.get(format!("{base}/index.php"))
+            .query(&[("page", "dapi"), ("s", "post"), ("q", "index"), ("limit", "1"), ("pid", "0"), ("tags", tags)])
             .send().await
     } else {
         client.get(format!("{base}/post.xml"))
@@ -627,6 +706,48 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
     count
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UserSuggestion {
+    name: String,
+}
+
+#[tauri::command]
+async fn autocomplete_users(
+    app: AppHandle,
+    source: String,
+    query: String,
+) -> Result<Vec<UserSuggestion>, String> {
+    if source != "All" && source != "Danbooru" {
+        return Ok(Vec::new());
+    }
+    let query = query.trim();
+    if query.chars().count() < 2 || query.len() > 64
+        || !query.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-')
+    {
+        return Ok(Vec::new());
+    }
+
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_booru_client(&wireguard)?;
+    let pattern = format!("{query}*");
+    let response = client
+        .get("https://danbooru.donmai.us/users.json")
+        .query(&[("search[name_matches]", pattern.as_str()), ("limit", "10"), ("search[order]", "name")])
+        .header(reqwest::header::ACCEPT, "application/json")
+        .send().await
+        .map_err(|error| format!("Danbooru user autocomplete request failed: {error}"))?
+        .error_for_status()
+        .map_err(|error| format!("Danbooru user autocomplete returned an error: {error}"))?;
+    let users: Vec<Value> = response.json().await
+        .map_err(|error| format!("Could not read Danbooru user suggestions: {error}"))?;
+    Ok(users.into_iter().filter_map(|user| {
+        let name = user.get("name").and_then(Value::as_str)?.trim();
+        if name.is_empty() { None } else { Some(UserSuggestion { name: name.to_string() }) }
+    }).collect())
+}
+
 #[tauri::command]
 async fn autocomplete_tags(
     app: AppHandle,
@@ -642,21 +763,38 @@ async fn autocomplete_tags(
         return Ok(Vec::new());
     }
 
-    let (base, is_danbooru, is_safebooru) = match source.as_str() {
-        "Danbooru" => ("https://danbooru.donmai.us", true, false),
-        "Yande.re" => ("https://yande.re", false, false),
-        "Konachan" => ("https://konachan.net", false, false),
-        "Sakugabooru" => ("https://www.sakugabooru.com", false, false),
-        "Genboard" => ("https://img.genshiken-itb.org", false, false),
-        "Safebooru" => ("https://safebooru.org", false, true),
+    let (base, is_danbooru, is_safebooru, is_xbooru) = match source.as_str() {
+        "Danbooru" => ("https://danbooru.donmai.us", true, false, false),
+        "Yande.re" => ("https://yande.re", false, false, false),
+        "Konachan" => ("https://konachan.net", false, false, false),
+        "Sakugabooru" => ("https://www.sakugabooru.com", false, false, false),
+        "Genboard" => ("https://img.genshiken-itb.org", false, false, false),
+        "Safebooru" => ("https://safebooru.org", false, true, false),
+        "Xbooru" => ("https://xbooru.com", false, false, true),
         _ => return Ok(Vec::new()),
     };
 
     let manager = app.state::<warp::WarpManager>();
-    let client = manager.build_booru_client()?;
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_booru_client(&wireguard)?;
     let mut suggestions = Vec::new();
 
-    if is_safebooru {
+    if is_xbooru {
+        // Use Xbooru's Gelbooru-compatible DAPI tag list, including post counts.
+        let pattern = format!("{query}%");
+        let response = client.get(format!("{base}/index.php")).query(&[
+            ("page", "dapi"), ("s", "tag"), ("q", "index"),
+            ("limit", "10"), ("name_pattern", pattern.as_str()),
+            ("orderby", "count"), ("order", "DESC"),
+        ])
+        .send().await
+        .map_err(|error| format!("Xbooru tag autocomplete request failed: {error}"))?
+        .error_for_status()
+        .map_err(|error| format!("Xbooru tag autocomplete returned an error: {error}"))?;
+        let body = response.text().await
+            .map_err(|error| format!("Could not read Xbooru tag suggestions: {error}"))?;
+        suggestions = parse_xbooru_tag_suggestions(&body, &query)?;
+    } else if is_safebooru {
         // Safebooru's Gelbooru-style tag browser exposes prefix suggestions
         // as links on its tag-list page rather than a JSON autocomplete API.
         let response = client.get(format!("{base}/index.php")).query(&[
@@ -773,16 +911,20 @@ async fn autocomplete_tags(
         .collect();
 
     let source_ref = source.as_str();
-    // Counts are the expensive part of autocomplete. Only enrich the three
-    // strongest suggestions; remaining names are still useful immediately.
-    // Per-provider throttling and a ten-minute cache prevent repeat requests.
+    // Xbooru includes an exact post count on every tag in its DAPI response.
+    // Do not issue three extra post-count requests for those suggestions.
+    // For other providers, enrich the strongest suggestions where supported.
+    if !is_xbooru {
     for suggestion in suggestions.iter_mut().take(3) {
         let mut tags = context.clone();
         if !tags.iter().any(|tag| tag.eq_ignore_ascii_case(&suggestion.name)) {
             tags.push(suggestion.name.clone());
         }
         let query = tags.join(" ");
-        suggestion.count = count_tag_query(&client, source_ref, &query).await;
+        if let Some(count) = count_tag_query(&client, source_ref, &query).await {
+            suggestion.count = Some(count);
+        }
+    }
     }
     Ok(suggestions)
 }
@@ -832,6 +974,17 @@ async fn fetch_source(
     };
 
     let url = format!("{base}{endpoint}");
+    // Danbooru namespaces artist tags. Most Gelbooru/Moebooru/e621-style
+    // APIs search artist tags by their plain tag name instead.
+    let provider_tags = if source == "Danbooru" {
+        tags.to_string()
+    } else {
+        tags.split_whitespace().map(|tag| {
+            tag.strip_prefix("~artist:")
+                .or_else(|| tag.strip_prefix("artist:"))
+                .unwrap_or(tag)
+        }).collect::<Vec<_>>().join(" ")
+    };
 
     let credentialled = ["Danbooru", "Gelbooru", "Rule34", "e621", "Wallhaven"].contains(&source);
     let credentials = if credentialled { load_source_credentials(source)? } else { serde_json::json!({}) };
@@ -849,9 +1002,9 @@ async fn fetch_source(
             ("json", "1".to_string()),
             ("limit", "30".to_string()),
             ("pid", if source == "Xbooru" { page.to_string() } else { (page - 1).to_string() }),
-            ("tags", tags.to_string()),
+            ("tags", provider_tags.clone()),
         ],
-        "e621" => vec![("limit", "30".to_string()), ("page", page.to_string()), ("tags", tags.to_string()), ("mode", "extended".to_string())],
+        "e621" => vec![("limit", "30".to_string()), ("page", page.to_string()), ("tags", provider_tags.clone()), ("mode", "extended".to_string())],
         "wallhaven" => {
             let wallhaven_tags = tags.split_whitespace().map(|tag| if tag.starts_with('-') || tag.starts_with('+') { tag.to_string() } else { format!("+{tag}") }).collect::<Vec<_>>().join(" ");
             let mut values = vec![("per_page", "24".to_string()), ("page", page.to_string()), ("q", wallhaven_tags), ("categories", options.get("categories").cloned().unwrap_or_else(|| "111".into())), ("purity", if nsfw { options.get("purity").cloned().unwrap_or_else(|| "100".into()) } else { "100".into() }), ("sorting", options.get("sorting").cloned().unwrap_or_else(|| "date_added".into()))];
@@ -864,7 +1017,7 @@ async fn fetch_source(
         _ => vec![
             ("limit", "30".to_string()),
             ("page", page.to_string()),
-            ("tags", tags.to_string()),
+            ("tags", provider_tags.clone()),
         ],
     };
 
@@ -962,13 +1115,8 @@ async fn fetch_source(
         .await
         .map_err(|e| format!("{source}: Failed to read response body: {e}"))?;
 
-    let data: Value = serde_json::from_str(&body).map_err(|e| {
-        let preview: String = body.chars().take(500).collect();
-        format!(
-            "{source}: Invalid JSON (HTTP {status}, Content-Type: {content_type}): {e}. Response preview: {}",
-            preview.replace('\n', " ").replace('\r', "")
-        )
-    })?;
+    let data: Value = parse_provider_json(&body, source)
+        .map_err(|error| format!("{error} (HTTP {status}, Content-Type: {content_type})"))?;
 
     if let Some(message) = data.as_str() {
         if message.to_lowercase().contains("auth") || message.to_lowercase().contains("api key") { return Err("Authentication required or credentials rejected.".into()); }
@@ -1060,7 +1208,7 @@ fn source_credentials_present(source: String) -> Result<bool, String> {
 }
 
 #[tauri::command]
-async fn source_test_connection(source: String, credentials: Value) -> Result<String, String> {
+async fn source_test_connection(app: AppHandle, source: String, credentials: Value) -> Result<String, String> {
     let saved = load_source_credentials(&source).unwrap_or_else(|_| serde_json::json!({}));
     let mut credentials = credentials;
     if let (Some(saved), Some(provided)) = (saved.as_object(), credentials.as_object_mut()) {
@@ -1078,7 +1226,9 @@ async fn source_test_connection(source: String, credentials: Value) -> Result<St
     };
     if source == "Rule34" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) { return Err("Rule34 requires a User ID and API key.".into()); }
     if source == "Gelbooru" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) { return Err("Gelbooru requires a User ID and API key.".into()); }
-    let client = Client::builder().user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (desktop booru client)")).timeout(std::time::Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(15))?;
     let mut request = client.get(format!("{base}{endpoint}"));
     match source.as_str() {
         "Danbooru" => { request = request.query(&[("limit", "1")]); if let (Some(user), Some(key)) = (credentials["username"].as_str(), credentials["apiKey"].as_str()) { let value = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{key}")); request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {value}")); } },
@@ -1218,7 +1368,7 @@ async fn search_boorus(
     source_options: std::collections::HashMap<String, std::collections::HashMap<String, String>>,
     nsfw: bool,
 ) -> SearchResult {
-    let tags = normalize_tag_query(&tags);
+    let tags = normalize_tag_query(&tags).replace("profile:", "user:");
     let page = page.max(1);
     let cache_dir = app.path().app_cache_dir().ok();
 
@@ -1265,7 +1415,8 @@ async fn search_boorus(
     let source_count = sources.len();
 
     // 3. Obtain the reusable WARP-aware client.
-    let client = match manager.build_booru_client() {
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = match manager.build_booru_client(&wireguard) {
         Ok(client) => client,
         Err(error) => {
             return SearchResult {
@@ -1365,11 +1516,9 @@ async fn download_image(
         return Err("Invalid image URL".to_string());
     }
 
-    let client = Client::builder()
-        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION")))
-        .timeout(std::time::Duration::from_secs(60))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(60))?;
 
     let mut response = client
         .get(&url)
@@ -1416,6 +1565,7 @@ async fn download_image(
 
 #[tauri::command]
 async fn photoprism_test_connection(
+    app: AppHandle,
     server_url: String,
     username: String,
     app_password: String,
@@ -1434,11 +1584,9 @@ async fn photoprism_test_connection(
         return Err("Username and app password are required.".to_string());
     }
 
-    let client = Client::builder()
-        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION")))
-        .timeout(std::time::Duration::from_secs(15))
-        .build()
-        .map_err(|e| format!("Could not create HTTP client: {}", e))?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(15))?;
 
     let response = client
         .post(format!("{}/api/v1/session", server_url))
@@ -1498,11 +1646,9 @@ async fn photoprism_upload(
     let password = entry.get_password()
         .map_err(|e| format!("Could not retrieve PhotoPrism password: {e}"))?;
 
-    let client = Client::builder()
-        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION")))
-        .timeout(std::time::Duration::from_secs(90))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(90))?;
 
     let auth = format!("Bearer {password}");
 
@@ -1637,28 +1783,133 @@ fn photoprism_store_password(app_password: String) -> Result<(), String> {
 }
 
 
+
+fn miru_server_url(value: &str) -> Result<String, String> {
+    let clean = value.trim().trim_end_matches('/');
+    let parsed = reqwest::Url::parse(clean).map_err(|_| "Enter a valid MIRU-SERVER URL.".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
+        return Err("MIRU-SERVER URL must use HTTP or HTTPS.".into());
+    }
+    Ok(clean.to_string())
+}
+
+// MIRU-SERVER is a local/private sync service. Never route it through WARP,
+// WireGuard, or environment/system proxies, regardless of the app's tunnel state.
+fn miru_server_client(timeout: std::time::Duration) -> Result<Client, String> {
+    Client::builder()
+        .no_proxy()
+        .connect_timeout(std::time::Duration::from_secs(5))
+        .timeout(timeout)
+        .build()
+        .map_err(|e| format!("Could not create direct MIRU-SERVER client: {e}"))
+}
+
+#[tauri::command]
+async fn miru_server_health(server_url: String) -> Result<Value, String> {
+    let base = miru_server_url(&server_url)?;
+    let client = miru_server_client(std::time::Duration::from_secs(8))?;
+    let response = client.get(format!("{base}/api/v1/health")).send().await.map_err(|e| format!("MIRU-SERVER is unreachable: {e}"))?;
+    if !response.status().is_success() { return Err(format!("MIRU-SERVER returned HTTP {}", response.status())); }
+    response.json::<Value>().await.map_err(|e| format!("Invalid MIRU-SERVER response: {e}"))
+}
+
+#[tauri::command]
+async fn miru_server_pair(server_url: String, code: String, device_name: String) -> Result<Value, String> {
+    let base = miru_server_url(&server_url)?;
+    let code = code.chars().filter(|c| c.is_ascii_digit()).collect::<String>();
+    if code.len() != 8 { return Err("Enter the 8-digit pairing code.".into()); }
+    let client = miru_server_client(std::time::Duration::from_secs(12))?;
+    let response = client.post(format!("{base}/api/v1/pair"))
+        .json(&serde_json::json!({"code": code, "deviceName": device_name}))
+        .send().await.map_err(|e| format!("Could not reach MIRU-SERVER: {e}"))?;
+    let status = response.status();
+    let payload = response.json::<Value>().await.map_err(|e| format!("Invalid pairing response: {e}"))?;
+    if !status.is_success() {
+        return Err(payload.get("error").and_then(Value::as_str).unwrap_or("Pairing failed.").to_string());
+    }
+    let token = payload.get("token").and_then(Value::as_str).ok_or("Server did not return a device token.")?;
+    let entry = credential_entry("miru-server").map_err(|e| format!("Secure storage unavailable: {e}"))?;
+    entry.set_password(token).map_err(|e| format!("Could not securely save device token: {e}"))?;
+    Ok(serde_json::json!({
+        "deviceId": payload.get("deviceId").cloned().unwrap_or(Value::Null),
+        "deviceName": payload.get("deviceName").cloned().unwrap_or(Value::Null)
+    }))
+}
+
+#[tauri::command]
+async fn miru_server_sync(server_url: String, since: u64, changes: Vec<Value>) -> Result<Value, String> {
+    let base = miru_server_url(&server_url)?;
+    if changes.len() > 500 { return Err("Too many local changes in one sync batch.".into()); }
+    let entry = credential_entry("miru-server").map_err(|e| format!("Secure storage unavailable: {e}"))?;
+    let token = entry.get_password().map_err(|_| "This device is not paired with MIRU-SERVER.".to_string())?;
+    let client = miru_server_client(std::time::Duration::from_secs(15))?;
+    if !changes.is_empty() {
+        let response = client.post(format!("{base}/api/v1/sync"))
+            .bearer_auth(&token).json(&serde_json::json!({"changes": changes}))
+            .send().await.map_err(|e| format!("Could not upload MIRU changes: {e}"))?;
+        if !response.status().is_success() {
+            return Err(format!("MIRU-SERVER rejected the sync upload (HTTP {}).", response.status()));
+        }
+    }
+    let response = client.get(format!("{base}/api/v1/sync?since={since}"))
+        .bearer_auth(&token).send().await
+        .map_err(|e| format!("Could not download MIRU changes: {e}"))?;
+    let status = response.status();
+    let payload = response.json::<Value>().await.map_err(|e| format!("Invalid sync response: {e}"))?;
+    if !status.is_success() {
+        return Err(payload.get("error").and_then(Value::as_str).unwrap_or("MIRU sync failed.").to_string());
+    }
+    Ok(payload)
+}
+
+#[tauri::command]
+fn miru_server_unpair() -> Result<(), String> {
+    let entry = credential_entry("miru-server").map_err(|e| format!("Secure storage unavailable: {e}"))?;
+    match entry.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(format!("Could not remove MIRU-SERVER credentials: {error}")),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .register_asynchronous_uri_scheme_protocol("miru-media", media_proxy::protocol_handler)
+        .register_asynchronous_uri_scheme_protocol("miru-favourite", favourites::protocol_handler)
         .manage(warp::WarpManager::default())
+        .manage(wireguard::WireGuardManager::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
             search_boorus,
             autocomplete_tags,
+            autocomplete_users,
             source_credentials_store,
             source_credentials_clear,
             source_credentials_present,
             source_test_connection,
             download_image,
+            favourites::favourite_store,
+            favourites::favourite_list,
+            favourites::favourite_remove,
             photoprism_test_connection,
             photoprism_store_password,
             photoprism_upload,
             inspect_legacy_local_storage,
+            miru_server_health,
+            miru_server_pair,
+            miru_server_sync,
+            miru_server_unpair,
             warp::warp_start,
             warp::warp_stop,
-            warp::warp_status
+            warp::warp_status,
+            wireguard::wireguard_import,
+            wireguard::wireguard_import_file,
+            wireguard::wireguard_start,
+            wireguard::wireguard_stop,
+            wireguard::wireguard_status,
+            wireguard::wireguard_test,
+            wireguard::wireguard_clear
         ])
         .run(tauri::generate_context!())
         .expect("Error while running MIRU");
@@ -1709,6 +1960,42 @@ mod source_tests {
         assert_eq!(std::fs::read(&old_db).unwrap(), old_before);
         assert_eq!(std::fs::read(&dev_db).unwrap(), dev_before);
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn treats_empty_xbooru_dapi_body_as_no_results() {
+        let data = parse_provider_json("", "Xbooru").unwrap();
+        assert_eq!(data, Value::Array(Vec::new()));
+        assert!(extract_posts(data).is_empty());
+        assert_eq!(parse_provider_json("  \n\t", "Xbooru").unwrap(), Value::Array(Vec::new()));
+    }
+
+    #[test]
+    fn keeps_invalid_nonempty_xbooru_responses_as_errors() {
+        assert!(parse_provider_json("<html>blocked</html>", "Xbooru").is_err());
+        assert!(parse_provider_json("", "TBIB").is_err());
+    }
+
+    #[test]
+    fn parses_xbooru_xml_tag_suggestions_with_categories_and_counts() {
+        let body = r#"<?xml version="1.0" encoding="UTF-8"?>
+            <tags type="array">
+                <tag type="3" count="1" name="cat_soup" ambiguous="false" id="7511"/>
+                <tag type="4" count="1" name="catseye" ambiguous="false" id="11474"/>
+                <tag type="0" count="2" name="cataclaw" ambiguous="false" id="17163"/>
+                <tag type="0" count="99" name="dog" ambiguous="false" id="1"/>
+                <tag type="0" count="7" name="cat&amp;dog" ambiguous="false" id="2"/>
+            </tags>"#;
+        let suggestions = parse_xbooru_tag_suggestions(body, "cat").unwrap();
+        assert_eq!(suggestions.len(), 4);
+        assert_eq!(suggestions[0].name, "cat_soup");
+        assert_eq!(suggestions[0].category.as_deref(), Some("copyright"));
+        assert_eq!(suggestions[0].count, Some(1));
+        assert_eq!(suggestions[2].name, "cataclaw");
+        assert_eq!(suggestions[2].category.as_deref(), Some("general"));
+        assert_eq!(suggestions[2].count, Some(2));
+        assert_eq!(suggestions[3].name, "cat&dog");
+        assert!(parse_xbooru_tag_suggestions("<tags><tag", "cat").is_err());
     }
 
     #[test]

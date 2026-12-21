@@ -21,7 +21,6 @@ const [warpLastTest, setWarpLastTest] = useState<string | null>(null);
 
   async function restoreWarp() {
     if (isIos()) {
-      updateSettings({ warpEnabled: false });
       setWarpStatus({ enabled: false, starting: false, connected: false, message: "Cloudflare WARP is unavailable on iOS.", lastLog: "" });
       setWarpInitialised(true);
       return;
@@ -62,6 +61,10 @@ const [warpLastTest, setWarpLastTest] = useState<string | null>(null);
   };
 }, []);
 async function changeWarpEnabled(enabled: boolean) {
+  if (enabled && settings.wireguardEnabled) {
+    setWarpStatus(current => ({ ...current, message: "Disconnect WireGuard before enabling Cloudflare WARP. Only one tunnel can be active at a time." }));
+    return;
+  }
   if (isIos()) return;
   if (warpBusy) return;
 

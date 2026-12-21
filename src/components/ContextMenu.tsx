@@ -2,8 +2,8 @@ import type { BooruPost } from "../booru";
 import { invoke } from "@tauri-apps/api/core";
 import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
 type ContextMenuState = { post:BooruPost; x:number; y:number; origin?:"viewer" };
-type Props = { contextMenu:ContextMenuState|null; setContextMenu:(value:ContextMenuState|null)=>void; saveImage:(post:BooruPost)=>Promise<void>; addToPhotoPrism:(post:BooruPost)=>Promise<void>; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; toggleSaved:(post:BooruPost)=>void; hidePost:(post:BooruPost)=>void };
-export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPrism,toggleFavourite,favourites,saved,toggleSaved,hidePost}:Props) {
+type Props = { contextMenu:ContextMenuState|null; setContextMenu:(value:ContextMenuState|null)=>void; saveImage:(post:BooruPost)=>Promise<void>; addToPhotoPrism:(post:BooruPost)=>Promise<void>; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; toggleSaved:(post:BooruPost)=>void; hidePost:(post:BooruPost)=>void; isFollowingArtist:(artist:string)=>boolean; toggleFollowArtist:(post:BooruPost)=>void };
+export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPrism,toggleFavourite,favourites,saved,toggleSaved,hidePost,isFollowingArtist,toggleFollowArtist}:Props) {
   if (!contextMenu) return null;
   return (
 
@@ -37,6 +37,11 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
             </div>
 
             <div className="context-divider" />
+
+            {contextMenu.post.artist && contextMenu.post.artist !== "unknown" && <button onClick={() => { toggleFollowArtist(contextMenu.post); setContextMenu(null); }}>
+              <span>♙</span>
+              {isFollowingArtist(contextMenu.post.artist) ? "Unfollow artist" : "Follow artist"}
+            </button>}
 
             <button
               onClick={() => {

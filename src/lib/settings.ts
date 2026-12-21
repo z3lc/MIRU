@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   photoPrismUrl: "",
   photoPrismUsername: "",
   warpEnabled: false,
+  wireguardEnabled: false,
   autoFavouriteSaved: false,
   autoFavouriteDownloaded: false,
 };

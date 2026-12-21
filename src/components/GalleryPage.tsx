@@ -1,4 +1,5 @@
 import { SOURCES, type BooruPost } from "../booru";
+import { Hash, UserRound } from "lucide-react";
 import type { Settings } from "../types/settings";
 import { Gallery } from "./Gallery";
 import { GallerySortControl } from "./GallerySortControl";
@@ -6,8 +7,8 @@ import { GalleryPagination } from "./GalleryPagination";
 import type { GallerySortMode } from "../hooks/useGalleryPosts";
 import type { SearchPagination } from "../booru";
 
-type Props = { validationMessage:string; source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
-export function GalleryPage({validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
+type Props = { validationMessage:string; source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; showFollowing:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
+export function GalleryPage({validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,showFollowing,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
   return (
     <>
 <div className="gallery-toolbar">
@@ -42,7 +43,7 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
 
           {loading && posts.length === 0 && (
             <div className="loading">
-              <span className="spinner" />
+              <img className="loading-image" src="/loading.webp" alt="MIRU is loading" />
             </div>
           )}
 
@@ -50,6 +51,8 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
 <div className="empty">
   {showFavourites
     ? "No favourites saved yet."
+    : showFollowing
+      ? "No posts from followed artists yet."
 : showForYou
   ? recommendationQueries.length > 0
     ? "Couldn't find anything from your search interests."
@@ -63,7 +66,7 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
           {showForYou && recommendationQueries.length > 0 && (
             <section className="recommendation-tags" aria-label="Tags used for For You recommendations">
               <span>Based on</span>
-              <div>{recommendationQueries.map(tag => <span className="search-tag recommendation-tag" key={tag}>{tag}</span>)}</div>
+              <div>{recommendationQueries.map(tag => <span className="search-tag recommendation-tag" key={tag}>{tag.startsWith("user:") ? <UserRound size={12} aria-hidden="true" /> : <Hash size={12} aria-hidden="true" />}{tag}</span>)}</div>
             </section>
           )}
 

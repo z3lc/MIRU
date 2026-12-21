@@ -20,9 +20,25 @@ const MEDIA_HOSTS: &[&str] = &[
     "cdn.donmai.us",
     "danbooru.donmai.us",
     "konachan.com",
+    "konachan.net",
     "safebooru.org",
     "gelbooru.com",
+    "img1.gelbooru.com",
+    "img2.gelbooru.com",
+    "img3.gelbooru.com",
+    "img4.gelbooru.com",
+    "img5.gelbooru.com",
+    "img6.gelbooru.com",
+    "img7.gelbooru.com",
+    "img8.gelbooru.com",
+    "img9.gelbooru.com",
+    "img10.gelbooru.com",
     "tbib.org",
+    "xbooru.com",
+    "img.xbooru.com",
+    "hypnohub.net",
+    "cdn.hypnohub.net",
+    "img.genshiken-itb.org",
     "www.sakugabooru.com",
     "static1.e621.net",
     "static1.e926.net",
@@ -31,6 +47,15 @@ const MEDIA_HOSTS: &[&str] = &[
     "wallhaven.cc",
     "wimg.rule34.xxx",
     "api-cdn.rule34.xxx",
+    "rule34.xxx",
+    "us.rule34.xxx",
+    "img.rule34.xxx",
+    "api.rule34.xxx",
+    "www.bing.com",
+    "tse1.mm.bing.net",
+    "tse2.mm.bing.net",
+    "tse3.mm.bing.net",
+    "tse4.mm.bing.net",
 ];
 
 pub fn protocol_handler<R: Runtime>(
@@ -41,7 +66,7 @@ pub fn protocol_handler<R: Runtime>(
     let app = context.app_handle().clone();
 
     tauri::async_runtime::spawn(async move {
-        let response = serve(app, request).await;
+        let response = serve(app, request, true).await;
 
         responder.respond(response);
     });
@@ -65,7 +90,7 @@ pub async fn fetch_original<R: Runtime>(
         .body(Vec::new())
         .map_err(|_| "Could not prepare media retrieval.".to_string())?;
 
-    let response = serve(app, request).await;
+    let response = serve(app, request, true).await;
 
     if !response.status().is_success() {
         return Err(format!(
@@ -88,7 +113,40 @@ pub async fn fetch_original<R: Runtime>(
     Ok((response.into_body(), mime))
 }
 
-async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<u8>>) -> http::Response<Vec<u8>> {
+pub async fn fetch_original_uncached<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    url: &reqwest::Url,
+) -> Result<(Vec<u8>, String), String> {
+    if !permitted_url(url) {
+        return Err("Media URL is not permitted.".into());
+    }
+    let uri = format!("miru-media://localhost/{}", encode_component(url.as_str()));
+    let request = http::Request::builder()
+        .method(http::Method::GET)
+        .uri(uri)
+        .body(Vec::new())
+        .map_err(|_| "Could not prepare media retrieval.".to_string())?;
+    let response = serve(app, request, false).await;
+    if !response.status().is_success() {
+        return Err(format!("Image retrieval failed with HTTP {}.", response.status()));
+    }
+    let mime = response.headers().get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("application/octet-stream").to_string();
+    if response.body().is_empty() {
+        return Err("Media retrieval returned no data.".into());
+    }
+    Ok((response.into_body(), mime))
+}
+
+pub fn remove_cached<R: Runtime>(app: &tauri::AppHandle<R>, url: &reqwest::Url) {
+    if !permitted_url(url) { return; }
+    if let Ok(directory) = app.path().app_cache_dir() {
+        let _ = fs::remove_file(cache_path(&directory.join("media-cache"), url.as_str()));
+    }
+}
+
+async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<u8>>, use_cache: bool) -> http::Response<Vec<u8>> {
     if request.method() != http::Method::GET && request.method() != http::Method::HEAD {
         return response(StatusCode::METHOD_NOT_ALLOWED, "text/plain", Vec::new());
     }
@@ -108,7 +166,11 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
         return response(StatusCode::FORBIDDEN, "text/plain", Vec::new());
     }
 
-    let cache_dir = app.path().app_cache_dir().ok().map(|path| path.join("media-cache"));
+    let cache_dir = if use_cache {
+        app.path().app_cache_dir().ok().map(|path| path.join("media-cache"))
+    } else {
+        None
+    };
     let cache_key = url.as_str().to_string();
     if let Some(directory) = cache_dir.as_deref() {
         if let Some((bytes, mime)) = read_cached(directory, url.as_str()) {
@@ -118,16 +180,23 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
     }
 
     let manager = app.state::<crate::warp::WarpManager>();
-    let client = match manager.build_media_client() {
+    let wireguard = app.state::<crate::wireguard::WireGuardManager>();
+    let client = match manager.build_media_client(&wireguard) {
         Ok(client) => client,
-        Err(_) => return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new()),
+        Err(error) => {
+            eprintln!("[MIRU media] client setup failed host={}: {error}", url.host_str().unwrap_or("<no-host>"));
+            return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new());
+        }
     };
 
     for redirect_count in 0..=MAX_REDIRECTS {
         let builder = if request.method() == http::Method::HEAD { client.head(url.clone()) } else { client.get(url.clone()) };
         let remote = match builder.header(header::ACCEPT, "image/avif,image/webp,image/apng,image/*,*/*;q=0.8").send().await {
             Ok(response) => response,
-            Err(_) => return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new()),
+            Err(error) => {
+                eprintln!("[MIRU media] request failed host={} redirect={redirect_count}: {error}", url.host_str().unwrap_or("<no-host>"));
+                return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new());
+            }
         };
         if remote.status().is_redirection() {
             if redirect_count == MAX_REDIRECTS {
@@ -146,13 +215,14 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
             continue;
         }
         if remote.status() != StatusCode::OK {
+            eprintln!("[MIRU media] upstream returned HTTP {} host={} redirect={redirect_count}", remote.status(), url.host_str().unwrap_or("<no-host>"));
             return response(remote.status(), "text/plain", Vec::new());
         }
         if remote.content_length().is_some_and(|length| length > MAX_MEDIA_BYTES) {
             return response(StatusCode::PAYLOAD_TOO_LARGE, "text/plain", Vec::new());
         }
         let declared_mime = remote.headers().get(header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("").split(';').next().unwrap_or("").trim().to_ascii_lowercase();
-        if !declared_mime.is_empty() && !is_supported_image_mime(&declared_mime) {
+        if !declared_mime.is_empty() && !is_supported_media_mime(&declared_mime) {
             return response(StatusCode::UNSUPPORTED_MEDIA_TYPE, "text/plain", Vec::new());
         }
         if request.method() == http::Method::HEAD {
@@ -162,7 +232,13 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
         let mut stream = remote.bytes_stream();
         let mut bytes = Vec::new();
         while let Some(chunk) = stream.next().await {
-            let Ok(chunk) = chunk else { return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new()); };
+            let chunk = match chunk {
+                Ok(chunk) => chunk,
+                Err(error) => {
+                    eprintln!("[MIRU media] response body failed host={}: {error}", url.host_str().unwrap_or("<no-host>"));
+                    return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new());
+                }
+            };
             if bytes.len() as u64 + chunk.len() as u64 > MAX_MEDIA_BYTES {
                 return response(StatusCode::PAYLOAD_TOO_LARGE, "text/plain", Vec::new());
             }
@@ -219,8 +295,12 @@ fn encode_component(value: &str) -> String {
     encoded
 }
 
-fn is_supported_image_mime(mime: &str) -> bool {
-    matches!(mime, "image/jpeg" | "image/png" | "image/gif" | "image/webp" | "image/avif" | "image/bmp" | "image/tiff")
+fn is_supported_media_mime(mime: &str) -> bool {
+    matches!(
+        mime,
+        "image/jpeg" | "image/png" | "image/gif" | "image/webp" | "image/avif" | "image/bmp" | "image/tiff"
+            | "video/mp4" | "video/webm" | "video/ogg"
+    )
 }
 
 fn sniff_mime(bytes: &[u8]) -> Option<&'static str> {
@@ -230,7 +310,9 @@ fn sniff_mime(bytes: &[u8]) -> Option<&'static str> {
     else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") { Some("image/webp") }
     else if bytes.starts_with(b"BM") { Some("image/bmp") }
     else if bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*") { Some("image/tiff") }
+    else if bytes.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) { Some("video/webm") }
     else if bytes.get(4..8) == Some(b"ftyp") && matches!(bytes.get(8..12), Some(b"avif") | Some(b"avis")) { Some("image/avif") }
+    else if bytes.get(4..8) == Some(b"ftyp") && matches!(bytes.get(8..12), Some(b"isom") | Some(b"iso2") | Some(b"mp41") | Some(b"mp42") | Some(b"M4V ")) { Some("video/mp4") }
     else { None }
 }
 
@@ -248,7 +330,7 @@ fn read_cached(directory: &Path, url: &str) -> Option<(Vec<u8>, String)> {
     let body_start = mime_len.checked_add(1)?;
     if mime_len == 0 || body_start >= encoded.len() { return None; }
     let mime = std::str::from_utf8(encoded.get(1..body_start)?).ok()?.to_string();
-    if !is_supported_image_mime(&mime) { return None; }
+    if !is_supported_media_mime(&mime) { return None; }
     Some((encoded[body_start..].to_vec(), mime))
 }
 
@@ -301,6 +383,11 @@ mod tests {
         assert!(permitted_url(&reqwest::Url::parse("https://assets.yande.re/image/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://cdn.donmai.us/original/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://wimg.rule34.xxx/images/1/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://img.genshiken-itb.org/images/1/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://img3.gelbooru.com/images/1/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://xbooru.com/images/1/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://hypnohub.net/images/1/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://tse1.mm.bing.net/th?id=abc").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://api-cdn.rule34.xxx/images/1/abc.jpg").unwrap()));
         assert!(!permitted_url(&reqwest::Url::parse("http://files.yande.re/image/abc.jpg").unwrap()));
         assert!(!permitted_url(&reqwest::Url::parse("https://evil.example/image/abc.jpg").unwrap()));
@@ -314,6 +401,10 @@ mod tests {
         assert_eq!(decode_component(&encode_component("https://files.yande.re/a.jpg?x=1&y=2")), Some("https://files.yande.re/a.jpg?x=1&y=2".into()));
         assert_eq!(decode_component("bad%2"), None);
         assert_eq!(sniff_mime(b"\x89PNG\r\n\x1a\nrest"), Some("image/png"));
+        assert_eq!(sniff_mime(&[0x1a, 0x45, 0xdf, 0xa3, 0x00]), Some("video/webm"));
+        assert_eq!(sniff_mime(b"\0\0\0\x18ftypisom0000"), Some("video/mp4"));
+        assert!(is_supported_media_mime("video/mp4"));
+        assert!(is_supported_media_mime("video/webm"));
         assert_eq!(sniff_mime(b"<html>"), None);
     }
 }

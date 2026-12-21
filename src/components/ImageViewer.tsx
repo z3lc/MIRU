@@ -1,21 +1,26 @@
 import { useLayoutEffect } from "react";
+import { Hash } from "lucide-react";
 import type { BooruPost } from "../booru";
-import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
+import { imageReferrerPolicy, postKey } from "../lib/media";
 import { deactivateGalleryMediaPreviews } from "./GalleryMedia";
 
 type Props = {
   selected: BooruPost | null;
+  imageFor: (post: BooruPost) => string;
   closeViewer: () => void;
   moveViewer: (direction: number) => void;
   changeQuery: (value: string) => string;
   submitSearch: (value?: string) => void;
   setShowForYou: (value: boolean) => void;
   setShowFavourites: (value: boolean) => void;
+  setShowFollowing: (value: boolean) => void;
   toggleFavourite: (post: BooruPost) => void;
   favourites: string[];
   saveImage: (post: BooruPost) => Promise<void>;
   addToPhotoPrism: (post: BooruPost) => Promise<void>;
   openPostActions: (post: BooruPost) => void;
+  isFollowingArtist: (artist: string) => boolean;
+  toggleFollowArtist: (post: BooruPost) => void;
 };
 
 function formatFileSize(bytes?: number) {
@@ -34,9 +39,9 @@ function formatDate(value?: string | number) {
 }
 
 export function ImageViewer({
-  selected, closeViewer, moveViewer, changeQuery, submitSearch,
-  setShowForYou, setShowFavourites, toggleFavourite, favourites,
-  saveImage, addToPhotoPrism, openPostActions,
+  selected, imageFor, closeViewer, moveViewer, changeQuery, submitSearch,
+  setShowForYou, setShowFavourites, setShowFollowing, toggleFavourite, favourites,
+  saveImage, addToPhotoPrism, openPostActions, isFollowingArtist, toggleFollowArtist,
 }: Props) {
   useLayoutEffect(() => {
     if (selected) deactivateGalleryMediaPreviews();
@@ -45,11 +50,12 @@ export function ImageViewer({
   if (!selected) return null;
 
   const favourite = favourites.includes(postKey(selected));
-  const mediaUrl = displayMediaUrl(selected.imageUrl, selected.source);
+  const mediaUrl = imageFor(selected);
   const searchFor = (tag: string) => {
     const nextQuery = changeQuery(tag);
     setShowForYou(false);
     setShowFavourites(false);
+    setShowFollowing(false);
     closeViewer();
     submitSearch(nextQuery);
   };
@@ -60,6 +66,7 @@ export function ImageViewer({
         <header className="viewer-header">
           <div className="viewer-heading">
             <span className="viewer-eyebrow">POST</span>
+            {mediaUrl.startsWith("miru-favourite://") && <span className="viewer-offline-eyebrow">OFFLINE COPY</span>}
             <div><h2>#{selected.id}</h2><span>{selected.source}</span></div>
           </div>
           <div className="viewer-header-actions">
@@ -72,7 +79,7 @@ export function ImageViewer({
           <div className="viewer-media-column">
             <div className="viewer-media-frame">
               {selected.mediaKind === "video" ? (
-                <video src={selected.imageUrl} controls autoPlay playsInline />
+                <video src={mediaUrl} controls autoPlay playsInline />
               ) : (
                 <img src={mediaUrl} referrerPolicy={imageReferrerPolicy(mediaUrl)} alt={selected.tags.join(", ")} />
               )}
@@ -89,7 +96,7 @@ export function ImageViewer({
             <section className="viewer-section viewer-primary-details">
               <div className="viewer-section-heading"><h3>Details</h3><span>{selected.rating || "Unrated"}</span></div>
               <div className="viewer-metadata-grid">
-                <div><span>Artist</span><button className="viewer-metadata-link" onClick={() => selected.artist && selected.artist !== "unknown" && searchFor(`artist:${selected.artist}`)} disabled={!selected.artist || selected.artist === "unknown"}>{selected.artist || "Unknown"}</button></div>
+                <div><span>Artist</span><button className="viewer-metadata-link" onClick={() => selected.artist && selected.artist !== "unknown" && searchFor(`artist:${selected.artist}`)} disabled={!selected.artist || selected.artist === "unknown"}>{selected.artist || "Unknown"}</button>{selected.artist && selected.artist !== "unknown" && <button className="viewer-follow-artist" onClick={() => toggleFollowArtist(selected)}>{isFollowingArtist(selected.artist) ? "Following ✓" : "＋ Follow artist"}</button>}</div>
                 <div><span>Posted</span><strong>{formatDate(selected.createdAt)}</strong></div>
                 <div><span>Resolution</span><strong>{selected.width || "?"} × {selected.height || "?"}</strong></div>
                 <div><span>File size</span><strong>{formatFileSize(selected.fileSize)}</strong></div>
@@ -106,7 +113,7 @@ export function ImageViewer({
             <section className="viewer-section viewer-tag-section">
               <div className="viewer-section-heading"><h3>Tags</h3><span>{selected.tags.length}</span></div>
               <div className="viewer-tags">
-                {selected.tags.map(tag => <button key={tag} onClick={() => searchFor(tag)}>{tag.replace(/_/g, " ")}</button>)}
+                {selected.tags.map(tag => <button key={tag} onClick={() => searchFor(tag)}><Hash size={11} aria-hidden="true" />{tag.replace(/_/g, " ")}</button>)}
               </div>
             </section>
 

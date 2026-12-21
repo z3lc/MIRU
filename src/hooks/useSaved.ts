@@ -17,7 +17,16 @@ export function useSaved() {
 
   useEffect(() => {
     localStorage.setItem("miru-saved-posts", JSON.stringify(savedPosts));
+    window.dispatchEvent(new Event("miru-server-local-change"));
   }, [savedPosts]);
+
+  useEffect(() => {
+    const onRemote = (event: Event) => {
+      if ((event as CustomEvent<{key:string}>).detail?.key === "miru-saved-posts") setSavedPosts(readSaved());
+    };
+    window.addEventListener("miru-server-storage", onRemote);
+    return () => window.removeEventListener("miru-server-storage", onRemote);
+  }, []);
 
   function toggleSaved(post: BooruPost) {
     const key = postKey(post);

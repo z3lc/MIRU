@@ -4,6 +4,10 @@ export function postKey(post: BooruPost): string {
   return `${post.source}:${post.id}`;
 }
 
+export function localFavouriteMediaUrl(post: BooruPost): string {
+  return `miru-favourite://localhost/${encodeURIComponent(postKey(post))}`;
+}
+
 export function imageReferrerPolicy(url: string): "no-referrer" | undefined {
   try {
     const host = new URL(url).hostname.toLowerCase();

@@ -1,5 +1,5 @@
 export type Quality = "full" | "medium" | "low";
-export type SettingsSection = "appearance" | "sources" | "content" | "integrations" | "about" | "developer";
+export type SettingsSection = "appearance" | "sources" | "content" | "integrations" | "about" | "developer" | "miru-server";
 export type Theme = "light" | "dark" | "oled";
 
 export type Settings = {
@@ -21,6 +21,7 @@ export type Settings = {
   photoPrismUrl: string;
   photoPrismUsername: string;
   warpEnabled: boolean;
+  wireguardEnabled: boolean;
   autoFavouriteSaved: boolean;
   autoFavouriteDownloaded: boolean;
 };
