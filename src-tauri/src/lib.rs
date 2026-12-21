@@ -459,7 +459,7 @@ fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
     }
     serde_json::from_str(body).map_err(|error| {
         let preview: String = body.chars().take(500).collect();
-        format!("{source}: Invalid JSON: {error}. Response preview: {}", preview.replace('\\n', " ").replace('\\r', ""))
+        format!("{source}: Invalid JSON: {error}. Response preview: {}", preview.replace('\n', " ").replace('\r', ""))
     })
 }
 
