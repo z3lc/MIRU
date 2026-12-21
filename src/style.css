@@ -3526,3 +3526,5 @@ button:disabled { opacity: .5; }
 .system-toast { min-height:66px; }
 .system-toast .system-toast-icon { width:46px; flex:0 0 46px; display:grid; place-items:center; color:var(--amber); }
 .system-toast .download-toast-info span { white-space:normal; line-height:1.4; }
+
+.system-toast-container { top:auto; bottom:20px; }
