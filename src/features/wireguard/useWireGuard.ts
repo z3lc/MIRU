@@ -112,6 +112,8 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
         if (!cancelled) setStatus(next);
       } catch (error) {
         if (!cancelled) setStatus({ ...disconnected, configured: true, enabled: settings.wireguardEnabled, message: String(error) });
+      } finally {
+        if (!cancelled) setInitialised(true);
       }
     }
     void restore();
