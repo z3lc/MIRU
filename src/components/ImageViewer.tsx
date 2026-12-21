@@ -1,4 +1,5 @@
 import { useLayoutEffect } from "react";
+import { Hash } from "lucide-react";
 import type { BooruPost } from "../booru";
 import { imageReferrerPolicy, postKey } from "../lib/media";
 import { deactivateGalleryMediaPreviews } from "./GalleryMedia";
@@ -112,7 +113,7 @@ export function ImageViewer({
             <section className="viewer-section viewer-tag-section">
               <div className="viewer-section-heading"><h3>Tags</h3><span>{selected.tags.length}</span></div>
               <div className="viewer-tags">
-                {selected.tags.map(tag => <button key={tag} onClick={() => searchFor(tag)}>{tag.replace(/_/g, " ")}</button>)}
+                {selected.tags.map(tag => <button key={tag} onClick={() => searchFor(tag)}><Hash size={11} aria-hidden="true" />{tag.replace(/_/g, " ")}</button>)}
               </div>
             </section>
 
