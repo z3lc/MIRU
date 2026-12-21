@@ -1777,7 +1777,7 @@ mod source_tests {
         let data = parse_provider_json("", "Xbooru").unwrap();
         assert_eq!(data, Value::Array(Vec::new()));
         assert!(extract_posts(data).is_empty());
-        assert_eq!(parse_provider_json("  \\n\\t", "Xbooru").unwrap(), Value::Array(Vec::new()));
+        assert_eq!(parse_provider_json("  \n\t", "Xbooru").unwrap(), Value::Array(Vec::new()));
     }
 
     #[test]
