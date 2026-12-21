@@ -1794,20 +1794,24 @@ fn miru_server_url(value: &str) -> Result<String, String> {
 }
 
 #[tauri::command]
-async fn miru_server_health(server_url: String) -> Result<Value, String> {
+async fn miru_server_health(app: AppHandle, server_url: String) -> Result<Value, String> {
     let base = miru_server_url(&server_url)?;
-    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(8)).build().map_err(|e| e.to_string())?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(8))?;
     let response = client.get(format!("{base}/api/v1/health")).send().await.map_err(|e| format!("MIRU-SERVER is unreachable: {e}"))?;
     if !response.status().is_success() { return Err(format!("MIRU-SERVER returned HTTP {}", response.status())); }
     response.json::<Value>().await.map_err(|e| format!("Invalid MIRU-SERVER response: {e}"))
 }
 
 #[tauri::command]
-async fn miru_server_pair(server_url: String, code: String, device_name: String) -> Result<Value, String> {
+async fn miru_server_pair(app: AppHandle, server_url: String, code: String, device_name: String) -> Result<Value, String> {
     let base = miru_server_url(&server_url)?;
     let code = code.chars().filter(|c| c.is_ascii_digit()).collect::<String>();
     if code.len() != 8 { return Err("Enter the 8-digit pairing code.".into()); }
-    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(12)).build().map_err(|e| e.to_string())?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(12))?;
     let response = client.post(format!("{base}/api/v1/pair"))
         .json(&serde_json::json!({"code": code, "deviceName": device_name}))
         .send().await.map_err(|e| format!("Could not reach MIRU-SERVER: {e}"))?;
@@ -1826,12 +1830,14 @@ async fn miru_server_pair(server_url: String, code: String, device_name: String)
 }
 
 #[tauri::command]
-async fn miru_server_sync(server_url: String, since: u64, changes: Vec<Value>) -> Result<Value, String> {
+async fn miru_server_sync(app: AppHandle, server_url: String, since: u64, changes: Vec<Value>) -> Result<Value, String> {
     let base = miru_server_url(&server_url)?;
     if changes.len() > 500 { return Err("Too many local changes in one sync batch.".into()); }
     let entry = credential_entry("miru-server").map_err(|e| format!("Secure storage unavailable: {e}"))?;
     let token = entry.get_password().map_err(|_| "This device is not paired with MIRU-SERVER.".to_string())?;
-    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(15))?;
     if !changes.is_empty() {
         let response = client.post(format!("{base}/api/v1/sync"))
             .bearer_auth(&token).json(&serde_json::json!({"changes": changes}))
