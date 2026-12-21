@@ -172,11 +172,22 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
   },[sync]);
 
   const unpair=useCallback(async()=>{
-    await invoke("miru_server_unpair");
-    localStorage.removeItem("miru-server-cursor");
-    localStorage.removeItem("miru-server-baseline");
-    localStorage.removeItem("miru-server-initialised");
-    setPaired(false); setError("");
+    setBusy(true);
+    setError("");
+    try {
+      await invoke("miru_server_unpair",{serverUrl:urlRef.current});
+      localStorage.removeItem("miru-server-cursor");
+      localStorage.removeItem("miru-server-baseline");
+      localStorage.removeItem("miru-server-initialised");
+      setPaired(false);
+      setError("");
+    } catch(reason) {
+      const message=String(reason);
+      setError(message);
+      throw reason;
+    } finally {
+      setBusy(false);
+    }
   },[]);
 
   useEffect(()=>{
