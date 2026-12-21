@@ -6,7 +6,7 @@ import type { Settings } from "../types/settings";
 const WALLPAPER_QUERIES = [
   "wallpaper", "landscape", "scenery", "nature", "cityscape", "sky",
   "sunset", "mountains", "ocean", "night", "forest", "space",
-  "architecture", "clouds", "stars", "water", " sakura",
+  "architecture", "clouds", "stars", "water", "sakura",
 ];
 
 function randomItem<T>(items: T[]): T {
@@ -41,7 +41,13 @@ async function findWallpaper(
     // Wallpaper discovery should not reuse the ordinary search cache. In
     // particular, Wallhaven's random sort must reach its API on every refresh.
     const result = await searchBoorus(source, query, page, 0, options, false);
-    return result.posts.filter(suitable);
+    const matches = result.posts.filter(suitable);
+    if (matches.length || page === 1 || source === "Bing Wallpapers") return matches;
+
+    // Sparse tags can have fewer than eight pages. Retry the first page rather
+    // than letting one unlucky page number leave the app without a background.
+    const fallback = await searchBoorus(source, query, 1, 0, options, false);
+    return fallback.posts.filter(suitable);
   }));
 
   const candidates = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
