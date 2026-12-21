@@ -476,7 +476,7 @@ fn parse_xbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSugges
         })?;
         let is_tag = match &event {
             quick_xml::events::Event::Start(element) | quick_xml::events::Event::Empty(element) =>
-                element.name().as_ref() == b"tag",
+                element.name().as_ref() == "tag",
             quick_xml::events::Event::Eof => break,
             _ => false,
         };
@@ -493,12 +493,12 @@ fn parse_xbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSugges
         let mut count = None;
         for attribute in element.attributes() {
             let attribute = attribute.map_err(|error| format!("Invalid Xbooru tag attribute: {error}"))?;
-            let value = attribute.decode_and_unescape_value(reader.decoder())
+            let value = attribute.unescape_value()
                 .map_err(|error| format!("Invalid Xbooru tag attribute value: {error}"))?;
             match attribute.key.as_ref() {
-                b"name" => name = Some(value.into_owned()),
-                b"type" => tag_type = Some(value.into_owned()),
-                b"count" => count = value.parse::<u64>().ok(),
+                "name" => name = Some(value.into_owned()),
+                "type" => tag_type = Some(value.into_owned()),
+                "count" => count = value.parse::<u64>().ok(),
                 _ => {}
             }
         }
