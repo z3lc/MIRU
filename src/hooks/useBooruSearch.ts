@@ -70,12 +70,8 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     setValidationMessage("");
     lastSubmission.current = "";
     if (recommendationQueries.length === 0) {
-      setPosts([]);
-      setErrors([]);
-      setPagination(emptyPagination(1));
-      setKnownPages([1]);
-      setLoading(false);
-      navigationLock.current = false;
+      // Let the identity switch save the current gallery before showing an empty For You view.
+      setSearchRevision(revision => revision + 1);
       return;
     }
     setSearchRevision(revision => revision + 1);
