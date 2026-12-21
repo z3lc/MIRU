@@ -493,11 +493,12 @@ fn parse_xbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSugges
         let mut count = None;
         for attribute in element.attributes() {
             let attribute = attribute.map_err(|error| format!("Invalid Xbooru tag attribute: {error}"))?;
-            let value = attribute.unescape_value()
+            let value = attribute.normalized_value()
                 .map_err(|error| format!("Invalid Xbooru tag attribute value: {error}"))?;
+            let value = String::from_utf8_lossy(&value).into_owned();
             match attribute.key.as_ref() {
-                "name" => name = Some(value.into_owned()),
-                "type" => tag_type = Some(value.into_owned()),
+                "name" => name = Some(value),
+                "type" => tag_type = Some(value),
                 "count" => count = value.parse::<u64>().ok(),
                 _ => {}
             }
