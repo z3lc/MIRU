@@ -292,7 +292,16 @@ pub fn wireguard_import(config_text: String) -> Result<WireGuardConfigInfo, Stri
 
 #[tauri::command]
 pub fn wireguard_import_file(path: String) -> Result<WireGuardConfigInfo, String> {
-    let path = std::path::PathBuf::from(path);
+    // The iOS document picker can return a file:// URL rather than a raw
+    // filesystem path. Convert it before using std::fs; treating the URL as
+    // a PathBuf produces ENOENT even when the picker copied the file locally.
+    let path = match url::Url::parse(&path) {
+        Ok(url) if url.scheme() == "file" => url
+            .to_file_path()
+            .map_err(|_| "The selected configuration returned an invalid file URL.".to_string())?,
+        Ok(_) => return Err("The selected configuration is not a local file.".into()),
+        Err(_) => std::path::PathBuf::from(path),
+    };
     let metadata = std::fs::metadata(&path)
         .map_err(|e| format!("Could not access the selected configuration: {e}"))?;
     if metadata.len() > 64 * 1024 {
