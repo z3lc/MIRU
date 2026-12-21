@@ -205,7 +205,7 @@ const warpUiMessage =
 {!settingsOpen && !showDownloads && (
     <>
 
-<SearchBar source={source} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} submitSearch={submitSearch} />
+<SearchBar source={source === "All" ? (["Danbooru", "Yande.re", "Konachan", "Sakugabooru", "Genboard"].find(name => settings.sources[name]) ?? "") : source} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} submitSearch={submitSearch} />
 
     </>
   )}
