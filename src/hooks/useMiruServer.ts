@@ -134,7 +134,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
         setPaired(false); setOnline(true); onlineRef.current=true; setError(""); return;
       }
       setError(message);
-      if(onlineRef.current!==false) onUnavailable("MIRU-SERVER is unavailable. Your changes are staying on this device and will sync when it returns.");
+      if(onlineRef.current!==false) onUnavailable("MIRU-SERVER is unreachable. MIRU will keep retrying every 30 seconds.");
       onlineRef.current=false; setOnline(false);
     } finally { running.current=false; }
   },[onUnavailable]);
@@ -150,7 +150,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
     } catch(reason) {
       const message=String(reason);
       setError(message);
-      if(onlineRef.current!==false) onUnavailable("MIRU-SERVER is unavailable. Your changes are staying on this device and will sync when it returns.");
+      if(onlineRef.current!==false) onUnavailable("MIRU-SERVER is unreachable. MIRU will keep retrying every 30 seconds.");
       onlineRef.current=false; setOnline(false);
     } finally { setBusy(false); }
   },[onUnavailable,sync]);
