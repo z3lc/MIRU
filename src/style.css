@@ -3317,8 +3317,10 @@ button:disabled { opacity: .5; }
 .tag-autocomplete-status { padding: 12px; color: var(--muted); font-size: 11px; }
 .search-history { position: static; width: 100%; padding: 8px; }
 .search-history-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.recent-search-chip {
+.search-history .recent-search-chip {
   display: inline-flex;
+  width: auto;
+  text-align: left;
   align-items: center;
   gap: 6px;
   max-width: 100%;
@@ -3332,8 +3334,9 @@ button:disabled { opacity: .5; }
   overflow-wrap: anywhere;
   transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
-.recent-search-chip:hover {
+.search-history .recent-search-chip:hover {
   background: var(--accent-soft);
+  padding-left: 10px;
   border-color: var(--border-bright);
   transform: translateY(-1px);
 }
