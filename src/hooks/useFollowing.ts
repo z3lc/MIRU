@@ -6,7 +6,7 @@ function normaliseArtist(value: string) {
 
 export function primaryArtist(postArtist: string | undefined) {
   if (!postArtist || postArtist === "unknown") return "";
-  return postArtist.split(/[\s,]+/)[0].trim();
+  return postArtist.split(",")[0].trim();
 }
 
 export function useFollowing() {
@@ -32,7 +32,7 @@ export function useFollowing() {
   }, []);
 
   const isFollowingArtist = useCallback((artist: string) => {
-    const clean = normaliseArtist(artist.split(/[\s,]+/)[0]);
+    const clean = normaliseArtist(artist.split(",")[0]);
     return !!clean && followedArtists.includes(clean);
   }, [followedArtists]);
 
