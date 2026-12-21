@@ -45,6 +45,18 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const navigationLock = useRef(false);
   const processedRevision = useRef(0);
 
+  const restoreSession = useCallback((session: { query: string; source: string; page: number }) => {
+    const clean = session.query.trim();
+    setQuery(clean);
+    setSubmittedQuery(clean);
+    setSource(session.source);
+    setShowForYou(false);
+    setValidationMessage("");
+    lastSubmission.current = `${session.source}\\u0000${clean}`;
+    setPage(Math.max(1, session.page));
+    setSearchRevision(revision => revision + 1);
+  }, []);
+
   const selectSource = useCallback((value: string) => {
     setSource(value);
     setValidationMessage("");
@@ -203,5 +215,5 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
 
   return { query, setQuery, source, setSource, selectSource, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
-    showForYou, setShowForYou, openForYou, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage };
+    showForYou, setShowForYou, openForYou, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage, restoreSession };
 }
