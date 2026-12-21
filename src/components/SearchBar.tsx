@@ -23,7 +23,7 @@ type Props = {
   submitSearch: (value?: string) => void;
 };
 
-const AUTOCOMPLETE_SOURCES = ["All", "Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard"];
+const AUTOCOMPLETE_SOURCES = ["All", "Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "Xbooru"];
 
 function categoryLabel(category?: string | null) {
   if (!category) return "";
