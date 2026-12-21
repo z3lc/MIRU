@@ -90,7 +90,7 @@ pub async fn fetch_original<R: Runtime>(
         .body(Vec::new())
         .map_err(|_| "Could not prepare media retrieval.".to_string())?;
 
-    let response = serve(app, request).await;
+    let response = serve(app, request, true).await;
 
     if !response.status().is_success() {
         return Err(format!(
