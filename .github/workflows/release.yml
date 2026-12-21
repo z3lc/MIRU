@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   release:
+    name: Build Linux release
     runs-on: ubuntu-22.04
 
     steps:
@@ -28,7 +29,7 @@ jobs:
             import fs from "node:fs";
             const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
             const tauri = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
-            const cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8").match(/^\[package\][\s\S]*?^version\s*=\s*"([^"]+)"/m)?.[1];
+            const cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8").match(/^\\[package\\][\\s\\S]*?^version\\s*=\\s*"([^"]+)"/m)?.[1];
             const versions = [pkg, tauri, cargo];
             console.log("Detected versions:", versions);
             if (versions.some(v => !v) || new Set(versions).size !== 1) {
@@ -43,11 +44,11 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
-            librsvg2-dev \
-            patchelf \
+          sudo apt-get install -y \\
+            libwebkit2gtk-4.1-dev \\
+            libappindicator3-dev \\
+            librsvg2-dev \\
+            patchelf \\
             xdg-utils
 
       - name: Setup Rust
@@ -61,7 +62,7 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build and create draft release
+      - name: Build Linux packages and create draft release
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -69,15 +70,21 @@ jobs:
           tagName: v__VERSION__
           releaseName: MIRU v__VERSION__
           releaseBody: |
-            ## MIRU
+            ## MIRU v__VERSION__
 
-            Linux x86_64 release.
+            Cross-platform release for Linux and iOS.
 
-            ### Installation
+            ### Linux
 
-            - Debian: Install the `.deb` package.
+            - Debian/Ubuntu: Install the `.deb` package.
             - Fedora: Install the `.rpm` package.
             - Arch Linux: Download the `.pkg.tar.zst` package and install it with `sudo pacman -U miru-bin-*.pkg.tar.zst`.
+
+            ### iOS
+
+            Download `MIRU-v__VERSION__-iOS.ipa` and its `.sha256` checksum file.
+
+            The IPA is **unsigned** and must be signed using your preferred sideloading method before installation. It is not an App Store package.
 
             ### Third-party software
 
@@ -102,3 +109,139 @@ jobs:
           tag_name: ${{ github.ref_name }}
           files: src-tauri/target/release/bundle/pacman/*.pkg.tar.zst
           fail_on_unmatched_files: true
+
+  ios:
+    name: Build and attach iOS IPA
+    runs-on: macos-15
+    needs: release
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve and validate app version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          package_version="$(node -p "require('./package.json').version")"
+          tauri_version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          cargo_version="$(sed -n 's/^version = "\\(.*\\)"/\\1/p' src-tauri/Cargo.toml | head -n 1)"
+          tag_version="${GITHUB_REF_NAME#v}"
+
+          if [[ -z "$package_version" || "$package_version" != "$tauri_version" || "$package_version" != "$cargo_version" || "$package_version" != "$tag_version" ]]; then
+            echo "Version mismatch: package.json=$package_version, tauri.conf.json=$tauri_version, Cargo.toml=$cargo_version, tag=$GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+
+          ipa_name="MIRU-v${package_version}-iOS.ipa"
+          artifact_name="MIRU-v${package_version}-iOS-Build"
+          log_name="MIRU-v${package_version}-iOS-build.log"
+
+          {
+            echo "version=$package_version"
+            echo "ipa_name=$ipa_name"
+            echo "artifact_name=$artifact_name"
+            echo "log_name=$log_name"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,x86_64-apple-ios,aarch64-apple-ios-sim
+
+      - name: Install CocoaPods
+        run: sudo gem install cocoapods --no-document
+
+      - name: Initialise Tauri iOS project
+        run: npx tauri ios init --ci
+
+      - name: Build unsigned iOS IPA
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          log_path="$RUNNER_TEMP/${{ steps.meta.outputs.log_name }}"
+          ipa_name="${{ steps.meta.outputs.ipa_name }}"
+
+          npx tauri ios build --ci --no-sign --target aarch64 2>&1 | tee "$log_path"
+
+          source_ipa="$(find src-tauri/gen/apple/build -type f -name '*.ipa' -print -quit)"
+          if [[ -z "$source_ipa" ]]; then
+            echo "Tauri completed without producing an IPA under src-tauri/gen/apple/build." >&2
+            exit 1
+          fi
+
+          output_ipa="$RUNNER_TEMP/$ipa_name"
+          cp "$source_ipa" "$output_ipa"
+          test -s "$output_ipa"
+
+          checksum="$(shasum -a 256 "$output_ipa" | awk '{print $1}')"
+          printf '%s  %s\\n' "$checksum" "$ipa_name" > "$output_ipa.sha256"
+          echo "sha256=$checksum" >> "$GITHUB_OUTPUT"
+
+      - name: Write iOS build summary
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo "# MIRU v${{ steps.meta.outputs.version }} iOS release build"
+            echo
+            echo "- **Commit:** `$GITHUB_SHA`"
+            echo "- **Built:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "- **Xcode:** $(xcodebuild -version | tr '\\n' ' ')"
+            echo "- **Rust:** $(rustc --version)"
+            echo "- **Target:** aarch64-apple-ios"
+            echo "- **Signing:** unsigned, ready for signing/sideloading"
+            echo "- **IPA:** `${{ steps.meta.outputs.ipa_name }}`"
+            echo "- **SHA-256:** `${{ steps.package.outputs.sha256 }}`"
+            echo
+            echo "The IPA and checksum are attached to the matching versioned draft GitHub release."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload versioned iOS build artefacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.artifact_name }}
+          path: |
+            ${{ runner.temp }}/${{ steps.meta.outputs.ipa_name }}
+            ${{ runner.temp }}/${{ steps.meta.outputs.ipa_name }}.sha256
+            ${{ runner.temp }}/${{ steps.meta.outputs.log_name }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach IPA and checksum to the draft release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" \
+            "$RUNNER_TEMP/${{ steps.meta.outputs.ipa_name }}" \
+            "$RUNNER_TEMP/${{ steps.meta.outputs.ipa_name }}.sha256" \
+            --clobber
+
+      - name: Preserve Xcode build results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIRU-v${{ steps.meta.outputs.version || 'unknown' }}-iOS-Failure-Diagnostics
+          path: |
+            ${{ runner.temp }}/${{ steps.meta.outputs.log_name }}
+            src-tauri/gen/apple
+          if-no-files-found: warn
+          retention-days: 30
