@@ -38,7 +38,7 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
   }, [setPosts]);
 
   const searchFile = useCallback(async (file: File) => {
-    if (!file.type.startsWith("image/")) { setErrors(["Choose an image file."]); return; }
+    if (!file.type.startsWith("image/") && !/\.(jpe?g|png|gif|webp)$/i.test(file.name)) { setErrors(["Choose a JPEG, PNG, GIF or WebP image."]); return; }
     if (file.size > MAX_IMAGE_BYTES) { setErrors(["Images must be 25 MB or smaller."]); return; }
     setLoading(true); setSearched(false); setErrors([]); setMessage(""); setFilename(file.name);
     try {
