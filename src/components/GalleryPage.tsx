@@ -50,6 +50,8 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
 <div className="empty">
   {showFavourites
     ? "No favourites saved yet."
+    : showFollowing
+      ? "No posts from followed artists yet."
 : showForYou
   ? recommendationQueries.length > 0
     ? "Couldn't find anything from your search interests."
