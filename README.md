@@ -9,13 +9,54 @@ A native desktop application for browsing and discovering artwork across multipl
 
 ## Features
 
-- Search across 11 image sources.
-- Browse images, GIFs and videos.
-- Favourites, saved posts and recent searches.
-- Content filtering and personalised recommendations.
-- Media downloads and wallpapers.
-- Optional PhotoPrism integration.
-- Optional Cloudflare WARP integration.
+MIRU brings a whole constellation of image boards into one fast, native-feeling app. Search, discover, collect and keep your favourite media close, without juggling a dozen tabs.
+
+### One search, 15 sources
+
+- **15 integrated sources:** Danbooru, Yande.re, Konachan, Safebooru, Gelbooru, Rule34, TBIB, e621, e926, Sakugabooru, Wallhaven, Xbooru, Genboard, HypnoHub and Bing Wallpapers.
+- **Unified search:** Search **All** enabled sources together, or narrow things down to one provider whenever you want.
+- **Made for booru search:** Tag-based queries, tag autocomplete, category-aware suggestions and provider-aware results help you get from an idea to the right post.
+- **Search your way:** Keep up to 12 independent search tabs, each with its own query, source and page.
+- **Provider controls:** Enable or disable sources individually, configure provider-specific options, and securely store API credentials where a source requires them.
+- **More than still images:** Browse images, animated GIFs and video, with pagination and a full-screen media viewer.
+
+### Your personal collection
+
+- **Favourites that go offline:** Favourite a post and MIRU can fetch a local copy for offline viewing. Favourite media and metadata are encrypted with AES-256-GCM, with the encryption key held in your device's secure keychain.
+- **Saved posts:** Keep a separate collection of posts you want to come back to.
+- **Follow artists:** Follow artists you like and keep your own artist list.
+- **Downloads:** Save media locally when you want the actual file, not just a bookmark.
+- **Recent searches:** Pick up where you left off without rebuilding your queries.
+
+### Your MIRU, your setup
+
+- **A proper personalisation toolkit:** Light, dark and OLED themes, gallery density and image quality controls, reduced motion, night mode, wallpaper dimming and more.
+- **Automatic wallpapers:** Discover rotating wallpapers from your enabled sources, with support for high-resolution landscape images and Bing's daily wallpaper feed. Or use your own wallpaper.
+- **Content controls:** Configure content visibility and maintain a blacklist of tags you would rather not see.
+- **Built-in media handling:** A dedicated media proxy helps load provider images reliably inside the app.
+- **PhotoPrism integration:** Connect your own PhotoPrism server for your personal photo library workflow.
+
+### Your network, your rules
+
+- **Cloudflare WARP:** Optionally route MIRU's booru requests through the WARP tunnel using Aether on supported desktop platforms.
+- **WireGuard built in:** Import your own WireGuard configuration and route MIRU traffic through a userspace BoringTun tunnel. It does not take over your device's system-wide VPN routing.
+- **Connection checks:** Test the tunnel and verify the public IP MIRU sees. WireGuard configuration is stored securely on the device.
+- **Platform-aware networking:** VPN preferences can sync without forcing an unsupported tunnel onto a platform that cannot run it.
+
+### Your devices, your data
+
+- **Self-hosted MIRU Server:** Pair your own server with a QR code or one-time code and keep your MIRU devices in sync.
+- **Automatic two-way sync:** Favourites, favourite post metadata, saved posts, followed artists and app settings sync when the server is reachable.
+- **Your media stays yours:** MIRU Server syncs post metadata and source URLs, not image or video files. Each device fetches and stores its own offline favourite copies locally.
+- **Change propagation:** Updates and removals are synchronised between paired devices.
+- **No central MIRU account:** Use your own server and network. Keep it on your trusted LAN or Tailscale, or use HTTPS for remote access.
+
+### Built for your desktop
+
+- Native desktop app powered by Tauri, with a Rust backend and a React interface.
+- Local-first storage for your collections and preferences.
+- Provider credentials and private tunnel configurations are kept in secure device storage where supported.
+- Linux x86_64 releases, with an experimental iOS build available for testing.
 
 ## Screenshots
 
