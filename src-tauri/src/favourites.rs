@@ -1,7 +1,7 @@
 use std::{
     fs,
     io::Write,
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -18,6 +18,7 @@ use crate::{media_proxy, BooruPost};
 
 const KEYRING_USER: &str = "favourites-encryption-key";
 const MAX_FAVOURITE_BYTES: usize = 50 * 1024 * 1024;
+const MAX_METADATA_BYTES: usize = 1024 * 1024;
 const NONCE_LEN: usize = 12;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -28,8 +29,21 @@ pub(crate) struct FavouriteRecord {
     mime_type: String,
 }
 
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PlainRecord {
+    post: BooruPost,
+    mime_type: String,
+}
+
 fn post_key(post: &BooruPost) -> String {
     format!("{}:{}", post.source, post.id)
+}
+
+fn identity_hash(identity: &str) -> String {
+    Sha256::digest(identity.as_bytes()).iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 fn favourite_directory<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
@@ -47,10 +61,12 @@ fn favourite_directory<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String
     Ok(directory)
 }
 
-fn record_path<R: Runtime>(app: &AppHandle<R>, identity: &str) -> Result<PathBuf, String> {
-    let digest = Sha256::digest(identity.as_bytes());
-    let name = digest.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
-    Ok(favourite_directory(app)?.join(format!("{name}.miru")))
+fn metadata_path<R: Runtime>(app: &AppHandle<R>, identity: &str) -> Result<PathBuf, String> {
+    Ok(favourite_directory(app)?.join(format!("{}.meta", identity_hash(identity))))
+}
+
+fn media_path<R: Runtime>(app: &AppHandle<R>, identity: &str) -> Result<PathBuf, String> {
+    Ok(favourite_directory(app)?.join(format!("{}.media", identity_hash(identity))))
 }
 
 fn encryption_key() -> Result<[u8; 32], String> {
@@ -64,9 +80,9 @@ fn encryption_key() -> Result<[u8; 32], String> {
             decoded.try_into().map_err(|_| "The secure favourites key has an invalid length.".to_string())
         }
         Err(keyring::Error::NoEntry) => {
-            let random = SystemRandom::new();
             let mut key = [0u8; 32];
-            random.fill(&mut key).map_err(|_| "Could not generate an encryption key.".to_string())?;
+            SystemRandom::new().fill(&mut key)
+                .map_err(|_| "Could not generate an encryption key.".to_string())?;
             let encoded = STANDARD.encode(key);
             entry.set_password(&encoded)
                 .map_err(|error| format!("Could not store the favourites encryption key securely: {error}"))?;
@@ -81,23 +97,7 @@ fn encryption_key() -> Result<[u8; 32], String> {
     }
 }
 
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct PlainRecord {
-    post: BooruPost,
-    mime_type: String,
-}
-
-fn encrypt_record_with_key(record: &PlainRecord, media: &[u8], key: &[u8; 32]) -> Result<Vec<u8>, String> {
-    let metadata = serde_json::to_vec(record)
-        .map_err(|error| format!("Could not encode favourite metadata: {error}"))?;
-    let metadata_len = u32::try_from(metadata.len())
-        .map_err(|_| "Favourite metadata is too large.".to_string())?;
-    let mut plaintext = Vec::with_capacity(4 + metadata.len() + media.len());
-    plaintext.extend_from_slice(&metadata_len.to_be_bytes());
-    plaintext.extend_from_slice(&metadata);
-    plaintext.extend_from_slice(media);
-
+fn encrypt_bytes_with_key(plaintext: &[u8], key: &[u8; 32]) -> Result<Vec<u8>, String> {
     let unbound = UnboundKey::new(&AES_256_GCM, key)
         .map_err(|_| "Could not initialise favourites encryption.".to_string())?;
     let cipher = LessSafeKey::new(unbound);
@@ -105,23 +105,23 @@ fn encrypt_record_with_key(record: &PlainRecord, media: &[u8], key: &[u8; 32]) -
     SystemRandom::new().fill(&mut nonce_bytes)
         .map_err(|_| "Could not generate an encryption nonce.".to_string())?;
     let nonce = Nonce::assume_unique_for_key(nonce_bytes);
-    cipher.seal_in_place_append_tag(nonce, Aad::empty(), &mut plaintext)
+    let mut ciphertext = plaintext.to_vec();
+    cipher.seal_in_place_append_tag(nonce, Aad::empty(), &mut ciphertext)
         .map_err(|_| "Could not encrypt favourite data.".to_string())?;
 
-    let mut output = Vec::with_capacity(NONCE_LEN + plaintext.len());
+    let mut output = Vec::with_capacity(NONCE_LEN + ciphertext.len());
     output.extend_from_slice(&nonce_bytes);
-    output.extend_from_slice(&plaintext);
+    output.extend_from_slice(&ciphertext);
     Ok(output)
 }
 
-fn encrypt_record(record: &PlainRecord, media: &[u8]) -> Result<Vec<u8>, String> {
-    let key = encryption_key()?;
-    encrypt_record_with_key(record, media, &key)
+fn encrypt_bytes(plaintext: &[u8]) -> Result<Vec<u8>, String> {
+    encrypt_bytes_with_key(plaintext, &encryption_key()?)
 }
 
-fn decrypt_record_with_key(encoded: &[u8], key: &[u8; 32]) -> Result<(PlainRecord, Vec<u8>), String> {
-    if encoded.len() < NONCE_LEN + 4 + 16 {
-        return Err("Encrypted favourite is incomplete.".into());
+fn decrypt_bytes_with_key(encoded: &[u8], key: &[u8; 32]) -> Result<Vec<u8>, String> {
+    if encoded.len() < NONCE_LEN + 16 {
+        return Err("Encrypted favourite file is incomplete.".into());
     }
     let nonce_bytes: [u8; NONCE_LEN] = encoded[..NONCE_LEN].try_into()
         .map_err(|_| "Encrypted favourite has an invalid nonce.".to_string())?;
@@ -132,76 +132,87 @@ fn decrypt_record_with_key(encoded: &[u8], key: &[u8; 32]) -> Result<(PlainRecor
     let nonce = Nonce::assume_unique_for_key(nonce_bytes);
     let plaintext = cipher.open_in_place(nonce, Aad::empty(), &mut ciphertext)
         .map_err(|_| "Favourite authentication failed. The file may be damaged or the key may have changed.".to_string())?;
-
-    if plaintext.len() < 4 {
-        return Err("Decrypted favourite metadata is incomplete.".into());
-    }
-    let metadata_len = u32::from_be_bytes(plaintext[..4].try_into().unwrap()) as usize;
-    let metadata_end = 4usize.checked_add(metadata_len)
-        .filter(|end| *end <= plaintext.len())
-        .ok_or_else(|| "Decrypted favourite metadata has an invalid length.".to_string())?;
-    let record = serde_json::from_slice::<PlainRecord>(&plaintext[4..metadata_end])
-        .map_err(|error| format!("Could not read favourite metadata: {error}"))?;
-    let media = plaintext[metadata_end..].to_vec();
-    Ok((record, media))
+    Ok(plaintext.to_vec())
 }
 
-fn decrypt_record(encoded: &[u8]) -> Result<(PlainRecord, Vec<u8>), String> {
-    let key = encryption_key()?;
-    decrypt_record_with_key(encoded, &key)
+fn decrypt_bytes(encoded: &[u8]) -> Result<Vec<u8>, String> {
+    decrypt_bytes_with_key(encoded, &encryption_key()?)
 }
 
-fn write_encrypted<R: Runtime>(
-    app: &AppHandle<R>,
-    identity: &str,
-    record: &PlainRecord,
-    media: &[u8],
-) -> Result<(), String> {
-    let path = record_path(app, identity)?;
-    let encoded = encrypt_record(record, media)?;
+fn write_encrypted_file(path: &Path, plaintext: &[u8]) -> Result<(), String> {
+    let encoded = encrypt_bytes(plaintext)?;
     let temporary = path.with_extension(format!("tmp-{}", Uuid::new_v4()));
     let mut file = fs::File::create(&temporary)
-        .map_err(|error| format!("Could not create encrypted favourite: {error}"))?;
+        .map_err(|error| format!("Could not create encrypted favourite file: {error}"))?;
     file.write_all(&encoded)
         .and_then(|_| file.sync_all())
         .map_err(|error| {
             let _ = fs::remove_file(&temporary);
-            format!("Could not write encrypted favourite: {error}")
+            format!("Could not write encrypted favourite file: {error}")
         })?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         if let Err(error) = fs::set_permissions(&temporary, fs::Permissions::from_mode(0o600)) {
             let _ = fs::remove_file(&temporary);
-            return Err(format!("Could not secure encrypted favourite: {error}"));
+            return Err(format!("Could not secure encrypted favourite file: {error}"));
         }
     }
     #[cfg(windows)]
     if path.exists() {
-        fs::remove_file(&path).map_err(|error| {
+        fs::remove_file(path).map_err(|error| {
             let _ = fs::remove_file(&temporary);
-            format!("Could not replace encrypted favourite: {error}")
+            format!("Could not replace encrypted favourite file: {error}")
         })?;
     }
-    fs::rename(&temporary, &path).map_err(|error| {
+    fs::rename(&temporary, path).map_err(|error| {
         let _ = fs::remove_file(&temporary);
-        format!("Could not finish saving encrypted favourite: {error}")
+        format!("Could not finish saving encrypted favourite file: {error}")
     })?;
     Ok(())
 }
 
-fn read_encrypted<R: Runtime>(app: &AppHandle<R>, identity: &str) -> Result<(PlainRecord, Vec<u8>), String> {
-    let path = record_path(app, identity)?;
-    let metadata = fs::metadata(&path).map_err(|error| format!("Favourite is not stored locally: {error}"))?;
-    if metadata.len() as usize > MAX_FAVOURITE_BYTES + 1024 * 1024 {
-        return Err("Encrypted favourite exceeds the storage limit.".into());
+fn write_metadata<R: Runtime>(app: &AppHandle<R>, identity: &str, record: &PlainRecord) -> Result<(), String> {
+    let path = metadata_path(app, identity)?;
+    let metadata = serde_json::to_vec(record)
+        .map_err(|error| format!("Could not encode favourite metadata: {error}"))?;
+    if metadata.len() > MAX_METADATA_BYTES {
+        return Err("Favourite metadata exceeds the storage limit.".into());
     }
-    let encoded = fs::read(path).map_err(|error| format!("Could not read encrypted favourite: {error}"))?;
-    let (record, media) = decrypt_record(&encoded)?;
+    write_encrypted_file(&path, &metadata)
+}
+
+fn read_metadata<R: Runtime>(app: &AppHandle<R>, identity: &str) -> Result<PlainRecord, String> {
+    let path = metadata_path(app, identity)?;
+    let metadata = fs::read(&path).map_err(|error| format!("Favourite metadata is not stored locally: {error}"))?;
+    if metadata.len() > MAX_METADATA_BYTES + NONCE_LEN + 16 {
+        return Err("Encrypted favourite metadata exceeds the storage limit.".into());
+    }
+    let plaintext = decrypt_bytes(&metadata)?;
+    let record = serde_json::from_slice::<PlainRecord>(&plaintext)
+        .map_err(|error| format!("Could not read encrypted favourite metadata: {error}"))?;
     if post_key(&record.post) != identity {
         return Err("Favourite identity does not match its encrypted metadata.".into());
     }
-    Ok((record, media))
+    Ok(record)
+}
+
+fn write_media<R: Runtime>(app: &AppHandle<R>, identity: &str, media: &[u8]) -> Result<(), String> {
+    if media.is_empty() || media.len() > MAX_FAVOURITE_BYTES {
+        return Err("Favourite media is empty or exceeds the 50 MB offline limit.".into());
+    }
+    let path = media_path(app, identity)?;
+    write_encrypted_file(&path, media)
+}
+
+fn read_media<R: Runtime>(app: &AppHandle<R>, identity: &str) -> Result<Vec<u8>, String> {
+    let path = media_path(app, identity)?;
+    let metadata = fs::metadata(&path).map_err(|error| format!("Offline media is unavailable: {error}"))?;
+    if metadata.len() as usize > MAX_FAVOURITE_BYTES + NONCE_LEN + 16 {
+        return Err("Encrypted favourite media exceeds the storage limit.".into());
+    }
+    let encoded = fs::read(path).map_err(|error| format!("Could not read encrypted favourite media: {error}"))?;
+    decrypt_bytes(&encoded)
 }
 
 fn decode_component(value: &str) -> Option<String> {
@@ -244,13 +255,12 @@ pub fn protocol_handler<R: Runtime>(
         media_response(http::StatusCode::BAD_REQUEST, "text/plain", Vec::new())
     } else if let Some(encoded) = request.uri().path().strip_prefix('/') {
         if let Some(identity) = decode_component(encoded) {
-            match read_encrypted(&app, &identity) {
-                Ok((record, media)) if !media.is_empty() => {
+            match (read_metadata(&app, &identity), read_media(&app, &identity)) {
+                (Ok(record), Ok(media)) if !media.is_empty() => {
                     let body = if request.method() == http::Method::HEAD { Vec::new() } else { media };
                     media_response(http::StatusCode::OK, &record.mime_type, body)
                 }
-                Ok(_) => media_response(http::StatusCode::NOT_FOUND, "text/plain", Vec::new()),
-                Err(_) => media_response(http::StatusCode::NOT_FOUND, "text/plain", Vec::new()),
+                _ => media_response(http::StatusCode::NOT_FOUND, "text/plain", Vec::new()),
             }
         } else {
             media_response(http::StatusCode::BAD_REQUEST, "text/plain", Vec::new())
@@ -264,16 +274,15 @@ pub fn protocol_handler<R: Runtime>(
 #[tauri::command]
 pub(crate) async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<FavouriteRecord, String> {
     let identity = post_key(&post);
-    if let Ok((record, media)) = read_encrypted(&app, &identity) {
-        if !media.is_empty() {
+    if let (Ok(record), Ok(media_path)) = (read_metadata(&app, &identity), media_path(&app, &identity)) {
+        if media_path.is_file() {
             return Ok(FavouriteRecord { post: record.post, offline_available: true, mime_type: record.mime_type });
         }
     }
 
-    // Persist the complete metadata privately before attempting network access. If the
-    // download fails, the encrypted pending record can be retried on the next launch.
+    // Save encrypted metadata first, so an interrupted or offline download remains retryable.
     let pending = PlainRecord { post: post.clone(), mime_type: String::new() };
-    write_encrypted(&app, &identity, &pending, &[])?;
+    write_metadata(&app, &identity, &pending)?;
 
     if post.media_kind == "video" {
         return Err("Offline copies currently support images and GIFs, not video posts.".into());
@@ -285,8 +294,11 @@ pub(crate) async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<F
         return Err("Favourite media is empty or exceeds the 50 MB offline limit.".into());
     }
 
+    // Write complete metadata before media. A crash between these writes leaves a
+    // retryable metadata-only record, never a false offline-ready favourite.
     let complete = PlainRecord { post: post.clone(), mime_type: mime_type.clone() };
-    write_encrypted(&app, &identity, &complete, &media)?;
+    write_metadata(&app, &identity, &complete)?;
+    write_media(&app, &identity, &media)?;
     Ok(FavouriteRecord { post, offline_available: true, mime_type })
 }
 
@@ -298,13 +310,23 @@ pub(crate) fn favourite_list(app: AppHandle) -> Result<Vec<FavouriteRecord>, Str
     let mut records = Vec::new();
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().and_then(|value| value.to_str()) != Some("miru") { continue; }
+        if path.extension().and_then(|value| value.to_str()) != Some("meta") { continue; }
         let encoded = fs::read(&path)
-            .map_err(|error| format!("Could not read an encrypted favourite: {error}"))?;
-        let (record, media) = decrypt_record(&encoded)?;
+            .map_err(|error| format!("Could not read encrypted favourite metadata: {error}"))?;
+        if encoded.len() > MAX_METADATA_BYTES + NONCE_LEN + 16 {
+            return Err("Encrypted favourite metadata exceeds the storage limit.".into());
+        }
+        let plaintext = decrypt_bytes(&encoded)?;
+        let record = serde_json::from_slice::<PlainRecord>(&plaintext)
+            .map_err(|error| format!("Could not read encrypted favourite metadata: {error}"))?;
+        let identity = post_key(&record.post);
+        if path.file_stem().and_then(|value| value.to_str()) != Some(identity_hash(&identity).as_str()) {
+            return Err("Encrypted favourite filename does not match its metadata.".into());
+        }
+        let media_is_present = media_path(&app, &identity)?.is_file();
         records.push(FavouriteRecord {
             post: record.post,
-            offline_available: !media.is_empty(),
+            offline_available: media_is_present && !record.mime_type.is_empty(),
             mime_type: record.mime_type,
         });
     }
@@ -313,12 +335,16 @@ pub(crate) fn favourite_list(app: AppHandle) -> Result<Vec<FavouriteRecord>, Str
 
 #[tauri::command]
 pub(crate) fn favourite_remove(app: AppHandle, key: String) -> Result<(), String> {
-    let path = record_path(&app, &key)?;
-    match fs::remove_file(path) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(format!("Could not remove encrypted favourite: {error}")),
+    let metadata = metadata_path(&app, &key)?;
+    let media = media_path(&app, &key)?;
+    for path in [metadata, media] {
+        match fs::remove_file(path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("Could not remove encrypted favourite: {error}")),
+        }
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -326,40 +352,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn encrypted_records_keep_metadata_and_media_together() {
-        let post = BooruPost {
-            id: 42,
-            source_id: Some("source-42".into()),
-            source: "Danbooru".into(),
-            post_url: "https://danbooru.donmai.us/posts/42".into(),
-            image_url: "https://cdn.donmai.us/images/test.jpg".into(),
-            sample_url: String::new(),
-            preview_url: String::new(),
-            tags: vec!["cat".into(), "blue_eyes".into()],
-            rating: "safe".into(),
-            score: 12,
-            artist: "artist".into(),
-            width: 1200,
-            height: 800,
-            file_type: "JPEG".into(),
-            media_kind: "image".into(),
-            tag_categories: None,
-            md5: Some("hash".into()),
-            colors: None,
-            created_at: None,
-            file_size: Some(1234),
-        };
-        let record = PlainRecord { post, mime_type: "image/jpeg".into() };
-        let media = b"fake image bytes";
+    fn encrypted_metadata_and_media_are_authenticated() {
         let key = [7u8; 32];
-        let encrypted = encrypt_record_with_key(&record, media, &key).unwrap();
-        assert!(!encrypted.windows(media.len()).any(|window| window == media));
-        let (decoded, decoded_media) = decrypt_record_with_key(&encrypted, &key).unwrap();
-        assert_eq!(decoded.post.tags, vec!["cat", "blue_eyes"]);
-        assert_eq!(decoded.mime_type, "image/jpeg");
-        assert_eq!(decoded_media, media);
-        let mut damaged = encrypted;
+        let metadata = br#"{"tags":["cat","blue_eyes"],"rating":"safe"}"#;
+        let media = b"fake image bytes";
+        let encrypted_metadata = encrypt_bytes_with_key(metadata, &key).unwrap();
+        let encrypted_media = encrypt_bytes_with_key(media, &key).unwrap();
+        assert!(!encrypted_metadata.windows(metadata.len()).any(|window| window == metadata));
+        assert!(!encrypted_media.windows(media.len()).any(|window| window == media));
+        assert_eq!(decrypt_bytes_with_key(&encrypted_metadata, &key).unwrap(), metadata);
+        assert_eq!(decrypt_bytes_with_key(&encrypted_media, &key).unwrap(), media);
+
+        let mut damaged = encrypted_media;
         *damaged.last_mut().unwrap() ^= 1;
-        assert!(decrypt_record_with_key(&damaged, &key).is_err());
+        assert!(decrypt_bytes_with_key(&damaged, &key).is_err());
     }
 }
