@@ -118,7 +118,8 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
     }
 
     let manager = app.state::<crate::warp::WarpManager>();
-    let client = match manager.build_media_client() {
+    let wireguard = app.state::<crate::wireguard::WireGuardManager>();
+    let client = match manager.build_media_client(&wireguard) {
         Ok(client) => client,
         Err(_) => return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new()),
     };
