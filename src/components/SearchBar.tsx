@@ -80,7 +80,7 @@ export function SearchBar({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [source, currentToken]);
+  }, [source, currentToken, searchTags.join(" "), draftParts.slice(0, -1).join(" ")]);
 
   function chooseSuggestion(suggestion: TagSuggestion) {
     const precedingTags = draftParts.slice(0, -1);
