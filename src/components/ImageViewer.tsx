@@ -39,7 +39,7 @@ function formatDate(value?: string | number) {
 export function ImageViewer({
   selected, imageFor, closeViewer, moveViewer, changeQuery, submitSearch,
   setShowForYou, setShowFavourites, toggleFavourite, favourites,
-  saveImage, addToPhotoPrism, openPostActions,
+  saveImage, addToPhotoPrism, openPostActions, isFollowingArtist, toggleFollowArtist,
 }: Props) {
   useLayoutEffect(() => {
     if (selected) deactivateGalleryMediaPreviews();
