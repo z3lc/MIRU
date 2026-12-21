@@ -2175,9 +2175,10 @@ mod source_tests {
     }
 
     #[test]
-    fn keeps_invalid_nonempty_xbooru_responses_as_errors() {
+    fn keeps_invalid_nonempty_provider_responses_as_errors() {
         assert!(parse_provider_json("<html>blocked</html>", "Xbooru").is_err());
-        assert!(parse_provider_json("", "TBIB").is_err());
+        assert!(parse_provider_json("<html>blocked</html>", "TBIB").is_err());
+        assert_eq!(parse_provider_json("", "TBIB").unwrap(), Value::Array(Vec::new()));
     }
 
     #[test]
