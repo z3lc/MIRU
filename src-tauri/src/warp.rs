@@ -24,7 +24,7 @@ const START_TIMEOUT: Duration = Duration::from_secs(150);
 pub struct WarpManager {
     operation: AsyncMutex<()>,
     runtime: Arc<Mutex<WarpRuntime>>,
-    booru_client: Mutex<Option<(bool, Client)>>,
+    booru_client: Mutex<Option<(String, Client)>>,
     search_locks: Mutex<HashMap<String, Weak<AsyncMutex<()>>>>,
 }
 
@@ -82,81 +82,90 @@ impl WarpManager {
         })
     }
 
-    // This is the only client used by booru API searches.
-    // When WARP is enabled but disconnected, it refuses to
-    // create a direct client.
-    pub fn build_booru_client(&self) -> Result<Client, String> {
-        let (enabled, connected) = {
-            let runtime = self
-                .runtime
-                .lock()
-                .map_err(|_| "WARP state lock failed.".to_string())?;
-
+    fn routing_mode(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<(String, Option<String>), String> {
+        let (warp_enabled, warp_connected) = {
+            let runtime = self.runtime.lock().map_err(|_| "WARP state lock failed.".to_string())?;
             (runtime.enabled, runtime.connected)
         };
-
-        if enabled && !connected {
-            return Err(
-                "Cloudflare WARP is enabled but not connected. \
-                Booru searches have been blocked to protect your IP."
-                    .to_string(),
-            );
+        let wireguard_proxy = wireguard.proxy_url()?;
+        if warp_enabled && wireguard_proxy.is_some() {
+            return Err("Cloudflare WARP and WireGuard cannot be active together. Disconnect one tunnel first.".into());
         }
+        if warp_enabled && !warp_connected {
+            return Err("Cloudflare WARP is enabled but not connected. MIRU network requests are blocked.".into());
+        }
+        if warp_enabled {
+            Ok(("warp".into(), Some(WARP_PROXY.into())))
+        } else if let Some(proxy) = wireguard_proxy {
+            Ok(("wireguard".into(), Some(proxy)))
+        } else {
+            Ok(("direct".into(), None))
+        }
+    }
 
-        // Reuse the client while the routing mode remains unchanged.
+    fn routed_client(
+        &self,
+        wireguard: &crate::wireguard::WireGuardManager,
+        timeout: Duration,
+        no_redirects: bool,
+    ) -> Result<Client, String> {
+        let (_, proxy_url) = self.routing_mode(wireguard)?;
+        let mut builder = Client::builder()
+            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (personal booru aggregator)"))
+            .connect_timeout(Duration::from_secs(8))
+            .timeout(timeout);
+        if no_redirects {
+            builder = builder.redirect(Policy::none());
+        }
+        if let Some(proxy_url) = proxy_url {
+            let proxy = Proxy::all(proxy_url).map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
+            builder = builder.no_proxy().proxy(proxy);
+        }
+        builder.build().map_err(|e| format!("Could not create routed HTTP client: {e}"))
+    }
+
+    pub fn build_booru_client(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<Client, String> {
+        let (mode, proxy_url) = self.routing_mode(wireguard)?;
         if let Ok(cache) = self.booru_client.lock() {
-            if let Some((cached_enabled, client)) = &*cache {
-                if *cached_enabled == enabled {
+            if let Some((cached_mode, client)) = &*cache {
+                if *cached_mode == mode {
                     return Ok(client.clone());
                 }
             }
         }
-
         let mut builder = Client::builder()
             .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (personal booru aggregator)"))
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(20))
             .pool_idle_timeout(Duration::from_secs(90))
             .pool_max_idle_per_host(4);
-
-        if enabled {
-            let proxy = Proxy::all(WARP_PROXY)
-                .map_err(|e| format!("Could not configure WARP proxy: {e}"))?;
-
+        if let Some(proxy_url) = proxy_url {
+            let proxy = Proxy::all(proxy_url).map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
             builder = builder.no_proxy().proxy(proxy);
         }
-
-        let client = builder
-            .build()
-            .map_err(|e| format!("Could not create booru HTTP client: {e}"))?;
-
+        let client = builder.build().map_err(|e| format!("Could not create booru HTTP client: {e}"))?;
         if let Ok(mut cache) = self.booru_client.lock() {
-            *cache = Some((enabled, client.clone()));
+            *cache = Some((mode, client.clone()));
         }
-
         Ok(client)
     }
 
-    // The media proxy follows redirects itself so each target can be
-    // checked against its narrow host allow-list. Keep its routing consistent
-    // with the normal booru client while disabling reqwest's automatic redirects.
-    pub fn build_media_client(&self) -> Result<Client, String> {
-        let (enabled, connected) = {
-            let runtime = self.runtime.lock().map_err(|_| "WARP state lock failed.".to_string())?;
-            (runtime.enabled, runtime.connected)
-        };
-        if enabled && !connected {
-            return Err("Cloudflare WARP is enabled but not connected.".to_string());
-        }
+    pub fn build_media_client(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<Client, String> {
+        let (_, proxy_url) = self.routing_mode(wireguard)?;
         let mut builder = Client::builder()
             .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (desktop image viewer)"))
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(20))
             .redirect(Policy::none());
-        if enabled {
-            builder = builder.no_proxy().proxy(Proxy::all(WARP_PROXY).map_err(|e| format!("Could not configure WARP proxy: {e}"))?);
+        if let Some(proxy_url) = proxy_url {
+            let proxy = Proxy::all(proxy_url).map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
+            builder = builder.no_proxy().proxy(proxy);
         }
-        builder.build().map_err(|e| format!("Could not create Yande media client: {e}"))
+        builder.build().map_err(|e| format!("Could not create media HTTP client: {e}"))
+    }
+
+    pub fn build_download_client(&self, wireguard: &crate::wireguard::WireGuardManager, timeout: Duration) -> Result<Client, String> {
+        self.routed_client(wireguard, timeout, false)
     }
 }
 
