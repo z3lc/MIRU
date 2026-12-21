@@ -21,7 +21,6 @@ const [warpLastTest, setWarpLastTest] = useState<string | null>(null);
 
   async function restoreWarp() {
     if (isIos()) {
-      updateSettings({ warpEnabled: false });
       setWarpStatus({ enabled: false, starting: false, connected: false, message: "Cloudflare WARP is unavailable on iOS.", lastLog: "" });
       setWarpInitialised(true);
       return;
