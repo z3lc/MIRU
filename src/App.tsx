@@ -48,7 +48,8 @@ export default function App() {
   const clearSelectionForSearch = useCallback(() => setSelected(null), []);
   const { warpStatus, warpInitialised, warpBusy, warpTesting, warpLastTest, changeWarpEnabled, testWarpConnection } = useWarp(settings, updateSettings);
   const wireguard = useWireGuard(settings, updateSettings);
-  const search = useBooruSearch(settings, warpInitialised, warpStatus.connected, clearSelectionForSearch);
+  const networkInitialised = warpInitialised && wireguard.initialised;
+  const search = useBooruSearch(settings, networkInitialised, warpStatus.connected, clearSelectionForSearch);
   const { query, setQuery, source, selectSource, posts, setPosts, errors, loading, page, setPage,
     showForYou, setShowForYou, openForYou, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage } = search;
   const { searchTags, setSearchTags, tagDraft, setTagDraft, searchInputRef, commitSearchTags, commitSearchTag, removeSearchTag, changeQuery } = useSearchTags(setQuery, setPage);
@@ -75,7 +76,7 @@ export default function App() {
   const [showFavourites, setShowFavourites] = useState(false);
 
 
-const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, rejectAutomaticWallpaper } = useWallpaper(settings, warpInitialised, warpStatus.connected);
+const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, rejectAutomaticWallpaper } = useWallpaper(settings, networkInitialised, warpStatus.connected);
   const [automaticWallpaperMenu, setAutomaticWallpaperMenu] = useState<{ x: number; y: number } | null>(null);
   const wallpaperLongPress = useLongPress((x, y) => {
     if (!settings.wallpaperUrl.trim() && currentAutomaticWallpaper) setAutomaticWallpaperMenu({ x, y });
