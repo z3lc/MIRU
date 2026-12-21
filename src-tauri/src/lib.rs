@@ -463,46 +463,65 @@ fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
     })
 }
 
-fn parse_xbooru_tag_suggestions(payload: Value, query: &str) -> Result<Vec<TagSuggestion>, String> {
-    // Gelbooru-compatible DAPI JSON is normally an object containing a
-    // "tag" array, not a bare JSON array. Some compatible endpoints return
-    // the array directly, so accept both forms.
-    let entries = if let Some(entries) = payload.as_array() {
-        entries.clone()
-    } else if let Some(tag_value) = payload.get("tag") {
-        if let Some(entries) = tag_value.as_array() {
-            entries.clone()
-        } else if tag_value.is_object() {
-            vec![tag_value.clone()]
-        } else {
-            Vec::new()
-        }
-    } else if payload.is_object() {
-        // An empty DAPI result may contain only its @attributes envelope.
-        Vec::new()
-    } else {
-        return Err("Xbooru tag autocomplete returned an unexpected response.".to_string());
-    };
+fn parse_xbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSuggestion>, String> {
+    // Xbooru's DAPI returns XML even when json=1 is requested:
+    // <tags type="array"><tag type="0" count="5632" name="Cat" .../></tags>
+    let mut reader = quick_xml::Reader::from_str(body);
+    reader.config_mut().trim_text(true);
     let mut suggestions = Vec::new();
-    for entry in &entries {
-        let name = entry.get("name").and_then(Value::as_str).unwrap_or("").trim();
-        if name.is_empty() || !name.to_lowercase().starts_with(query) {
+
+    loop {
+        let event = reader.read_event().map_err(|error| {
+            format!("Could not parse Xbooru tag XML: {error}")
+        })?;
+        let is_tag = match &event {
+            quick_xml::events::Event::Start(element) | quick_xml::events::Event::Empty(element) =>
+                element.name().as_ref() == b"tag",
+            quick_xml::events::Event::Eof => break,
+            _ => false,
+        };
+        if !is_tag {
             continue;
         }
-        let category = entry.get("type").or_else(|| entry.get("category")).and_then(|value| {
-            let raw = value.as_i64().map(|number| number.to_string()).or_else(|| value.as_str().map(str::to_string))?;
-            Some(match raw.as_str() {
-                "0" => "general", "1" => "artist", "3" => "copyright",
-                "4" => "character", "5" => "metadata", _ => return Some(raw),
-            }.to_string())
+
+        let element = match &event {
+            quick_xml::events::Event::Start(element) | quick_xml::events::Event::Empty(element) => element,
+            _ => continue,
+        };
+        let mut name = None;
+        let mut tag_type = None;
+        let mut count = None;
+        for attribute in element.attributes() {
+            let attribute = attribute.map_err(|error| format!("Invalid Xbooru tag attribute: {error}"))?;
+            let value = attribute.decode_and_unescape_value(reader.decoder())
+                .map_err(|error| format!("Invalid Xbooru tag attribute value: {error}"))?;
+            match attribute.key.as_ref() {
+                b"name" => name = Some(value.into_owned()),
+                b"type" => tag_type = Some(value.into_owned()),
+                b"count" => count = value.parse::<u64>().ok(),
+                _ => {}
+            }
+        }
+
+        let Some(name) = name.map(|value| value.trim().to_string()).filter(|value| {
+            !value.is_empty() && value.to_lowercase().starts_with(query)
+        }) else {
+            continue;
+        };
+        let category = tag_type.map(|raw| match raw.as_str() {
+            "0" => "general".to_string(),
+            "1" => "artist".to_string(),
+            "3" => "copyright".to_string(),
+            "4" => "character".to_string(),
+            "5" => "metadata".to_string(),
+            _ => raw,
         });
-        let count = entry.get("count").or_else(|| entry.get("post_count"))
-            .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse::<u64>().ok()));
-        suggestions.push(TagSuggestion { name: name.to_string(), category, count });
+        suggestions.push(TagSuggestion { name, category, count });
         if suggestions.len() == 10 {
             break;
         }
     }
+
     Ok(suggestions)
 }
 
@@ -720,18 +739,17 @@ async fn autocomplete_tags(
         // Use Xbooru's Gelbooru-compatible DAPI tag list, including post counts.
         let pattern = format!("{query}%");
         let response = client.get(format!("{base}/index.php")).query(&[
-            ("page", "dapi"), ("s", "tag"), ("q", "index"), ("json", "1"),
+            ("page", "dapi"), ("s", "tag"), ("q", "index"),
             ("limit", "10"), ("name_pattern", pattern.as_str()),
             ("orderby", "count"), ("order", "DESC"),
         ])
-        .header(reqwest::header::ACCEPT, "application/json")
         .send().await
         .map_err(|error| format!("Xbooru tag autocomplete request failed: {error}"))?
         .error_for_status()
         .map_err(|error| format!("Xbooru tag autocomplete returned an error: {error}"))?;
-        let payload: Value = response.json().await
+        let body = response.text().await
             .map_err(|error| format!("Could not read Xbooru tag suggestions: {error}"))?;
-        suggestions = parse_xbooru_tag_suggestions(payload, &query)?;
+        suggestions = parse_xbooru_tag_suggestions(&body, &query)?;
     } else if is_safebooru {
         // Safebooru's Gelbooru-style tag browser exposes prefix suggestions
         // as links on its tag-list page rather than a JSON autocomplete API.
@@ -1805,22 +1823,25 @@ mod source_tests {
     }
 
     #[test]
-    fn parses_xbooru_tag_suggestions_with_categories_and_counts() {
-        let payload = serde_json::json!({
-            "@attributes": {"count": "2"},
-            "tag": [
-                {"name": "cat", "type": 0, "count": 12345},
-                {"name": "cat_girl", "type": 4, "count": "678"},
-                {"name": "dog", "type": 0, "count": 99}
-            ]
-        });
-        let suggestions = parse_xbooru_tag_suggestions(payload, "cat").unwrap();
-        assert_eq!(suggestions.len(), 2);
-        assert_eq!(suggestions[0].name, "cat");
-        assert_eq!(suggestions[0].category.as_deref(), Some("general"));
-        assert_eq!(suggestions[0].count, Some(12345));
-        assert_eq!(suggestions[1].category.as_deref(), Some("character"));
-        assert_eq!(suggestions[1].count, Some(678));
+    fn parses_xbooru_xml_tag_suggestions_with_categories_and_counts() {
+        let body = r#"<?xml version="1.0" encoding="UTF-8"?>
+            <tags type="array">
+                <tag type="3" count="1" name="cat_soup" ambiguous="false" id="7511"/>
+                <tag type="4" count="1" name="catseye" ambiguous="false" id="11474"/>
+                <tag type="0" count="2" name="cataclaw" ambiguous="false" id="17163"/>
+                <tag type="0" count="99" name="dog" ambiguous="false" id="1"/>
+                <tag type="0" count="7" name="cat&amp;dog" ambiguous="false" id="2"/>
+            </tags>"#;
+        let suggestions = parse_xbooru_tag_suggestions(body, "cat").unwrap();
+        assert_eq!(suggestions.len(), 4);
+        assert_eq!(suggestions[0].name, "cat_soup");
+        assert_eq!(suggestions[0].category.as_deref(), Some("copyright"));
+        assert_eq!(suggestions[0].count, Some(1));
+        assert_eq!(suggestions[2].name, "cataclaw");
+        assert_eq!(suggestions[2].category.as_deref(), Some("general"));
+        assert_eq!(suggestions[2].count, Some(2));
+        assert_eq!(suggestions[3].name, "cat&dog");
+        assert!(parse_xbooru_tag_suggestions("<html>blocked</html>", "cat").is_ok());
     }
 
     #[test]
