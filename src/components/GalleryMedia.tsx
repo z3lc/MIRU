@@ -237,7 +237,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
       ) : isGif ? (
         <img className="gallery-image" src={hovered && inViewport ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered && inViewport ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered && inViewport ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered && inViewport ? fullImage : preview, event)} />
       ) : (
-        <GalleryImage key={src} src={src} alt="" width={post.width} height={post.height} postId={post.id} />
+        <GalleryImage key={src} src={src} fallbackSources={[post.sampleUrl, post.imageUrl]} alt="" width={post.width} height={post.height} postId={post.id} />
       )}
       {isVideo && hovered && inViewport && videoFailed && <span className="video-error">Video unavailable</span>}
       {isVideo && hovered && inViewport && !videoFailed && (
@@ -248,21 +248,31 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
   );
 }
 
-function GalleryImage({ src, alt, width, height, postId }: { src: string; alt: string; width: number; height: number; postId: number }) {
+function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { src: string; fallbackSources: string[]; alt: string; width: number; height: number; postId: number }) {
   const instanceId = useId();
+  const candidates = Array.from(new Set([src, ...fallbackSources]
+    .filter(Boolean)
+    .map(url => displayMediaUrl(url))));
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const activeSrc = candidates[sourceIndex] ?? src;
   const [imageState, setImageState] = useState<{ src: string; status: "loaded" | "failed" } | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const latestCurrentSrc = useRef("");
-  const loaded = imageState?.src === src && imageState.status === "loaded";
-  const failed = imageState?.src === src && imageState.status === "failed";
+  const loaded = imageState?.src === activeSrc && imageState.status === "loaded";
+  const failed = imageState?.src === activeSrc && imageState.status === "failed";
   const status = failed ? "failed" : loaded ? "loaded" : "loading";
+
+  useEffect(() => {
+    setSourceIndex(0);
+    setImageState(null);
+  }, [src]);
 
   useEffect(() => {
     const mountedNode = imageRef.current;
     logGalleryImageDiagnostic("image-mounted", {
       postId,
       instanceId,
-      imageUrl: src,
+      imageUrl: activeSrc,
       currentSrc: mountedNode?.currentSrc ?? "",
       domNodeConnected: mountedNode?.isConnected ?? false,
     });
@@ -270,7 +280,7 @@ function GalleryImage({ src, alt, width, height, postId }: { src: string; alt: s
       logGalleryImageDiagnostic("image-unmounted", {
         postId,
         instanceId,
-        imageUrl: src,
+        imageUrl: activeSrc,
         currentSrc: mountedNode?.currentSrc || latestCurrentSrc.current,
         domNodeConnected: mountedNode?.isConnected ?? false,
         cleanupKind: mountedNode?.isConnected ? "effect cleanup; DOM node remains connected" : "DOM node removed",
@@ -279,35 +289,28 @@ function GalleryImage({ src, alt, width, height, postId }: { src: string; alt: s
   }, []);
 
   useEffect(() => {
-    logGalleryImageDiagnostic("loading-state", { postId, instanceId, imageUrl: src, status });
-  }, [failed, imageState, instanceId, loaded, postId, src, status]);
+    logGalleryImageDiagnostic("loading-state", { postId, instanceId, imageUrl: activeSrc, status, sourceIndex });
+  }, [activeSrc, failed, imageState, instanceId, loaded, postId, sourceIndex, status]);
 
   useLayoutEffect(() => {
     const image = imageRef.current;
     if (image?.complete && image.naturalWidth > 0) {
-      setImageState({ src, status: "loaded" });
+      setImageState({ src: activeSrc, status: "loaded" });
     }
-  }, [src]);
-
-  function isCurrentImage(event: React.SyntheticEvent<HTMLImageElement>) {
-    try {
-      return event.currentTarget.currentSrc === new URL(src, document.baseURI).href;
-    } catch {
-      return false;
-    }
-  }
+  }, [activeSrc]);
 
   function markLoaded(event: React.SyntheticEvent<HTMLImageElement>) {
     latestCurrentSrc.current = event.currentTarget.currentSrc;
     logGalleryImageDiagnostic("onLoad", {
       postId,
       instanceId,
-      imageUrl: src,
+      imageUrl: activeSrc,
       currentSrc: event.currentTarget.currentSrc,
       naturalWidth: event.currentTarget.naturalWidth,
       naturalHeight: event.currentTarget.naturalHeight,
+      sourceIndex,
     });
-    setImageState({ src, status: "loaded" });
+    setImageState({ src: activeSrc, status: "loaded" });
   }
 
   function markFailed(event: React.SyntheticEvent<HTMLImageElement>) {
@@ -316,43 +319,51 @@ function GalleryImage({ src, alt, width, height, postId }: { src: string; alt: s
     logGalleryImageDiagnostic("onError", {
       postId,
       instanceId,
-      imageUrl: src,
+      imageUrl: activeSrc,
       currentSrc: event.currentTarget.currentSrc,
       naturalWidth: event.currentTarget.naturalWidth,
       ignoredForLoadedImage,
-      activeSrcMatches: event.currentTarget.getAttribute("src") === src,
+      sourceIndex,
+      fallbackCount: candidates.length,
     });
-    if (event.currentTarget.getAttribute("src") !== src) return;
-    // A late failure from an obsolete request must never hide a decoded image.
-    if (ignoredForLoadedImage) return;
+    if (event.currentTarget.getAttribute("src") !== activeSrc || ignoredForLoadedImage) return;
+
+    if (sourceIndex + 1 < candidates.length) {
+      const nextIndex = sourceIndex + 1;
+      logGalleryImageDiagnostic("image-fallback", {
+        postId,
+        failedUrl: activeSrc,
+        fallbackUrl: candidates[nextIndex],
+        sourceIndex: nextIndex,
+      });
+      setImageState(null);
+      setSourceIndex(nextIndex);
+      return;
+    }
+
     let reason = "network error";
     try {
-      const parsed = new URL(src, document.baseURI);
-      if (!src || !["http:", "https:"].includes(parsed.protocol)) {
+      const parsed = new URL(activeSrc, document.baseURI);
+      if (!activeSrc || !["http:", "https:"].includes(parsed.protocol)) {
         reason = "invalid or missing URL";
       } else {
         const resources = performance.getEntriesByName(parsed.href) as (PerformanceResourceTiming & { responseStatus?: number })[];
-        const status = resources[resources.length - 1]?.responseStatus;
+        const responseStatus = resources[resources.length - 1]?.responseStatus;
         const extension = parsed.pathname.split(".").pop()?.toLowerCase();
-        if (status && status >= 400) reason = `HTTP ${status}`;
+        if (responseStatus && responseStatus >= 400) reason = `HTTP ${responseStatus}`;
         else if (extension === "jxl" || extension === "swf") reason = "unsupported image format";
-        else if (status && status >= 200 && status < 400) reason = "image decoding failed";
-        else if (isCurrentImage(event)) reason = "image decoding failed (response status unavailable)";
+        else if (responseStatus && responseStatus >= 200 && responseStatus < 400) reason = "image decoding failed";
       }
     } catch {
       reason = "invalid or missing URL";
     }
-    console.warn("MIRU image failed to load", {
-      postId,
-      postImageUrl: src,
-      reason,
-    });
-    setImageState({ src, status: "failed" });
+    console.warn("MIRU image failed to load", { postId, postImageUrl: activeSrc, reason });
+    setImageState({ src: activeSrc, status: "failed" });
   }
 
   return (
     <div className={`gallery-image-frame ${failed ? "image-failed" : ""}`} style={{ aspectRatio: width > 0 && height > 0 ? `${width} / ${height}` : undefined }}>
-      {!failed && <img ref={imageRef} className="gallery-image" src={src} referrerPolicy={imageReferrerPolicy(src)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
+      {!failed && <img key={activeSrc} ref={imageRef} className="gallery-image" src={activeSrc} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
       {failed && <span className="image-error">Image unavailable</span>}
     </div>
   );
