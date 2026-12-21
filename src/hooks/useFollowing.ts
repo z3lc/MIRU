@@ -32,7 +32,7 @@ export function useFollowing() {
   }, []);
 
   const isFollowingArtist = useCallback((artist: string) => {
-    const clean = normaliseArtist(artist);
+    const clean = normaliseArtist(artist.split(",")[0]);
     return !!clean && followedArtists.includes(clean);
   }, [followedArtists]);
 
