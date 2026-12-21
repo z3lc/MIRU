@@ -1,121 +1,261 @@
+import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-type Props = { searchTags:string[]; tagDraft:string; setTagDraft:(value:string)=>void; inputRef:RefObject<HTMLInputElement>; commitSearchTags:(values:string[])=>void; commitSearchTag:()=>void; removeSearchTag:(index:number)=>void; setSearchTags:(tags:string[])=>void; setQuery:(query:string)=>void; setPage:(page:number)=>void; historyOpen:boolean; setHistoryOpen:(open:boolean)=>void; recentSearches:string[]; changeQuery:(value:string)=>string; setShowForYou:(value:boolean)=>void; setShowFavourites:(value:boolean)=>void; submitSearch:(value?:string)=>void };
-export function SearchBar({searchTags,tagDraft,setTagDraft,inputRef,commitSearchTags,commitSearchTag,removeSearchTag,setSearchTags,setQuery,setPage,historyOpen,setHistoryOpen,recentSearches,changeQuery,setShowForYou,setShowFavourites,submitSearch}:Props) {
-  return (
-<div className="search tag-search">
-  <span className="search-icon">⌕</span>
+import { getTagSuggestions, type TagSuggestion } from "../booru";
 
-  <div className="search-tag-container">
-{searchTags.map((tag, index) => (
-  <span className="search-tag" key={`${tag}-${index}`}>
-    <button
-      className="search-tag-name"
-      onClick={() => {
-        removeSearchTag(index);
-        setTagDraft(tag.replace(/_/g, " "));
-        inputRef.current?.focus();
-      }}
-      title="Edit tag"
-    >
-      {tag}
-    </button>
+type Props = {
+  source: string;
+  searchTags: string[];
+  tagDraft: string;
+  setTagDraft: (value: string) => void;
+  inputRef: RefObject<HTMLInputElement>;
+  commitSearchTags: (values: string[]) => void;
+  commitSearchTag: () => void;
+  removeSearchTag: (index: number) => void;
+  setSearchTags: (tags: string[]) => void;
+  setQuery: (query: string) => void;
+  setPage: (page: number) => void;
+  historyOpen: boolean;
+  setHistoryOpen: (open: boolean) => void;
+  recentSearches: string[];
+  changeQuery: (value: string) => string;
+  setShowForYou: (value: boolean) => void;
+  setShowFavourites: (value: boolean) => void;
+  submitSearch: (value?: string) => void;
+};
 
-    <button
-      className="search-tag-remove"
-      onClick={() => removeSearchTag(index)}
-      title={`Remove ${tag}`}
-    >
-      ×
-    </button>
-  </span>
-))}
+const AUTOCOMPLETE_SOURCES = ["Danbooru", "Yande.re", "Konachan", "Sakugabooru", "Genboard"];
 
-    <input
-      ref={inputRef}
-      value={tagDraft}
-      onChange={event => {
-        const value = event.target.value;
+function categoryLabel(category?: string | null) {
+  if (!category) return "";
+  const labels: Record<string, string> = {
+    "0": "general",
+    "1": "artist",
+    "3": "copyright",
+    "4": "character",
+    "5": "meta",
+  };
+  return labels[category] ?? category;
+}
 
-        if (value.includes(",")) {
-          const parts = value.split(",");
-          const completed = parts.slice(0, -1);
-          const remaining = parts[parts.length - 1];
+export function SearchBar({
+  source, searchTags, tagDraft, setTagDraft, inputRef, commitSearchTags,
+  commitSearchTag, removeSearchTag, setSearchTags, setQuery, setPage,
+  historyOpen, setHistoryOpen, recentSearches, changeQuery, setShowForYou,
+  setShowFavourites, submitSearch,
+}: Props) {
+  const [suggestions, setSuggestions] = useState<TagSuggestion[]>([]);
+  const [activeSuggestion, setActiveSuggestion] = useState(0);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const requestSequence = useRef(0);
+  const draftParts = tagDraft.trim().split(/\s+/).filter(Boolean);
+  const currentToken = draftParts[draftParts.length - 1] ?? "";
 
-commitSearchTags(completed);
-setTagDraft(remaining);
-        } else {
-          setTagDraft(value);
+  useEffect(() => {
+    const requestId = ++requestSequence.current;
+    if (!AUTOCOMPLETE_SOURCES.includes(source) || currentToken.length < 2) {
+      setSuggestions([]);
+      setSuggestionsLoading(false);
+      setActiveSuggestion(0);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setSuggestionsLoading(true);
+      try {
+        const results = await getTagSuggestions(source, currentToken);
+        if (!cancelled && requestId === requestSequence.current) {
+          setSuggestions(results);
+          setActiveSuggestion(0);
         }
-      }}
-      onKeyDown={event => {
-        if (event.key === "Enter") {
-          event.preventDefault();
+      } catch {
+        if (!cancelled && requestId === requestSequence.current) setSuggestions([]);
+      } finally {
+        if (!cancelled && requestId === requestSequence.current) setSuggestionsLoading(false);
+      }
+    }, 220);
 
-          const tags = [...searchTags, ...tagDraft.split(/[\s,]+/).filter(Boolean)];
-          if (tags.length) {
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [source, currentToken]);
+
+  function chooseSuggestion(suggestion: TagSuggestion) {
+    const precedingTags = draftParts.slice(0, -1);
+    commitSearchTags([...precedingTags, suggestion.name]);
+    setSuggestions([]);
+    setActiveSuggestion(0);
+    setHistoryOpen(false);
+    inputRef.current?.focus();
+  }
+
+  return (
+    <div className="search tag-search">
+      <span className="search-icon">⌕</span>
+
+      <div className="search-tag-container">
+        {searchTags.map((tag, index) => (
+          <span className="search-tag" key={`${tag}-${index}`}>
+            <button
+              className="search-tag-name"
+              onClick={() => {
+                removeSearchTag(index);
+                setTagDraft(tag.replace(/_/g, " "));
+                inputRef.current?.focus();
+              }}
+              title="Edit tag"
+            >
+              {tag}
+            </button>
+            <button
+              className="search-tag-remove"
+              onClick={() => removeSearchTag(index)}
+              title={`Remove ${tag}`}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+
+        <input
+          ref={inputRef}
+          value={tagDraft}
+          onChange={event => {
+            const value = event.target.value;
+            if (value.includes(",")) {
+              const parts = value.split(",");
+              commitSearchTags(parts.slice(0, -1));
+              setTagDraft(parts[parts.length - 1]);
+            } else {
+              setTagDraft(value);
+            }
+          }}
+          onKeyDown={event => {
+            if (event.key === "ArrowDown" && suggestions.length) {
+              event.preventDefault();
+              setActiveSuggestion(index => (index + 1) % suggestions.length);
+              return;
+            }
+            if (event.key === "ArrowUp" && suggestions.length) {
+              event.preventDefault();
+              setActiveSuggestion(index => (index - 1 + suggestions.length) % suggestions.length);
+              return;
+            }
+            if (event.key === "Enter") {
+              event.preventDefault();
+              if (suggestions.length && activeSuggestion < suggestions.length) {
+                chooseSuggestion(suggestions[activeSuggestion]);
+                return;
+              }
+              const tags = [...searchTags, ...tagDraft.split(/[\s,]+/).filter(Boolean)];
+              if (tags.length) {
+                if (tagDraft.trim()) commitSearchTag();
+                submitSearch(tags.join(" "));
+                setHistoryOpen(false);
+                setShowForYou(false);
+                setShowFavourites(false);
+                inputRef.current?.blur();
+              } else {
+                setHistoryOpen(false);
+                inputRef.current?.blur();
+              }
+            }
+            if (event.key === "Backspace" && !tagDraft && searchTags.length > 0) {
+              removeSearchTag(searchTags.length - 1);
+            }
+            if (event.key === "Escape") {
+              setSuggestions([]);
+              setHistoryOpen(false);
+            }
+          }}
+          onFocus={() => setHistoryOpen(true)}
+          placeholder={searchTags.length ? "Add another tag..." : "Search tags..."}
+          spellCheck={false}
+          autoComplete="off"
+        />
+
+        <button
+          className="search-submit"
+          aria-label="Search"
+          title="Search"
+          onClick={() => {
+            const tags = [...searchTags, ...tagDraft.split(/[\s,]+/).filter(Boolean)];
             if (tagDraft.trim()) commitSearchTag();
             submitSearch(tags.join(" "));
-            setHistoryOpen(false); setShowForYou(false); setShowFavourites(false); inputRef.current?.blur();
-          } else { setHistoryOpen(false); inputRef.current?.blur(); }
-        }
-
-        if (
-          event.key === "Backspace" &&
-          !tagDraft &&
-          searchTags.length > 0
-        ) {
-          removeSearchTag(searchTags.length - 1);
-        }
-
-        if (event.key === "Escape") {
-          setHistoryOpen(false);
-        }
-      }}
-      onFocus={() => setHistoryOpen(true)}
-      placeholder={searchTags.length ? "Add another tag..." : "Search tags..."}
-      spellCheck={false}
-    />
-    <button className="search-submit" aria-label="Search" title="Search" onClick={() => { const tags = [...searchTags, ...tagDraft.split(/[\s,]+/).filter(Boolean)]; if (tagDraft.trim()) commitSearchTag(); submitSearch(tags.join(" ")); setShowForYou(false); setShowFavourites(false); setHistoryOpen(false); }}>⌕</button>
-  </div>
-
-  {(searchTags.length > 0 || tagDraft) && (
-    <button
-      className="clear-search"
-      onClick={() => {
-        setSearchTags([]);
-        setTagDraft("");
-        setQuery("");
-        setPage(1);
-        inputRef.current?.focus();
-      }}
-      title="Clear search"
-    >
-      ×
-    </button>
-  )}
-
-  {historyOpen && recentSearches.length > 0 && (
-    <div className="search-history">
-      <div className="search-history-heading">RECENT SEARCHES</div>
-
-      {recentSearches.map(search => (
-        <button
-          key={search}
-          onMouseDown={event => event.preventDefault()}
-          onClick={() => {
-            const nextQuery = changeQuery(search);
             setShowForYou(false);
             setShowFavourites(false);
             setHistoryOpen(false);
-            submitSearch(nextQuery);
+            setSuggestions([]);
           }}
         >
-          <span>↺</span>
-          {search}
+          ⌕
         </button>
-      ))}
+      </div>
+
+      {suggestions.length > 0 && (
+        <div className="tag-autocomplete" role="listbox" aria-label="Tag suggestions">
+          {suggestions.map((suggestion, index) => (
+            <button
+              key={suggestion.name}
+              type="button"
+              role="option"
+              aria-selected={index === activeSuggestion}
+              className={`tag-suggestion${index === activeSuggestion ? " active" : ""}`}
+              onMouseDown={event => event.preventDefault()}
+              onMouseEnter={() => setActiveSuggestion(index)}
+              onClick={() => chooseSuggestion(suggestion)}
+            >
+              <span className="tag-suggestion-name">{suggestion.name}</span>
+              {categoryLabel(suggestion.category) && (
+                <span className="tag-suggestion-category">{categoryLabel(suggestion.category)}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      {suggestionsLoading && currentToken.length >= 2 && suggestions.length === 0 && (
+        <div className="tag-autocomplete-status">Looking for tags…</div>
+      )}
+
+      {(searchTags.length > 0 || tagDraft) && (
+        <button
+          className="clear-search"
+          onClick={() => {
+            setSearchTags([]);
+            setTagDraft("");
+            setQuery("");
+            setPage(1);
+            setSuggestions([]);
+            inputRef.current?.focus();
+          }}
+          title="Clear search"
+        >
+          ×
+        </button>
+      )}
+
+      {historyOpen && recentSearches.length > 0 && suggestions.length === 0 && (
+        <div className="search-history">
+          <div className="search-history-heading">RECENT SEARCHES</div>
+          {recentSearches.map(search => (
+            <button
+              key={search}
+              onMouseDown={event => event.preventDefault()}
+              onClick={() => {
+                const nextQuery = changeQuery(search);
+                setShowForYou(false);
+                setShowFavourites(false);
+                setHistoryOpen(false);
+                submitSearch(nextQuery);
+              }}
+            >
+              <span>↺</span>
+              {search}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
-  )}
-</div>
   );
 }
