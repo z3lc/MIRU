@@ -61,6 +61,7 @@ export function ImageViewer({
         <header className="viewer-header">
           <div className="viewer-heading">
             <span className="viewer-eyebrow">POST</span>
+            {mediaUrl.startsWith("miru-favourite://") && <span className="viewer-offline-eyebrow">OFFLINE COPY</span>}
             <div><h2>#{selected.id}</h2><span>{selected.source}</span></div>
           </div>
           <div className="viewer-header-actions">
