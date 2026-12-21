@@ -29,7 +29,7 @@ jobs:
             import fs from "node:fs";
             const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
             const tauri = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
-            const cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8").match(/^\\[package\\][\\s\\S]*?^version\\s*=\\s*"([^"]+)"/m)?.[1];
+            const cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8").match(/^\[package\][\s\S]*?^version\s*=\s*"([^"]+)"/m)?.[1];
             const versions = [pkg, tauri, cargo];
             console.log("Detected versions:", versions);
             if (versions.some(v => !v) || new Set(versions).size !== 1) {
@@ -44,11 +44,11 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \\
-            libwebkit2gtk-4.1-dev \\
-            libappindicator3-dev \\
-            librsvg2-dev \\
-            patchelf \\
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
             xdg-utils
 
       - name: Setup Rust
@@ -126,7 +126,7 @@ jobs:
           set -euo pipefail
           package_version="$(node -p "require('./package.json').version")"
           tauri_version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
-          cargo_version="$(sed -n 's/^version = "\\(.*\\)"/\\1/p' src-tauri/Cargo.toml | head -n 1)"
+          cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -n 1)"
           tag_version="${GITHUB_REF_NAME#v}"
 
           if [[ -z "$package_version" || "$package_version" != "$tauri_version" || "$package_version" != "$cargo_version" || "$package_version" != "$tag_version" ]]; then
@@ -191,7 +191,7 @@ jobs:
           test -s "$output_ipa"
 
           checksum="$(shasum -a 256 "$output_ipa" | awk '{print $1}')"
-          printf '%s  %s\\n' "$checksum" "$ipa_name" > "$output_ipa.sha256"
+          printf '%s  %s\n' "$checksum" "$ipa_name" > "$output_ipa.sha256"
           echo "sha256=$checksum" >> "$GITHUB_OUTPUT"
 
       - name: Write iOS build summary
@@ -203,7 +203,7 @@ jobs:
             echo
             echo "- **Commit:** `$GITHUB_SHA`"
             echo "- **Built:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-            echo "- **Xcode:** $(xcodebuild -version | tr '\\n' ' ')"
+            echo "- **Xcode:** $(xcodebuild -version | tr '\n' ' ')"
             echo "- **Rust:** $(rustc --version)"
             echo "- **Target:** aarch64-apple-ios"
             echo "- **Signing:** unsigned, ready for signing/sideloading"
