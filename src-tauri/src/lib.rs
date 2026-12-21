@@ -519,9 +519,38 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         "Konachan" => "https://konachan.net",
         "Sakugabooru" => "https://www.sakugabooru.com",
         "Genboard" => "https://img.genshiken-itb.org",
-        "Safebooru" => "https://safebooru.org",
+        // Safebooru's DAPI count endpoint is currently returning HTTP 404.
+        // Avoid repeatedly calling a route that is not working.
+        "Safebooru" => return None,
         _ => return None,
     };
+
+    static COUNT_CACHE: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, Option<u64>)>>> = std::sync::OnceLock::new();
+    let cache = COUNT_CACHE.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let cache_key = format!("{source}:{tags}");
+    {
+        let cache = cache.lock().await;
+        if let Some((created, value)) = cache.get(&cache_key) {
+            if created.elapsed() < std::time::Duration::from_secs(600) {
+                return *value;
+            }
+        }
+    }
+
+    // Keep count requests to one per second per provider. Danbooru explicitly
+    // recommends around this sustained rate for API clients.
+    static COUNT_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
+    let last_requests = COUNT_LAST.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    {
+        let mut last_requests = last_requests.lock().await;
+        if let Some(last) = last_requests.get(source) {
+            let elapsed = last.elapsed();
+            if elapsed < std::time::Duration::from_secs(1) {
+                tokio::time::sleep(std::time::Duration::from_secs(1) - elapsed).await;
+            }
+        }
+        last_requests.insert(source.to_string(), std::time::Instant::now());
+    }
 
     let response = if source == "Danbooru" {
         client.get(format!("{base}/counts/posts.json"))
@@ -601,6 +630,7 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         eprintln!("[MIRU tag count] source={source} could not parse count for tags={tags:?}");
     }
 
+    cache.lock().await.insert(cache_key, (std::time::Instant::now(), count));
     count
 }
 
@@ -751,18 +781,16 @@ async fn autocomplete_tags(
 
     let client_ref = &client;
     let source_ref = source.as_str();
-    let count_futures = suggestions.iter().map(|suggestion| {
+    // Counts are the expensive part of autocomplete. Only enrich the three
+    // strongest suggestions; remaining names are still useful immediately.
+    // Per-provider throttling and a ten-minute cache prevent repeat requests.
+    for suggestion in suggestions.iter_mut().take(3) {
         let mut tags = context.clone();
         if !tags.iter().any(|tag| tag.eq_ignore_ascii_case(&suggestion.name)) {
             tags.push(suggestion.name.clone());
         }
         let query = tags.join(" ");
-        async move { count_tag_query(client_ref, source_ref, &query).await }
-    });
-    let counts = futures_util::future::join_all(count_futures).await;
-
-    for (suggestion, count) in suggestions.iter_mut().zip(counts) {
-        suggestion.count = count;
+        suggestion.count = count_tag_query(&client, source_ref, &query).await;
     }
     Ok(suggestions)
 }
