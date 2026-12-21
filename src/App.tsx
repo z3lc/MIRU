@@ -28,6 +28,7 @@ import { SearchBar } from "./components/SearchBar";
 import { DownloadsPage } from "./features/downloads/DownloadsPage";
 import { DownloadToast } from "./components/DownloadToast";
 import { SystemToast } from "./components/SystemToast";
+import { notifyToast } from "./lib/toast";
 import { MiruServerSettings } from "./settings/MiruServerSettings";
 import { useMiruServer } from "./hooks/useMiruServer";
 import { AppearanceSettings } from "./settings/AppearanceSettings";
@@ -68,9 +69,7 @@ export default function App() {
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection>("appearance");
   const [nsfwPrompt, setNsfwPrompt] = useState(false);
-  const [serverToast, setServerToast] = useState<string | null>(null);
-  const dismissServerToast = useCallback(() => setServerToast(null), []);
-  const onServerUnavailable = useCallback((message: string) => setServerToast(message), []);
+  const onServerUnavailable = useCallback((message: string) => notifyToast(message, { title: "MIRU Server", tone: "warning" }), []);
   const miruServer = useMiruServer(onServerUnavailable);
 
   const { favouritePosts, favourites, offlineFavourites, toggleFavourite } = useFavourites();
@@ -362,7 +361,7 @@ const warpUiMessage =
         
       )}
 
-      <SystemToast message={serverToast} onDismiss={dismissServerToast} />
+      <SystemToast />
 
       <DownloadToast
   downloads={toastDownloads}
