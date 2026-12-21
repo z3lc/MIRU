@@ -10,6 +10,7 @@ export function useSettings() {
 
   useEffect(() => {
     localStorage.setItem("miru-settings", JSON.stringify(settings));
+    window.dispatchEvent(new Event("miru-server-local-change"));
   }, [settings]);
 
   useEffect(() => {
