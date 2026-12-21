@@ -546,7 +546,7 @@ async fn autocomplete_tags(
     } else {
         let pattern = format!("{query}*");
         client.get(format!("{base}/tag.json")).query(&[
-            ("search[name_matches]", pattern.as_str()),
+            ("name", pattern.as_str()),
             ("limit", "10"),
             ("order", "count"),
         ])
