@@ -1,9 +1,7 @@
 import {
   AlertCircle,
-  Check,
   ChevronDown,
   CircleHelp,
-  Cloud,
   Globe2,
   LockKeyhole,
   Power,
