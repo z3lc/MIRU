@@ -10,7 +10,7 @@ export type SearchTab = {
   page: number;
 };
 
-type StoredTabs = { tabs: SearchTab[]; activeTabId: string };
+type StoredTabs = { tabs: SearchTab[]; activeTabId: string | null };
 
 function makeTab(index: number): SearchTab {
   return { id: `tab-${Date.now()}-${index}`, name: `Tab ${index}`, query: "", searchTags: [], tagDraft: "", source: "All", page: 1 };
@@ -31,11 +31,11 @@ function readTabs(): StoredTabs {
           source: typeof tab.source === "string" ? tab.source : "All",
           page: Number.isInteger(tab.page) && tab.page > 0 ? tab.page : 1,
         }));
-      if (tabs.length) return { tabs, activeTabId: tabs.some(tab => tab.id === stored.activeTabId) ? stored.activeTabId : tabs[0].id };
+      if (tabs.length) return { tabs, activeTabId: stored.activeTabId === null ? null : tabs.some(tab => tab.id === stored.activeTabId) ? stored.activeTabId : tabs[0].id };
     }
   } catch { /* Start with a clean tab when stored data is invalid. */ }
   const first = makeTab(1);
-  return { tabs: [first], activeTabId: first.id };
+  return { tabs: [first], activeTabId: null };
 }
 
 export function useSearchTabs() {
@@ -53,6 +53,8 @@ export function useSearchTabs() {
       tabs: current.tabs.map(tab => tab.id === current.activeTabId ? { ...tab, ...patch } : tab),
     }));
   }
+
+  function selectHome() { setStored(current => ({ ...current, activeTabId: null })); }
 
   function selectTab(id: string) {
     if (tabs.some(tab => tab.id === id)) setStored(current => ({ ...current, activeTabId: id }));
@@ -78,5 +80,5 @@ export function useSearchTabs() {
     });
   }
 
-  return { tabs, activeTabId, updateActiveTab, selectTab, createTab, closeTab };
+  return { tabs, activeTabId, updateActiveTab, selectHome, selectTab, createTab, closeTab };
 }
