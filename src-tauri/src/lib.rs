@@ -516,7 +516,7 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
     let base = match source {
         "Danbooru" => "https://danbooru.donmai.us",
         "Yande.re" => "https://yande.re",
-        "Konachan" => "https://konachan.com",
+        "Konachan" => "https://konachan.net",
         "Sakugabooru" => "https://www.sakugabooru.com",
         "Genboard" => "https://img.genshiken-itb.org",
         _ => return None,
@@ -611,7 +611,7 @@ async fn autocomplete_tags(
     let (base, is_danbooru) = match source.as_str() {
         "Danbooru" => ("https://danbooru.donmai.us", true),
         "Yande.re" => ("https://yande.re", false),
-        "Konachan" => ("https://konachan.com", false),
+        "Konachan" => ("https://konachan.net", false),
         "Sakugabooru" => ("https://www.sakugabooru.com", false),
         "Genboard" => ("https://img.genshiken-itb.org", false),
         _ => return Ok(Vec::new()),
