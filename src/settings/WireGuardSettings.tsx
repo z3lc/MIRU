@@ -9,10 +9,11 @@ type Props = {
   importConfig: () => Promise<void>;
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
+  testConnection: () => Promise<void>;
   forgetConfig: () => Promise<void>;
 };
 
-export function WireGuardSettings({ settings, status, busy, importConfig, connect, disconnect, forgetConfig }: Props) {
+export function WireGuardSettings({ settings, status, busy, importConfig, connect, disconnect, testConnection, forgetConfig }: Props) {
   const state = status.connected ? "connected" : status.enabled || status.starting ? "testing" : "idle";
   const label = status.connected ? "Connected" : status.starting ? "Connecting" : status.enabled ? "Disconnected" : status.configured ? "Ready" : "Not configured";
   return (
@@ -46,6 +47,13 @@ export function WireGuardSettings({ settings, status, busy, importConfig, connec
           )}
         </div>
       </div>
+
+      {status.connected && (
+        <div className="source-actions">
+          <small>Verify the tunnel by checking the public IP seen by an external service.</small>
+          <div><button onClick={() => void testConnection()} disabled={busy}>Test connection</button></div>
+        </div>
+      )}
 
       <div className="cache-description">
         <div>Protocol: <strong>WireGuard · BoringTun userspace</strong></div>
