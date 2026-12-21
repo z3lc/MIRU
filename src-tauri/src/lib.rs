@@ -503,6 +503,91 @@ fn normalize_tag_query(input: &str) -> String {
 }
 
 
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TagSuggestion {
+    name: String,
+    category: Option<String>,
+    count: Option<u64>,
+}
+
+#[tauri::command]
+async fn autocomplete_tags(
+    app: AppHandle,
+    source: String,
+    query: String,
+) -> Result<Vec<TagSuggestion>, String> {
+    let query = query.trim().to_lowercase();
+    if query.chars().count() < 2 {
+        return Ok(Vec::new());
+    }
+    if query.len() > 64 || !query.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-') {
+        return Ok(Vec::new());
+    }
+
+    let (base, is_danbooru) = match source.as_str() {
+        "Danbooru" => ("https://danbooru.donmai.us", true),
+        "Yande.re" => ("https://yande.re", false),
+        "Konachan" => ("https://konachan.com", false),
+        "Sakugabooru" => ("https://www.sakugabooru.com", false),
+        "Genboard" => ("https://img.genshiken-itb.org", false),
+        _ => return Ok(Vec::new()),
+    };
+
+    let manager = app.state::<warp::WarpManager>();
+    let client = manager.build_booru_client()?;
+    let request = if is_danbooru {
+        client.get(format!("{base}/autocomplete.json")).query(&[
+            ("search[type]", "tag_query"),
+            ("search[query]", query.as_str()),
+            ("limit", "10"),
+        ])
+    } else {
+        let pattern = format!("{query}*");
+        client.get(format!("{base}/tag.json")).query(&[
+            ("search[name_matches]", pattern.as_str()),
+            ("limit", "10"),
+            ("order", "count"),
+        ])
+    };
+
+    let response = request
+        .header(reqwest::header::ACCEPT, "application/json")
+        .send()
+        .await
+        .map_err(|error| format!("Tag autocomplete request failed: {error}"))?
+        .error_for_status()
+        .map_err(|error| format!("Tag autocomplete returned an error: {error}"))?;
+
+    let payload: Value = response.json().await
+        .map_err(|error| format!("Could not read tag suggestions: {error}"))?;
+    let entries = payload.as_array().ok_or_else(|| "Tag autocomplete returned an unexpected response.".to_string())?;
+
+    let mut suggestions = Vec::new();
+    for entry in entries {
+        let name = entry.get("value").and_then(Value::as_str)
+            .or_else(|| entry.get("name").and_then(Value::as_str))
+            .unwrap_or("")
+            .trim();
+        if name.is_empty() || !name.to_lowercase().starts_with(&query) {
+            continue;
+        }
+        let category = entry.get("category").or_else(|| entry.get("type"))
+            .map(|value| value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string()));
+        let count = entry.get("post_count").or_else(|| entry.get("count"))
+            .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse::<u64>().ok()));
+        suggestions.push(TagSuggestion {
+            name: name.to_string(),
+            category,
+            count,
+        });
+        if suggestions.len() == 10 { break; }
+    }
+    Ok(suggestions)
+}
+
+
 async fn fetch_source(
     client: &Client,
     source: &str,
@@ -1365,6 +1450,7 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
             search_boorus,
+            autocomplete_tags,
             source_credentials_store,
             source_credentials_clear,
             source_credentials_present,
