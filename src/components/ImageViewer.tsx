@@ -16,7 +16,7 @@ type Props = {
   favourites: string[];
   saveImage: (post: BooruPost) => Promise<void>;
   addToPhotoPrism: (post: BooruPost) => Promise<void>;
-  openPostActions: (post: BooruPost) => void;
+  openPostActions: (post: BooruPost) => void;\n  isFollowingArtist: (artist: string) => boolean;\n  toggleFollowArtist: (post: BooruPost) => void;
 };
 
 function formatFileSize(bytes?: number) {
@@ -91,7 +91,7 @@ export function ImageViewer({
             <section className="viewer-section viewer-primary-details">
               <div className="viewer-section-heading"><h3>Details</h3><span>{selected.rating || "Unrated"}</span></div>
               <div className="viewer-metadata-grid">
-                <div><span>Artist</span><button className="viewer-metadata-link" onClick={() => selected.artist && selected.artist !== "unknown" && searchFor(`artist:${selected.artist}`)} disabled={!selected.artist || selected.artist === "unknown"}>{selected.artist || "Unknown"}</button></div>
+                <div><span>Artist</span><button className="viewer-metadata-link" onClick={() => selected.artist && selected.artist !== "unknown" && searchFor(`artist:${selected.artist}`)} disabled={!selected.artist || selected.artist === "unknown"}>{selected.artist || "Unknown"}</button>{selected.artist && selected.artist !== "unknown" && <button className="viewer-follow-artist" onClick={() => toggleFollowArtist(selected)}>{isFollowingArtist(selected.artist) ? "Following ✓" : "＋ Follow artist"}</button>}</div>
                 <div><span>Posted</span><strong>{formatDate(selected.createdAt)}</strong></div>
                 <div><span>Resolution</span><strong>{selected.width || "?"} × {selected.height || "?"}</strong></div>
                 <div><span>File size</span><strong>{formatFileSize(selected.fileSize)}</strong></div>
