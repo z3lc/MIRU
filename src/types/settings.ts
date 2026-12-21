@@ -21,6 +21,7 @@ export type Settings = {
   photoPrismUrl: string;
   photoPrismUsername: string;
   warpEnabled: boolean;
+  wireguardEnabled: boolean;
   autoFavouriteSaved: boolean;
   autoFavouriteDownloaded: boolean;
 };
