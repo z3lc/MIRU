@@ -122,6 +122,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Remove legacy unversioned IPA asset
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          legacy_asset="$(gh release view ios-experimental --json assets --jq '.assets[] | select(.name == "MIRU-iOS.ipa") | .name' || true)"
+          if [[ -n "$legacy_asset" ]]; then
+            gh release delete-asset ios-experimental "$legacy_asset" --yes
+          fi
+
       - name: Publish standalone iOS IPA release
         if: success()
         uses: softprops/action-gh-release@v2
