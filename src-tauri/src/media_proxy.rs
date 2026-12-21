@@ -178,7 +178,7 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
             return response(StatusCode::PAYLOAD_TOO_LARGE, "text/plain", Vec::new());
         }
         let declared_mime = remote.headers().get(header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("").split(';').next().unwrap_or("").trim().to_ascii_lowercase();
-        if !declared_mime.is_empty() && !is_supported_image_mime(&declared_mime) {
+        if !declared_mime.is_empty() && !is_supported_media_mime(&declared_mime) {
             return response(StatusCode::UNSUPPORTED_MEDIA_TYPE, "text/plain", Vec::new());
         }
         if request.method() == http::Method::HEAD {
@@ -245,8 +245,12 @@ fn encode_component(value: &str) -> String {
     encoded
 }
 
-fn is_supported_image_mime(mime: &str) -> bool {
-    matches!(mime, "image/jpeg" | "image/png" | "image/gif" | "image/webp" | "image/avif" | "image/bmp" | "image/tiff")
+fn is_supported_media_mime(mime: &str) -> bool {
+    matches!(
+        mime,
+        "image/jpeg" | "image/png" | "image/gif" | "image/webp" | "image/avif" | "image/bmp" | "image/tiff"
+            | "video/mp4" | "video/webm" | "video/ogg"
+    )
 }
 
 fn sniff_mime(bytes: &[u8]) -> Option<&'static str> {
@@ -256,7 +260,9 @@ fn sniff_mime(bytes: &[u8]) -> Option<&'static str> {
     else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") { Some("image/webp") }
     else if bytes.starts_with(b"BM") { Some("image/bmp") }
     else if bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*") { Some("image/tiff") }
+    else if bytes.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) { Some("video/webm") }
     else if bytes.get(4..8) == Some(b"ftyp") && matches!(bytes.get(8..12), Some(b"avif") | Some(b"avis")) { Some("image/avif") }
+    else if bytes.get(4..8) == Some(b"ftyp") && matches!(bytes.get(8..12), Some(b"isom") | Some(b"iso2") | Some(b"mp41") | Some(b"mp42") | Some(b"M4V ")) { Some("video/mp4") }
     else { None }
 }
 
@@ -274,7 +280,7 @@ fn read_cached(directory: &Path, url: &str) -> Option<(Vec<u8>, String)> {
     let body_start = mime_len.checked_add(1)?;
     if mime_len == 0 || body_start >= encoded.len() { return None; }
     let mime = std::str::from_utf8(encoded.get(1..body_start)?).ok()?.to_string();
-    if !is_supported_image_mime(&mime) { return None; }
+    if !is_supported_media_mime(&mime) { return None; }
     Some((encoded[body_start..].to_vec(), mime))
 }
 
