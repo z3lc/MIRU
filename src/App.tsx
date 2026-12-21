@@ -277,7 +277,7 @@ const warpUiMessage =
   settingsActive={settingsOpen}
   onClose={() => setMenuOpen(false)}
   onHome={goHome}
-  onReverseSearch={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setShowReverseImageSearch(true); setSelected(null); setMenuOpen(false); }}
+  onReverseSearch={() => { searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectHome(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setShowReverseImageSearch(true); setSelected(null); setMenuOpen(false); }}
   onForYou={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}
   onFollowing={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
   onFavourites={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFollowing(false); setShowFavourites(true); setMenuOpen(false); }}
