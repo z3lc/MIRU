@@ -20,7 +20,7 @@ type Props = {
   recentSearches: string[];
   changeQuery: (value: string) => string;
   setShowForYou: (value: boolean) => void;
-  setShowFavourites: (value: boolean) => void;
+  setShowFavourites: (value: boolean) => void;\n  setShowFollowing: (value: boolean) => void;
   submitSearch: (value?: string) => void;
 };
 
@@ -42,7 +42,7 @@ export function SearchBar({
   source, searchTags, tagDraft, setTagDraft, inputRef, commitSearchTags,
   commitSearchTag, removeSearchTag, setSearchTags, setQuery, setPage,
   historyOpen, setHistoryOpen, recentSearches, changeQuery, setShowForYou,
-  setShowFavourites, submitSearch,
+  setShowFavourites, setShowFollowing, submitSearch,
 }: Props) {
   const searchRef = useRef<HTMLDivElement>(null);
   const [suggestions, setSuggestions] = useState<TagSuggestion[]>([]);
