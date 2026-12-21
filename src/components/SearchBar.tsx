@@ -47,6 +47,7 @@ export function SearchBar({
   const [suggestions, setSuggestions] = useState<TagSuggestion[]>([]);
   const [activeSuggestion, setActiveSuggestion] = useState(0);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [suggestionsError, setSuggestionsError] = useState("");
   const requestSequence = useRef(0);
   const draftParts = tagDraft.trim().split(/\s+/).filter(Boolean);
   const currentToken = draftParts[draftParts.length - 1] ?? "";
@@ -68,6 +69,7 @@ export function SearchBar({
     if (!AUTOCOMPLETE_SOURCES.includes(source) || currentToken.length < 3) {
       setSuggestions([]);
       setSuggestionsLoading(false);
+      setSuggestionsError("");
       setActiveSuggestion(0);
       return;
     }
@@ -75,6 +77,7 @@ export function SearchBar({
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setSuggestionsLoading(true);
+      setSuggestionsError("");
       try {
         const contextTags = [...searchTags, ...draftParts.slice(0, -1)];
         const results = await getTagSuggestions(source, currentToken, contextTags);
@@ -82,8 +85,12 @@ export function SearchBar({
           setSuggestions(results);
           setActiveSuggestion(0);
         }
-      } catch {
-        if (!cancelled && requestId === requestSequence.current) setSuggestions([]);
+      } catch (error) {
+        console.error("[MIRU autocomplete]", source, currentToken, error);
+        if (!cancelled && requestId === requestSequence.current) {
+          setSuggestions([]);
+          setSuggestionsError(String(error));
+        }
       } finally {
         if (!cancelled && requestId === requestSequence.current) setSuggestionsLoading(false);
       }
@@ -242,6 +249,9 @@ export function SearchBar({
       )}
       {historyOpen && suggestionsLoading && currentToken.length >= 3 && suggestions.length === 0 && (
         <div className="tag-autocomplete-status">Looking for tags…</div>
+      )}
+      {historyOpen && suggestionsError && currentToken.length >= 3 && (
+        <div className="tag-autocomplete-status" role="status">Autocomplete failed: {suggestionsError}</div>
       )}
 
       {(searchTags.length > 0 || tagDraft) && (
