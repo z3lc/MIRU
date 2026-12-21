@@ -23,7 +23,7 @@ type Props = {
   submitSearch: (value?: string) => void;
 };
 
-const AUTOCOMPLETE_SOURCES = ["Danbooru", "Yande.re", "Konachan", "Sakugabooru", "Genboard"];
+const AUTOCOMPLETE_SOURCES = ["All", "Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard"];
 
 function categoryLabel(category?: string | null) {
   if (!category) return "";
@@ -90,6 +90,8 @@ export function SearchBar({
     setHistoryOpen(false);
     inputRef.current?.focus();
   }
+
+  const showRecentSearches = historyOpen && recentSearches.length > 0;
 
   return (
     <div className="search tag-search">
@@ -195,7 +197,9 @@ export function SearchBar({
       </div>
 
       {suggestions.length > 0 && (
-        <div className="tag-autocomplete" role="listbox" aria-label="Tag suggestions">
+        <section className="search-panel-section autocomplete-section">
+          <div className="search-panel-heading">SUGGESTIONS</div>
+          <div className="tag-autocomplete" role="listbox" aria-label="Tag suggestions">
           {suggestions.map((suggestion, index) => (
             <button
               key={suggestion.name}
@@ -213,12 +217,15 @@ export function SearchBar({
                   {suggestion.count.toLocaleString()} {suggestion.count === 1 ? "post" : "posts"}
                 </span>
               )}
-              {categoryLabel(suggestion.category) && (
+              {suggestion.providers?.length ? (
+                <span className="tag-suggestion-category">{suggestion.providers.join(", ")}</span>
+              ) : categoryLabel(suggestion.category) ? (
                 <span className="tag-suggestion-category">{categoryLabel(suggestion.category)}</span>
-              )}
+              ) : null}
             </button>
           ))}
-        </div>
+          </div>
+        </section>
       )}
       {suggestionsLoading && currentToken.length >= 2 && suggestions.length === 0 && (
         <div className="tag-autocomplete-status">Looking for tags…</div>
@@ -241,26 +248,30 @@ export function SearchBar({
         </button>
       )}
 
-      {historyOpen && recentSearches.length > 0 && suggestions.length === 0 && (
-        <div className="search-history">
-          <div className="search-history-heading">RECENT SEARCHES</div>
-          {recentSearches.map(search => (
-            <button
-              key={search}
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => {
-                const nextQuery = changeQuery(search);
-                setShowForYou(false);
-                setShowFavourites(false);
-                setHistoryOpen(false);
-                submitSearch(nextQuery);
-              }}
-            >
-              <span>↺</span>
-              {search}
-            </button>
-          ))}
-        </div>
+      {showRecentSearches && (
+        <section className="search-panel-section search-history">
+          <div className="search-panel-heading">RECENT SEARCHES</div>
+          <div className="search-history-chips">
+            {recentSearches.map(search => (
+              <button
+                className="recent-search-chip"
+                key={search}
+                title={search}
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => {
+                  const nextQuery = changeQuery(search);
+                  setShowForYou(false);
+                  setShowFavourites(false);
+                  setHistoryOpen(false);
+                  submitSearch(nextQuery);
+                }}
+              >
+                <span aria-hidden="true">↺</span>
+                {search}
+              </button>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );
