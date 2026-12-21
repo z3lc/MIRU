@@ -21,6 +21,7 @@ export function useFollowing() {
 
   useEffect(() => {
     localStorage.setItem("miru-followed-artists", JSON.stringify(followedArtists));
+    window.dispatchEvent(new Event("miru-server-local-change"));
   }, [followedArtists]);
 
   useEffect(() => {
