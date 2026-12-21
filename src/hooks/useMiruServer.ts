@@ -86,6 +86,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
   const [lastSync,setLastSync]=useState<number|null>(null);
   const [error,setError]=useState("");
   const running=useRef(false);
+  const syncTimer=useRef<number|null>(null);
   const onlineRef=useRef<boolean|null>(null);
   const urlRef=useRef(serverUrlState);
   urlRef.current=serverUrlState;
@@ -177,6 +178,21 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
     localStorage.removeItem("miru-server-initialised");
     setPaired(false); setError("");
   },[]);
+
+  useEffect(()=>{
+    const onLocalChange=()=>{
+      if(syncTimer.current!==null) window.clearTimeout(syncTimer.current);
+      syncTimer.current=window.setTimeout(()=>{
+        syncTimer.current=null;
+        void sync();
+      },400);
+    };
+    window.addEventListener("miru-server-local-change",onLocalChange);
+    return ()=>{
+      window.removeEventListener("miru-server-local-change",onLocalChange);
+      if(syncTimer.current!==null) window.clearTimeout(syncTimer.current);
+    };
+  },[sync]);
 
   useEffect(()=>{
 
