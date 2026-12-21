@@ -95,6 +95,7 @@ export default function App() {
       restoringSearchTab.current = false;
       return;
     }
+    if (!searchTabs.activeTabId) return;
     searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page });
   }, [query, searchTags, tagDraft, source, page, searchTabs.activeTabId]);
 
@@ -118,6 +119,8 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
   }
 
   function goHome() {
+    restoringSearchTab.current = true;
+    searchTabs.selectHome();
     setSelected(null);
     setSettingsOpen(false);
     setShowDownloads(false);
@@ -243,7 +246,7 @@ const warpUiMessage =
   open={menuOpen}
   downloadsCount={downloads.length}
   favouritesCount={favourites.length}
-  homeActive={!settingsOpen && !showDownloads && !showFavourites && !showForYou}
+  homeActive={!settingsOpen && !showDownloads && !showFavourites && !showForYou && !searchTabs.activeTabId}
   forYouActive={showForYou}
   favouritesActive={showFavourites}
   downloadsActive={showDownloads}
