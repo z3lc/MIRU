@@ -867,9 +867,10 @@ async fn autocomplete_tags(
         .collect();
 
     let source_ref = source.as_str();
-    // Counts are the expensive part of autocomplete. Only enrich the three
-    // strongest suggestions; remaining names are still useful immediately.
-    // Per-provider throttling and a ten-minute cache prevent repeat requests.
+    // Xbooru includes an exact post count on every tag in its DAPI response.
+    // Do not issue three extra post-count requests for those suggestions.
+    // For other providers, enrich the strongest suggestions where supported.
+    if !is_xbooru {
     for suggestion in suggestions.iter_mut().take(3) {
         let mut tags = context.clone();
         if !tags.iter().any(|tag| tag.eq_ignore_ascii_case(&suggestion.name)) {
@@ -879,6 +880,7 @@ async fn autocomplete_tags(
         if let Some(count) = count_tag_query(&client, source_ref, &query).await {
             suggestion.count = Some(count);
         }
+    }
     }
     Ok(suggestions)
 }
