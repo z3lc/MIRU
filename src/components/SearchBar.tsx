@@ -65,7 +65,7 @@ export function SearchBar({
 
   useEffect(() => {
     const requestId = ++requestSequence.current;
-    if (!AUTOCOMPLETE_SOURCES.includes(source) || currentToken.length < 2) {
+    if (!AUTOCOMPLETE_SOURCES.includes(source) || currentToken.length < 3) {
       setSuggestions([]);
       setSuggestionsLoading(false);
       setActiveSuggestion(0);
@@ -87,7 +87,7 @@ export function SearchBar({
       } finally {
         if (!cancelled && requestId === requestSequence.current) setSuggestionsLoading(false);
       }
-    }, 220);
+    }, 450);
 
     return () => {
       cancelled = true;
@@ -243,7 +243,7 @@ export function SearchBar({
           </div>
         </section>
       )}
-      {historyOpen && suggestionsLoading && currentToken.length >= 2 && suggestions.length === 0 && (
+      {historyOpen && suggestionsLoading && currentToken.length >= 3 && suggestions.length === 0 && (
         <div className="tag-autocomplete-status">Looking for tags…</div>
       )}
 
