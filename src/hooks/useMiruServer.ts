@@ -63,6 +63,21 @@ function readBaseline():Record<string,string> {
   try { return JSON.parse(localStorage.getItem("miru-server-baseline")||"{}"); } catch { return {}; }
 }
 
+async function syncRequest(base:string,since:number,changes:{namespace:string;key:string;value:string;deleted:boolean}[]):Promise<SyncResult> {
+  const batches=changes.length?Array.from({length:Math.ceil(changes.length/50)},(_,index)=>changes.slice(index*50,(index+1)*50)):[[]];
+  const received:Change[]=[];
+  let cursor=since;
+  for(const batch of batches) {
+    let page=await invoke<SyncResult>("miru_server_sync",{serverUrl:base,since:cursor,changes:batch});
+    received.push(...page.changes); cursor=page.cursor;
+    while(page.hasMore) {
+      page=await invoke<SyncResult>("miru_server_sync",{serverUrl:base,since:cursor,changes:[]});
+      received.push(...page.changes); cursor=page.cursor;
+    }
+  }
+  return {changes:received,cursor,hasMore:false};
+}
+
 export function useMiruServer(onUnavailable:(message:string)=>void) {
   const [serverUrlState,setServerUrlState]=useState(()=>localStorage.getItem("miru-server-url")||"");
   const [online,setOnline]=useState<boolean|null>(null);
@@ -94,26 +109,17 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
         const keys=new Set([...Object.keys(baseline),...Object.keys(local)]);
         for(const key of keys) if(local[key]!==baseline[key]) pending.push({namespace:"localstorage",key,value:local[key]??"",deleted:local[key]===undefined});
       }
-      const result=await invoke<SyncResult>("miru_server_sync",{serverUrl:base,since:cursor,changes:pending});
+      const result=await syncRequest(base,cursor,pending);
       let remote=[...result.changes];
       let nextCursor=result.cursor;
-      let hasMore=result.hasMore;
-      while(hasMore) {
-        const page=await invoke<SyncResult>("miru_server_sync",{serverUrl:base,since:nextCursor,changes:[]});
-        remote.push(...page.changes); nextCursor=page.cursor; hasMore=page.hasMore;
-      }
       const seen=new Set(remote.filter(change=>change.namespace==="localstorage").map(change=>change.key));
       for(const change of remote) applyChange(change);
       if(firstSync) {
         local=snapshot();
         const initialUploads=Object.entries(local).filter(([key])=>!seen.has(key)).map(([key,value])=>({namespace:"localstorage",key,value,deleted:false}));
         if(initialUploads.length) {
-          const upload=await invoke<SyncResult>("miru_server_sync",{serverUrl:base,since:nextCursor,changes:initialUploads});
-          remote=[...upload.changes]; nextCursor=upload.cursor; hasMore=upload.hasMore;
-          while(hasMore) {
-            const page=await invoke<SyncResult>("miru_server_sync",{serverUrl:base,since:nextCursor,changes:[]});
-            remote.push(...page.changes); nextCursor=page.cursor; hasMore=page.hasMore;
-          }
+          const upload=await syncRequest(base,nextCursor,initialUploads);
+          remote=[...upload.changes]; nextCursor=upload.cursor;
           for(const change of remote) applyChange(change);
         }
         localStorage.setItem("miru-server-initialised","1");
