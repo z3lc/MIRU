@@ -99,6 +99,6 @@ export type TagSuggestion = {
   count?: number | null;
 };
 
-export async function getTagSuggestions(source: string, query: string) {
-  return invoke<TagSuggestion[]>("autocomplete_tags", { source, query });
+export async function getTagSuggestions(source: string, query: string, contextTags: string[] = []) {
+  return invoke<TagSuggestion[]>("autocomplete_tags", { source, query, contextTags });
 }
