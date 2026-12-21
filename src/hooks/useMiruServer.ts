@@ -173,7 +173,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
   },[]);
 
   useEffect(()=>{
-    if(!serverUrlState) return;
+
     void probe();
     const timer=window.setInterval(()=>void probe(),30000);
     const onVisible=()=>{if(document.visibilityState==="visible") void probe();};
