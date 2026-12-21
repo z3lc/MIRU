@@ -209,7 +209,7 @@ export function SearchBar({
             }
           }}
           onFocus={() => setHistoryOpen(true)}
-          placeholder={searchTags.length ? "Add another tag..." : "Search tags..."}
+          placeholder={searchTags.length ? "Add another tag..." : "Search tags or user:..."}
           spellCheck={false}
           autoComplete="off"
         />
@@ -236,7 +236,7 @@ export function SearchBar({
       {historyOpen && (suggestions.length > 0 || userMode) && (
         <section className="search-panel-section autocomplete-section">
           <div className="search-panel-heading">{userMode ? "USERS" : "TAGS"}</div>
-          <div className="tag-autocomplete" role="listbox" aria-label="Tag suggestions">
+          <div className="tag-autocomplete" role="listbox" aria-label={userMode ? "User suggestions" : "Tag suggestions"}>
           {userMode && suggestions.length === 0 && !suggestionsLoading && <div className="tag-autocomplete-status">Type at least two characters of a Danbooru username.</div>}
           {suggestions.map((suggestion, index) => (
             <button
