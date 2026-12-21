@@ -27,7 +27,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const [recentSearches, setRecentSearches] = useState<string[]>(() => readStored("miru-recent-searches", []));
   const [searchCounts, setSearchCounts] = useState<Record<string, number>>(() => readStored("miru-search-counts", {}));
   const lastCountedQuery = useRef("");
-  const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : showFollowing ? (followedArtists.length > 1 ? [followedArtists.map(artist => `~artist:${artist}`).join(" ")] : followedArtists.map(artist => `artist:${artist}`)) : [submittedQuery.trim()];
+  const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : showFollowing ? followedArtists.map(artist => `artist:${artist}`) : [submittedQuery.trim()];
   const recommendationQueries = useMemo(() => Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
   const hasUserSearch = /(?:^|\s)user:[^\s]+/i.test(submittedQuery.trim());
   const selectedSources = hasUserSearch
