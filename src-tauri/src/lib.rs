@@ -772,7 +772,6 @@ async fn autocomplete_tags(
         .filter(|tag| !tag.is_empty() && tag.len() <= 128)
         .collect();
 
-    let client_ref = &client;
     let source_ref = source.as_str();
     // Counts are the expensive part of autocomplete. Only enrich the three
     // strongest suggestions; remaining names are still useful immediately.
