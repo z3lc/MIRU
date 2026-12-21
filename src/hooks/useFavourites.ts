@@ -103,7 +103,6 @@ export function useFavourites() {
       syncing.current = false;
     });
 
-    return () => { active = false; };
   }, [storageReady, favouritePosts, favourites, offlineFavourites]);
 
   function toggleFavourite(post: BooruPost) {
