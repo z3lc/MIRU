@@ -17,6 +17,7 @@ use wgproxyrs::{
 };
 
 const CONFIG_ENTRY: &str = "wireguard-config";
+const ENABLED_ENTRY: &str = "wireguard-enabled";
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(45);
 
 #[derive(Default)]
@@ -52,6 +53,20 @@ pub struct WireGuardConfigInfo {
     pub dns_servers: Vec<String>,
     pub has_ipv4_default_route: bool,
     pub has_ipv6_default_route: bool,
+}
+
+fn enabled_entry() -> Result<Entry, String> {
+    Entry::new("miru", ENABLED_ENTRY)
+        .map_err(|e| format!("Secure WireGuard state is unavailable: {e}"))
+}
+
+fn is_enabled() -> bool {
+    enabled_entry().and_then(|entry| entry.get_password().map_err(|e| e.to_string())).is_ok_and(|value| value == "true")
+}
+
+fn set_enabled(enabled: bool) -> Result<(), String> {
+    enabled_entry()?.set_password(if enabled { "true" } else { "false" })
+        .map_err(|e| format!("Could not save WireGuard state securely: {e}"))
 }
 
 fn config_entry() -> Result<Entry, String> {
@@ -103,12 +118,20 @@ impl WireGuardManager {
         let runtime = self.runtime.lock()
             .map_err(|_| "WireGuard state lock failed.".to_string())?;
         let Some(runtime) = runtime.as_ref() else {
+            let configured = config_entry().and_then(|entry| entry.get_password().map_err(|e| e.to_string())).is_ok();
+            let enabled = is_enabled();
             return Ok(WireGuardStatus {
-                configured: false,
-                enabled: false,
+                configured,
+                enabled,
                 connected: false,
                 starting: false,
-                message: "WireGuard is disconnected.".into(),
+                message: if enabled {
+                    "WireGuard is enabled but not connected. MIRU network requests are blocked.".into()
+                } else if configured {
+                    "Configuration imported. WireGuard is disconnected.".into()
+                } else {
+                    "Import a WireGuard configuration to get started.".into()
+                },
                 proxy_address: None,
                 handshake_age_seconds: None,
             });
@@ -231,6 +254,7 @@ impl WireGuardManager {
     }
 
     async fn start_saved(&self) -> Result<WireGuardStatus, String> {
+        set_enabled(true)?;
         let text = config_entry()?.get_password()
             .map_err(|e| format!("No saved WireGuard configuration is available: {e}"))?;
         self.start_inner(&text).await
@@ -263,7 +287,9 @@ pub async fn wireguard_start(manager: State<'_, WireGuardManager>) -> Result<Wir
 pub async fn wireguard_stop(manager: State<'_, WireGuardManager>) -> Result<WireGuardStatus, String> {
     let manager = manager.inner();
     let _operation = manager.operation.lock().await;
-    manager.stop_inner().await
+    let _ = manager.stop_inner().await?;
+    set_enabled(false)?;
+    manager.status()
 }
 
 #[tauri::command]
@@ -271,11 +297,30 @@ pub fn wireguard_status(manager: State<'_, WireGuardManager>) -> Result<WireGuar
     manager.status()
 }
 
+impl WireGuardManager {
+    pub fn proxy_url(&self) -> Result<Option<String>, String> {
+        if !is_enabled() {
+            return Ok(None);
+        }
+        let runtime = self.runtime.lock()
+            .map_err(|_| "WireGuard state lock failed.".to_string())?;
+        let Some(runtime) = runtime.as_ref() else {
+            return Err("WireGuard is enabled but disconnected. MIRU network requests are blocked.".into());
+        };
+        if !runtime.engine.is_up() {
+            return Err("WireGuard tunnel is not connected. MIRU network requests are blocked.".into());
+        }
+        Ok(Some(format!("socks5h://{}", runtime.proxy_address)))
+    }
+}
+
 #[tauri::command]
 pub async fn wireguard_clear(manager: State<'_, WireGuardManager>) -> Result<WireGuardStatus, String> {
     let manager = manager.inner();
     let _operation = manager.operation.lock().await;
-    let status = manager.stop_inner().await?;
+    let _ = manager.stop_inner().await?;
+    set_enabled(false)?;
+    let status = manager.status()?;
     match config_entry()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(status),
         Err(error) => Err(format!("Could not remove the saved WireGuard configuration: {error}")),
