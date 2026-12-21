@@ -625,13 +625,15 @@ async fn autocomplete_tags(
         .filter(|tag| !tag.is_empty() && tag.len() <= 128)
         .collect();
 
+    let client_ref = &client;
+    let source_ref = source.as_str();
     let count_futures = suggestions.iter().map(|suggestion| {
         let mut tags = context.clone();
         if !tags.iter().any(|tag| tag.eq_ignore_ascii_case(&suggestion.name)) {
             tags.push(suggestion.name.clone());
         }
         let query = tags.join(" ");
-        async move { count_tag_query(&client, &source, &query).await }
+        async move { count_tag_query(client_ref, source_ref, &query).await }
     });
     let counts = futures_util::future::join_all(count_futures).await;
 
