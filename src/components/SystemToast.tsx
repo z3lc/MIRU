@@ -11,7 +11,7 @@ export function SystemToast({message,onDismiss}:{message:string|null;onDismiss:(
     return ()=>{window.clearTimeout(exit);window.clearTimeout(dismiss);};
   },[message,onDismiss]);
   if(!message) return null;
-  return <div className="download-toasts"><article className={`download-toast system-toast ${exiting?"exiting":""}`}>
+  return <div className="download-toasts system-toast-container"><article className={`download-toast system-toast ${exiting?"exiting":""}`}>
     <span className="system-toast-icon"><CircleAlert size={19}/></span>
     <div className="download-toast-info"><strong>MIRU Server</strong><span>{message}</span></div>
     <button className="download-toast-action" onClick={onDismiss} aria-label="Dismiss notification"><X size={16}/></button>
