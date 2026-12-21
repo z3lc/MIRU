@@ -53,7 +53,7 @@ function applyChange(change:Change) {
   if(!change.deleted) {
     if(collection.kind==="ids") next.push(id);
     else if(typeof change.value==="string") {
-      try { const parsed:unknown=JSON.parse(change.value); if(parsed && typeof parsed==="object") next.push(parsed); } catch { /* Ignore malformed item. */ }
+      try { const parsed:unknown=JSON.parse(change.value); if(parsed && typeof parsed==="object") next.unshift(parsed); } catch { /* Ignore malformed item. */ }
     }
   }
   localStorage.setItem(collection.storage,JSON.stringify(next));
