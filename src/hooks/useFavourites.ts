@@ -48,7 +48,6 @@ export function useFavourites() {
       console.warn("MIRU could not open encrypted favourites:", error);
       if (active) setStorageReady(true);
     });
-    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -59,7 +58,6 @@ export function useFavourites() {
     });
     if (!missing.length) return;
 
-    let active = true;
     syncing.current = true;
     void (async () => {
       // Do not burn through the one-shot sync attempts while the saved
@@ -69,13 +67,9 @@ export function useFavourites() {
       while (network.enabled && !network.connected) {
         console.info("MIRU favourites: waiting for the WireGuard tunnel before syncing offline images...");
         await new Promise(resolve => window.setTimeout(resolve, 1000));
-        if (!active) return;
         network = await invoke<{ enabled: boolean; connected: boolean }>("wireguard_status");
       }
-      if (!active) return;
-
       for (const post of missing) {
-        if (!active) return;
         const key = postKey(post);
         if (!favouritesRef.current.includes(key)) continue;
         attemptedSync.current.add(key);
