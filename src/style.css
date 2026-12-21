@@ -3253,7 +3253,7 @@ button:disabled { opacity: .5; }
   white-space: nowrap;
   font-weight: 600;
 }
-.tag-suggestion-count {
+.tag-suggestion-icon { display: inline-flex; align-items: center; justify-content: center; color: #bca4e5; flex: 0 0 auto; }\n.tag-suggestion-count {
   grid-area: count;
   color: var(--muted);
   font-size: 10px;
