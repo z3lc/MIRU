@@ -304,9 +304,9 @@ fn post_url(source: &str, base: &str, id: u64) -> String {
                 base, id
             )
         }
-        "Gelbooru" | "TBIB" | "Realbooru" | "Xbooru" | "HypnoHub" => format!("{}/index.php?page=post&s=view&id={}", base, id),
+        "Gelbooru" | "TBIB" | "Xbooru" | "HypnoHub" => format!("{}/index.php?page=post&s=view&id={}", base, id),
         "3dbooru" | "Genboard" => format!("{}/post/show/{}", base, id),
-        "Twibooru" | "Derpibooru" => format!("{}/images/{}", base, id),
+
         "E-Shuushuu" => format!("{}/image/{}", base, id),
         _ => format!("{}/posts/{}", base, id),
     }
@@ -503,6 +503,291 @@ fn normalize_tag_query(input: &str) -> String {
 }
 
 
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TagSuggestion {
+    name: String,
+    category: Option<String>,
+    count: Option<u64>,
+}
+
+async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u64> {
+    let base = match source {
+        "Danbooru" => "https://danbooru.donmai.us",
+        "Yande.re" => "https://yande.re",
+        "Konachan" => "https://konachan.net",
+        "Sakugabooru" => "https://www.sakugabooru.com",
+        "Genboard" => "https://img.genshiken-itb.org",
+        // Safebooru's DAPI count endpoint is currently returning HTTP 404.
+        // Avoid repeatedly calling a route that is not working.
+        "Safebooru" => return None,
+        _ => return None,
+    };
+
+    static COUNT_CACHE: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, Option<u64>)>>> = std::sync::OnceLock::new();
+    let cache = COUNT_CACHE.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let cache_key = format!("{source}:{tags}");
+    {
+        let cache = cache.lock().await;
+        if let Some((created, value)) = cache.get(&cache_key) {
+            let ttl = if value.is_some() { 600 } else { 60 };
+            if created.elapsed() < std::time::Duration::from_secs(ttl) {
+                return *value;
+            }
+        }
+    }
+
+    // Keep count requests to one per second per provider. Danbooru explicitly
+    // recommends around this sustained rate for API clients.
+    static COUNT_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
+    let last_requests = COUNT_LAST.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    {
+        let mut last_requests = last_requests.lock().await;
+        if let Some(last) = last_requests.get(source) {
+            let elapsed = last.elapsed();
+            if elapsed < std::time::Duration::from_secs(1) {
+                tokio::time::sleep(std::time::Duration::from_secs(1) - elapsed).await;
+            }
+        }
+        last_requests.insert(source.to_string(), std::time::Instant::now());
+    }
+
+    let response = if source == "Danbooru" {
+        client.get(format!("{base}/counts/posts.json"))
+            .query(&[("tags", tags)])
+            .send().await
+    } else {
+        client.get(format!("{base}/post.xml"))
+            .query(&[("tags", tags), ("limit", "1")])
+            .send().await
+    };
+
+    let response = match response {
+        Ok(response) => response,
+        Err(error) => {
+            #[cfg(debug_assertions)]
+            eprintln!("[MIRU tag count] source={source} request failed: {error}");
+            cache.lock().await.insert(cache_key, (std::time::Instant::now(), None));
+            return None;
+        }
+    };
+
+    let status = response.status();
+    if !status.is_success() {
+        #[cfg(debug_assertions)]
+        eprintln!("[MIRU tag count] source={source} HTTP {status} tags={tags:?}");
+        cache.lock().await.insert(cache_key, (std::time::Instant::now(), None));
+        return None;
+    }
+
+    let count = if source == "Danbooru" {
+        match response.json::<Value>().await {
+            Ok(payload) => payload.get("counts")
+                .and_then(|counts| counts.get("posts"))
+                .and_then(|posts| posts.as_u64().or_else(|| posts.as_str()?.parse().ok())),
+            Err(error) => {
+                #[cfg(debug_assertions)]
+                eprintln!("[MIRU tag count] source={source} invalid JSON: {error}");
+                None
+            }
+        }
+    } else {
+        match response.text().await {
+            Ok(body) => {
+                // Moebooru and Safebooru return the total as an attribute on
+                // the XML root: <posts count="123" offset="0">.
+                let root_start = body.find("<posts")?;
+                let root_end = body[root_start..].find('>')? + root_start;
+                let root = &body[root_start..root_end];
+                let count_start = root.find("count=")? + "count=".len();
+                let quote = root.as_bytes().get(count_start).copied()?;
+                if quote != b'"' {
+                    None
+                } else {
+                    let value_start = count_start + 1;
+                    let value_end = root[value_start..].find('"')? + value_start;
+                    root[value_start..value_end].parse().ok()
+                }
+            }
+            Err(error) => {
+                #[cfg(debug_assertions)]
+                eprintln!("[MIRU tag count] source={source} XML read failed: {error}");
+                None
+            }
+        }
+    };
+
+    #[cfg(debug_assertions)]
+    if count.is_none() {
+        eprintln!("[MIRU tag count] source={source} could not parse count for tags={tags:?}");
+    }
+
+    cache.lock().await.insert(cache_key, (std::time::Instant::now(), count));
+    count
+}
+
+#[tauri::command]
+async fn autocomplete_tags(
+    app: AppHandle,
+    source: String,
+    query: String,
+    context_tags: Vec<String>,
+) -> Result<Vec<TagSuggestion>, String> {
+    let query = query.trim().to_lowercase();
+    if query.chars().count() < 2 {
+        return Ok(Vec::new());
+    }
+    if query.len() > 64 || !query.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-') {
+        return Ok(Vec::new());
+    }
+
+    let (base, is_danbooru, is_safebooru) = match source.as_str() {
+        "Danbooru" => ("https://danbooru.donmai.us", true, false),
+        "Yande.re" => ("https://yande.re", false, false),
+        "Konachan" => ("https://konachan.net", false, false),
+        "Sakugabooru" => ("https://www.sakugabooru.com", false, false),
+        "Genboard" => ("https://img.genshiken-itb.org", false, false),
+        "Safebooru" => ("https://safebooru.org", false, true),
+        _ => return Ok(Vec::new()),
+    };
+
+    let manager = app.state::<warp::WarpManager>();
+    let client = manager.build_booru_client()?;
+    let mut suggestions = Vec::new();
+
+    if is_safebooru {
+        // Safebooru's Gelbooru-style tag browser exposes prefix suggestions
+        // as links on its tag-list page rather than a JSON autocomplete API.
+        let response = client.get(format!("{base}/index.php")).query(&[
+            ("page", "tags"),
+            ("s", "list"),
+            ("tags", format!("{query}*").as_str()),
+            ("sort", "desc"),
+            ("order_by", "index_count"),
+        ])
+        .send().await
+        .map_err(|error| format!("Tag autocomplete request failed: {error}"))?
+        .error_for_status()
+        .map_err(|error| format!("Tag autocomplete returned an error: {error}"))?;
+
+        let body = response.text().await
+            .map_err(|error| format!("Could not read Safebooru tag suggestions: {error}"))?;
+
+        // Safebooru can emit relative or absolute post-list links, and HTML
+        // encodes query separators as &amp;. Parse href query parameters
+        // instead of depending on one exact serialized URL prefix.
+        let mut remaining = body.as_str();
+        while suggestions.len() < 10 {
+            let Some(href_start) = remaining.find("href=") else { break };
+            remaining = &remaining[href_start + "href=".len()..];
+            let Some(quote) = remaining.as_bytes().first().copied() else { break };
+            if quote != b'"' && quote != b'\'' {
+                continue;
+            }
+            remaining = &remaining[1..];
+            let Some(href_end) = remaining.find(quote as char) else { break };
+            let href = remaining[..href_end].replace("&amp;", "&");
+            remaining = &remaining[href_end + 1..];
+
+            let Some((_, query_string)) = href.split_once('?') else { continue };
+            let params: std::collections::HashMap<&str, &str> = query_string
+                .split('&')
+                .filter_map(|part| part.split_once('='))
+                .collect();
+            if params.get("page") != Some(&"post") || params.get("s") != Some(&"list") {
+                continue;
+            }
+            let Some(raw_name) = params.get("tags") else { continue };
+            let raw_name = raw_name.split('&').next().unwrap_or("");
+            let name = raw_name
+                .replace('+', "_")
+                .replace("%20", "_")
+                .replace("%2F", "/")
+                .replace("%2f", "/")
+                .replace("%3A", ":")
+                .replace("%3a", ":");
+            if name.starts_with(&query)
+                && name != "all"
+                && name != "order:random"
+                && name != "translation_request"
+                && !suggestions.iter().any(|item: &TagSuggestion| item.name == name)
+            {
+                suggestions.push(TagSuggestion {
+                    name,
+                    category: None,
+                    count: None,
+                });
+            }
+        }
+    } else {
+        let request = if is_danbooru {
+            client.get(format!("{base}/autocomplete.json")).query(&[
+                ("search[type]", "tag_query"),
+                ("search[query]", query.as_str()),
+                ("limit", "10"),
+            ])
+        } else {
+            let pattern = format!("{query}*");
+            client.get(format!("{base}/tag.json")).query(&[
+                ("name", pattern.as_str()),
+                ("limit", "10"),
+                ("order", "count"),
+            ])
+        };
+
+        let response = request
+            .header(reqwest::header::ACCEPT, "application/json")
+            .send()
+            .await
+            .map_err(|error| format!("Tag autocomplete request failed: {error}"))?
+            .error_for_status()
+            .map_err(|error| format!("Tag autocomplete returned an error: {error}"))?;
+
+        let payload: Value = response.json().await
+            .map_err(|error| format!("Could not read tag suggestions: {error}"))?;
+        let entries = payload.as_array().ok_or_else(|| "Tag autocomplete returned an unexpected response.".to_string())?;
+
+        for entry in entries {
+            let name = entry.get("value").and_then(Value::as_str)
+                .or_else(|| entry.get("name").and_then(Value::as_str))
+                .unwrap_or("")
+                .trim();
+            if name.is_empty() || !name.to_lowercase().starts_with(&query) {
+                continue;
+            }
+            let category = entry.get("category").or_else(|| entry.get("type"))
+                .map(|value| value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string()));
+            suggestions.push(TagSuggestion {
+                name: name.to_string(),
+                category,
+                count: None,
+            });
+            if suggestions.len() == 10 { break; }
+        }
+    }
+
+    let context: Vec<String> = context_tags.into_iter()
+        .map(|tag| tag.trim().to_string())
+        .filter(|tag| !tag.is_empty() && tag.len() <= 128)
+        .collect();
+
+    let source_ref = source.as_str();
+    // Counts are the expensive part of autocomplete. Only enrich the three
+    // strongest suggestions; remaining names are still useful immediately.
+    // Per-provider throttling and a ten-minute cache prevent repeat requests.
+    for suggestion in suggestions.iter_mut().take(3) {
+        let mut tags = context.clone();
+        if !tags.iter().any(|tag| tag.eq_ignore_ascii_case(&suggestion.name)) {
+            tags.push(suggestion.name.clone());
+        }
+        let query = tags.join(" ");
+        suggestion.count = count_tag_query(&client, source_ref, &query).await;
+    }
+    Ok(suggestions)
+}
+
+
 async fn fetch_source(
     client: &Client,
     source: &str,
@@ -539,12 +824,9 @@ async fn fetch_source(
         "e621" => ("https://e621.net", "/posts.json", "e621"),
         "e926" => ("https://e926.net", "/posts.json", "e621"),
         "Wallhaven" => ("https://wallhaven.cc", "/api/v1/search", "wallhaven"),
-        "Realbooru" => ("https://realbooru.com", "/index.php", "gelbooru"),
         "Xbooru" => ("https://xbooru.com", "/index.php", "gelbooru"),
         "Genboard" => ("https://img.genshiken-itb.org", "/post.json", "moebooru"),
         "HypnoHub" => ("https://hypnohub.net", "/index.php", "gelbooru"),
-        "Twibooru" => ("https://twibooru.org", "/search.json", "philomena"),
-        "Derpibooru" => ("https://derpibooru.org", "/search.json", "philomena"),
         "Bing Wallpapers" => ("https://www.bing.com", "/HPImageArchive.aspx", "bing"),
         _ => return Err("Unknown source".to_string()),
     };
@@ -566,7 +848,7 @@ async fn fetch_source(
             ("q", "index".to_string()),
             ("json", "1".to_string()),
             ("limit", "30".to_string()),
-            ("pid", if source == "Realbooru" || source == "Xbooru" { page.to_string() } else { (page - 1).to_string() }),
+            ("pid", if source == "Xbooru" { page.to_string() } else { (page - 1).to_string() }),
             ("tags", tags.to_string()),
         ],
         "e621" => vec![("limit", "30".to_string()), ("page", page.to_string()), ("tags", tags.to_string()), ("mode", "extended".to_string())],
@@ -578,8 +860,7 @@ async fn fetch_source(
             if let Some(color) = options.get("colors").filter(|value| value.len() == 6 && value.chars().all(|character| character.is_ascii_hexdigit())) { values.push(("colors", color.clone())); }
             values
         },
-        "philomena" => vec![("q", tags.to_string()), ("page", page.to_string()), ("per_page", "30".to_string()), ("filter_id", if source == "Derpibooru" { "56027" } else { "2" }.to_string())],
-        "bing" => vec![("format", "js".to_string()), ("idx", ((page - 1) * 8).to_string()), ("n", "8".to_string()), ("mkt", "en-GB".to_string())],
+        "bing" => vec![("format", "js".to_string()), ("idx", "0".to_string()), ("n", "8".to_string()), ("mkt", "en-GB".to_string()), ("uhd", "1".to_string()), ("uhdwidth", "3840".to_string()), ("uhdheight", "2160".to_string())],
         _ => vec![
             ("limit", "30".to_string()),
             ("page", page.to_string()),
@@ -599,7 +880,7 @@ async fn fetch_source(
             "application/json, text/javascript, */*; q=0.01",
         );
 
-    if api_type == "gelbooru" && source != "Realbooru" && source != "Xbooru" {
+    if api_type == "gelbooru" && source != "Xbooru" {
         let uid = credentials["userId"].as_str().unwrap_or("");
         let key = credentials["apiKey"].as_str().unwrap_or("");
         if !uid.is_empty() { request = request.query(&[("user_id", uid)]); }
@@ -700,7 +981,7 @@ async fn fetch_source(
     let total_pages = if api_type == "wallhaven" {
         data.get("meta").and_then(|meta| meta.get("last_page")).and_then(|value| value.as_u64()).and_then(|value| u32::try_from(value).ok())
     } else { None };
-    let posts = if api_type == "philomena" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else if api_type == "bing" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
+    let posts = if api_type == "bing" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
     let total_pages = if api_type == "bing" { Some(1) } else { total_pages };
     let limit = if api_type == "wallhaven" { 24usize } else if api_type == "bing" { 8usize } else { 30usize };
     let has_results = !posts.is_empty();
@@ -977,7 +1258,7 @@ async fn search_boorus(
     }
     
     let sources: Vec<&str> = if source == "All" {
-        vec!["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven", "Realbooru", "Xbooru", "Genboard", "Twibooru", "Derpibooru", "HypnoHub", "Bing Wallpapers"]
+        vec!["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven", "Xbooru", "Genboard", "HypnoHub", "Bing Wallpapers"]
     } else {
         vec![source.as_str()]
     };
@@ -1365,6 +1646,7 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
             search_boorus,
+            autocomplete_tags,
             source_credentials_store,
             source_credentials_clear,
             source_credentials_present,

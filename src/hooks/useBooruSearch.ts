@@ -41,12 +41,12 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const identity = JSON.stringify([source, selectedSources, activeQueries, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, settings.sourceOptions]);
   const appliedIdentity = useRef(identity);
   const pageCache = useRef(new Map<string, Map<number, { posts: BooruPost[]; errors: string[]; pagination: SearchPagination }>>());
+  const viewCache = useRef(new Map<string, { page: number; posts: BooruPost[]; errors: string[]; pagination: SearchPagination; knownPages: number[] }>());
   const navigationLock = useRef(false);
   const processedRevision = useRef(0);
 
   const selectSource = useCallback((value: string) => {
     setSource(value);
-    setPage(1);
     setValidationMessage("");
     if (showForYou) {
       setSearchRevision(revision => revision + 1);
@@ -67,16 +67,11 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
 
   const openForYou = useCallback(() => {
     setShowForYou(true);
-    setPage(1);
     setValidationMessage("");
     lastSubmission.current = "";
     if (recommendationQueries.length === 0) {
-      setPosts([]);
-      setErrors([]);
-      setPagination(emptyPagination(1));
-      setKnownPages([1]);
-      setLoading(false);
-      navigationLock.current = false;
+      // Let the identity switch save the current gallery before showing an empty For You view.
+      setSearchRevision(revision => revision + 1);
       return;
     }
     setSearchRevision(revision => revision + 1);
@@ -104,13 +99,26 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
 
   useEffect(() => {
     if (appliedIdentity.current === identity) return;
+    viewCache.current.set(appliedIdentity.current, { page, posts, errors, pagination, knownPages });
     appliedIdentity.current = identity;
-    pageCache.current.clear();
     navigationLock.current = false;
-    setPage(1);
-    setKnownPages([1]);
-    setPagination(emptyPagination(1));
-  }, [identity, page]);
+    const cachedView = viewCache.current.get(identity);
+    if (cachedView) {
+      setPage(cachedView.page);
+      setPosts(cachedView.posts);
+      setErrors(cachedView.errors);
+      setPagination(cachedView.pagination);
+      setKnownPages(cachedView.knownPages);
+    } else {
+      setPage(1);
+      setPosts([]);
+      setErrors([]);
+      setPagination(emptyPagination(1));
+      setKnownPages([1]);
+    }
+    // Keep pageCache intact so a temporarily hidden view can be restored instantly.
+    setSearchRevision(revision => revision + 1);
+  }, [identity]);
 
   const navigateToPage = useCallback((requested: number) => {
     const target = Math.max(1, pagination.totalPages ? Math.min(requested, pagination.totalPages) : requested);

@@ -46,7 +46,6 @@ export const SOURCES = [
   "e926",
   "Sakugabooru",
   "Wallhaven",
-  "Realbooru",
   "Xbooru",
   "Genboard",
   "HypnoHub",
@@ -65,7 +64,6 @@ export const SOURCE_INFO: Record<string, { description: string; limitation?: str
   "e926": { description: "SFW counterpart to e621. Detailed furry artwork and character tagging.", limitation: "Furry-focused and safe-only." },
   "Sakugabooru": { description: "Specialist anime animation archive. Excellent for keyframes, animators and animation artwork.", limitation: "Highly specialised; not a general wallpaper archive." },
   "Wallhaven": { description: "Excellent dedicated wallpaper archive. Great for 1440p, 4K, ultrawide and high-resolution artwork.", limitation: "Restricted content access may require an API key.", credentials: ["apiKey"] },
-  "Realbooru": { description: "Realbooru image archive.", limitation: "Original file links can be unavailable for some older posts." },
   "Xbooru": { description: "Anime image archive with Gelbooru style search.", limitation: "Cloudflare may deny requests with HTTP 403." },
   "Genboard": { description: "Genshiken ITB image archive." },
   "HypnoHub": { description: "HypnoHub image archive.", limitation: "Content is subject to the site's restrictions." },
@@ -91,4 +89,50 @@ export async function searchBoorus(
       nsfw,
     }
   );
+}
+
+export type TagSuggestion = {
+  name: string;
+  category?: string | null;
+  count?: number | null;
+  providers?: string[];
+};
+
+const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard"];
+
+export async function getTagSuggestions(source: string, query: string, contextTags: string[] = []) {
+  if (source !== "All") {
+    return invoke<TagSuggestion[]>("autocomplete_tags", { source, query, contextTags });
+  }
+
+  const results = await Promise.allSettled(
+    AUTOCOMPLETE_PROVIDERS.map(async provider => ({
+      provider,
+      suggestions: await invoke<TagSuggestion[]>("autocomplete_tags", {
+        source: provider,
+        query,
+        contextTags,
+      }),
+    }))
+  );
+
+  const merged = new Map<string, TagSuggestion>();
+  for (const result of results) {
+    if (result.status !== "fulfilled") continue;
+    for (const suggestion of result.value.suggestions) {
+      const key = suggestion.name.toLowerCase();
+      const existing = merged.get(key);
+      if (existing) {
+        existing.providers = [...(existing.providers ?? []), result.value.provider];
+        if (suggestion.count != null && (existing.count == null || suggestion.count > existing.count)) {
+          existing.count = suggestion.count;
+        }
+      } else {
+        merged.set(key, { ...suggestion, providers: [result.value.provider] });
+      }
+    }
+  }
+  return [...merged.values()]
+    .sort((a, b) => (b.count ?? -1) - (a.count ?? -1))
+    .slice(0, 10);
 }

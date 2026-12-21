@@ -2,7 +2,6 @@ import { useLayoutEffect } from "react";
 import type { BooruPost } from "../booru";
 import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
 import { deactivateGalleryMediaPreviews } from "./GalleryMedia";
-import { isIos } from "../lib/platform";
 
 type Props = {
   selected: BooruPost | null;
@@ -14,105 +13,112 @@ type Props = {
   setShowFavourites: (value: boolean) => void;
   toggleFavourite: (post: BooruPost) => void;
   favourites: string[];
+  saveImage: (post: BooruPost) => Promise<void>;
+  addToPhotoPrism: (post: BooruPost) => Promise<void>;
   openPostActions: (post: BooruPost) => void;
 };
 
-export function ImageViewer({ selected, closeViewer, moveViewer, changeQuery, submitSearch, setShowForYou, setShowFavourites, toggleFavourite, favourites, openPostActions }: Props) {
+function formatFileSize(bytes?: number) {
+  if (!bytes || bytes <= 0) return "Unknown";
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function formatDate(value?: string | number) {
+  if (!value) return "Unknown";
+  const date = typeof value === "number"
+    ? new Date(value < 1e12 ? value * 1000 : value)
+    : new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unknown";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+}
+
+export function ImageViewer({
+  selected, closeViewer, moveViewer, changeQuery, submitSearch,
+  setShowForYou, setShowFavourites, toggleFavourite, favourites,
+  saveImage, addToPhotoPrism, openPostActions,
+}: Props) {
   useLayoutEffect(() => {
     if (selected) deactivateGalleryMediaPreviews();
   }, [selected]);
 
   if (!selected) return null;
+
+  const favourite = favourites.includes(postKey(selected));
+  const mediaUrl = displayMediaUrl(selected.imageUrl, selected.source);
+  const searchFor = (tag: string) => {
+    const nextQuery = changeQuery(tag);
+    setShowForYou(false);
+    setShowFavourites(false);
+    closeViewer();
+    submitSearch(nextQuery);
+  };
+
   return (
+    <div className="viewer" onClick={closeViewer}>
+      <section className="viewer-panel" role="dialog" aria-modal="true" aria-label={`Post ${selected.id} from ${selected.source}`} onClick={event => event.stopPropagation()}>
+        <header className="viewer-header">
+          <div className="viewer-heading">
+            <span className="viewer-eyebrow">POST</span>
+            <div><h2>#{selected.id}</h2><span>{selected.source}</span></div>
+          </div>
+          <div className="viewer-header-actions">
+            <a href={selected.postUrl} target="_blank" rel="noreferrer" className="viewer-original-link">Original post ↗</a>
+            <button className="viewer-close" onClick={closeViewer} aria-label="Close post">×</button>
+          </div>
+        </header>
 
-        <div className="viewer" onClick={closeViewer}>
-          <button className="viewer-close" onClick={closeViewer}>×</button>
-
-          <button
-            className="viewer-arrow left"
-            onClick={event => {
-              event.stopPropagation();
-              moveViewer(-1);
-            }}
-          >
-            ‹
-          </button>
-
-          <div
-            className="viewer-content"
-            onClick={event => event.stopPropagation()}
-          >
-            {selected.mediaKind === "video" ? (
-              <video
-                src={selected.imageUrl}
-                controls
-                autoPlay
-                playsInline
-              />
-            ) : (
-              <img
-                src={displayMediaUrl(selected.imageUrl, selected.source)}
-                referrerPolicy={imageReferrerPolicy(displayMediaUrl(selected.imageUrl, selected.source))}
-                alt={selected.tags.join(", ")}
-              />
-            )}
-
-            <div className="viewer-info">
-              <div className="viewer-tags">
-                {selected.tags.slice(0, 30).map(tag => (
-                  <button
-                    key={tag}
-                    onClick={() => {
-                      const nextQuery = changeQuery(tag);
-                      setShowForYou(false);
-                      setShowFavourites(false);
-                      closeViewer();
-                      submitSearch(nextQuery);
-                    }}
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </div>
-
-              <div className="viewer-bottom">
-                <span>
-                  {selected.source} · {selected.width || "?"} × {selected.height || "?"}
-                </span>
-
-                <div>
-                  {isIos() && <button onClick={() => openPostActions(selected)} aria-label="More image actions">•••</button>}
-                  <button
-                    onClick={() => toggleFavourite(selected)}
-                    className={
-                      favourites.includes(postKey(selected)) ? "saved" : ""
-                    }
-                  >
-                    ♥
-                  </button>
-
-                  <a
-                    href={selected.postUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    View post ↗
-                  </a>
-                </div>
-              </div>
+        <div className="viewer-layout">
+          <div className="viewer-media-column">
+            <div className="viewer-media-frame">
+              {selected.mediaKind === "video" ? (
+                <video src={selected.imageUrl} controls autoPlay playsInline />
+              ) : (
+                <img src={mediaUrl} referrerPolicy={imageReferrerPolicy(mediaUrl)} alt={selected.tags.join(", ")} />
+              )}
+            </div>
+            <button className="viewer-arrow left" onClick={() => moveViewer(-1)} aria-label="Previous post">‹</button>
+            <button className="viewer-arrow right" onClick={() => moveViewer(1)} aria-label="Next post">›</button>
+            <div className="viewer-media-caption">
+              <span>{selected.mediaKind === "video" ? "VIDEO" : selected.fileType || "IMAGE"}</span>
+              <span>{selected.width || "?"} × {selected.height || "?"}</span>
             </div>
           </div>
 
-          <button
-            className="viewer-arrow right"
-            onClick={event => {
-              event.stopPropagation();
-              moveViewer(1);
-            }}
-          >
-            ›
-          </button>
+          <aside className="viewer-details">
+            <section className="viewer-section viewer-primary-details">
+              <div className="viewer-section-heading"><h3>Details</h3><span>{selected.rating || "Unrated"}</span></div>
+              <div className="viewer-metadata-grid">
+                <div><span>Artist</span><button className="viewer-metadata-link" onClick={() => selected.artist && selected.artist !== "unknown" && searchFor(`artist:${selected.artist}`)} disabled={!selected.artist || selected.artist === "unknown"}>{selected.artist || "Unknown"}</button></div>
+                <div><span>Posted</span><strong>{formatDate(selected.createdAt)}</strong></div>
+                <div><span>Resolution</span><strong>{selected.width || "?"} × {selected.height || "?"}</strong></div>
+                <div><span>File size</span><strong>{formatFileSize(selected.fileSize)}</strong></div>
+                <div><span>Score</span><strong>{Number.isFinite(selected.score) ? selected.score : "Unknown"}</strong></div>
+                <div><span>Format</span><strong>{selected.fileType || selected.mediaKind}</strong></div>
+              </div>
+            </section>
+
+            <section className="viewer-section">
+              <div className="viewer-section-heading"><h3>Description</h3></div>
+              <p className="viewer-description">This provider doesn't supply a separate post description.</p>
+            </section>
+
+            <section className="viewer-section viewer-tag-section">
+              <div className="viewer-section-heading"><h3>Tags</h3><span>{selected.tags.length}</span></div>
+              <div className="viewer-tags">
+                {selected.tags.map(tag => <button key={tag} onClick={() => searchFor(tag)}>{tag.replaceAll("_", " ")}</button>)}
+              </div>
+            </section>
+
+            <section className="viewer-actions">
+              <button className="viewer-action-primary" onClick={() => void saveImage(selected)}><span>↓</span><strong>Download</strong></button>
+              <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}><span>☁</span><strong>Add to PhotoPrism</strong></button>
+              <button className={`viewer-action-favourite ${favourite ? "saved" : ""}`} onClick={() => toggleFavourite(selected)}><span>{favourite ? "♥" : "♡"}</span>{favourite ? "Favourited" : "Add to favourites"}</button>
+              <button className="viewer-action-more" onClick={() => openPostActions(selected)}>More actions ···</button>
+            </section>
+          </aside>
         </div>
-      
+      </section>
+    </div>
   );
 }
