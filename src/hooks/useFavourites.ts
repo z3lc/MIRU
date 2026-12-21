@@ -18,6 +18,7 @@ export function useFavourites() {
   const [storageReady, setStorageReady] = useState(false);
   const favouritesRef = useRef(favourites);
   const attemptedSync = useRef(new Set<string>());
+  const removedDuringSync = useRef(new Set<string>());
   const syncing = useRef(false);
   favouritesRef.current = favourites;
 
@@ -59,7 +60,6 @@ export function useFavourites() {
     if (!missing.length) return;
 
     syncing.current = true;
-    let active = true;
     void (async () => {
       for (const post of missing) {
         const key = postKey(post);
@@ -70,7 +70,7 @@ export function useFavourites() {
         } catch (error) {
           console.warn(`MIRU could not create an offline copy of ${key}:`, error);
         }
-        if (!favouritesRef.current.includes(key)) {
+        if (!favouritesRef.current.includes(key) || removedDuringSync.current.has(key)) {
           try { await invoke("favourite_remove", { key }); }
           catch (error) { console.warn(`MIRU could not remove ${key} from offline storage:`, error); }
         }
@@ -78,7 +78,6 @@ export function useFavourites() {
 
       try {
         const records = await invoke<FavouriteRecord[]>("favourite_list");
-        if (!active) return;
         const stored = new Map(records.map(record => [postKey(record.post), record.post]));
         setOfflineFavourites(records.filter(record => record.offlineAvailable).map(record => postKey(record.post)));
         setFavouritePosts(current => current.map(post => stored.get(postKey(post)) ?? post));
@@ -93,8 +92,6 @@ export function useFavourites() {
     })().finally(() => {
       syncing.current = false;
     });
-
-    return () => { active = false; };
   }, [storageReady, favouritePosts, favourites, offlineFavourites]);
 
   function toggleFavourite(post: BooruPost) {
@@ -105,10 +102,13 @@ export function useFavourites() {
       setFavouritePosts(current => current.filter(item => postKey(item) !== key));
       setOfflineFavourites(current => current.filter(item => item !== key));
       attemptedSync.current.delete(key);
+      removedDuringSync.current.add(key);
       void invoke("favourite_remove", { key }).catch(error => {
         console.warn(`MIRU could not remove encrypted favourite ${key}:`, error);
       });
     } else {
+      removedDuringSync.current.delete(key);
+      attemptedSync.current.delete(key);
       setFavourites(current => [...current, key]);
       setFavouritePosts(current => [post, ...current.filter(item => postKey(item) !== key)]);
     }
