@@ -53,8 +53,9 @@ export function SearchBar({
   const requestSequence = useRef(0);
   const draftParts = tagDraft.trim().split(/\s+/).filter(Boolean);
   const currentToken = draftParts[draftParts.length - 1] ?? "";
-  const userMode = /^user:/i.test(currentToken);
-  const autocompleteQuery = userMode ? currentToken.slice(5) : currentToken;
+  const userMode = /^(?:user|profile):/i.test(currentToken);
+  const userPrefix = currentToken.toLowerCase().startsWith("profile:") ? "profile:" : "user:";
+  const autocompleteQuery = userMode ? currentToken.slice(userPrefix.length) : currentToken;
 
   useEffect(() => {
     function handleOutsidePointer(event: PointerEvent) {
@@ -85,7 +86,7 @@ export function SearchBar({
       try {
         const contextTags = [...searchTags, ...draftParts.slice(0, -1)];
         const results = userMode
-          ? (await getUserSuggestions(source, autocompleteQuery)).map(user => ({ name: `user:${user.name}`, category: "user" }))
+          ? (await getUserSuggestions(source, autocompleteQuery)).map(user => ({ name: `${userPrefix}${user.name}`, category: "user" }))
           : await getTagSuggestions(source, currentToken, contextTags);
         if (!cancelled && requestId === requestSequence.current) {
           setSuggestions(results);
