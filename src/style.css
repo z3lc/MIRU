@@ -3459,3 +3459,18 @@ button:disabled { opacity: .5; }
 .navigation-tab-close svg { width: 14px; height: 14px; }
 .navigation-tab:hover { background: var(--glass-hover); }
 .navigation-tab.active:hover { background: rgba(166, 126, 235, .2); }
+
+
+.viewer-offline-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 7px;
+  border: 1px solid rgba(135, 211, 170, .22);
+  border-radius: 6px;
+  background: rgba(67, 153, 108, .12);
+  color: #9cddb8;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  white-space: nowrap;
+}
