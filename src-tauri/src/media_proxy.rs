@@ -317,6 +317,10 @@ mod tests {
         assert!(permitted_url(&reqwest::Url::parse("https://assets.yande.re/image/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://cdn.donmai.us/original/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://wimg.rule34.xxx/images/1/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://img.genshiken-itb.org/images/1/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://xbooru.com/images/1/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://hypnohub.net/images/1/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://tse1.mm.bing.net/th?id=abc").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://api-cdn.rule34.xxx/images/1/abc.jpg").unwrap()));
         assert!(!permitted_url(&reqwest::Url::parse("http://files.yande.re/image/abc.jpg").unwrap()));
         assert!(!permitted_url(&reqwest::Url::parse("https://evil.example/image/abc.jpg").unwrap()));
