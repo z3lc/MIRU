@@ -706,6 +706,48 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
     count
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UserSuggestion {
+    name: String,
+}
+
+#[tauri::command]
+async fn autocomplete_users(
+    app: AppHandle,
+    source: String,
+    query: String,
+) -> Result<Vec<UserSuggestion>, String> {
+    if source != "All" && source != "Danbooru" {
+        return Ok(Vec::new());
+    }
+    let query = query.trim();
+    if query.chars().count() < 2 || query.len() > 64
+        || !query.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-')
+    {
+        return Ok(Vec::new());
+    }
+
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_booru_client(&wireguard)?;
+    let pattern = format!("{query}*");
+    let response = client
+        .get("https://danbooru.donmai.us/users.json")
+        .query(&[("search[name_matches]", pattern.as_str()), ("limit", "10"), ("search[order]", "name")])
+        .header(reqwest::header::ACCEPT, "application/json")
+        .send().await
+        .map_err(|error| format!("Danbooru user autocomplete request failed: {error}"))?
+        .error_for_status()
+        .map_err(|error| format!("Danbooru user autocomplete returned an error: {error}"))?;
+    let users: Vec<Value> = response.json().await
+        .map_err(|error| format!("Could not read Danbooru user suggestions: {error}"))?;
+    Ok(users.into_iter().filter_map(|user| {
+        let name = user.get("name").and_then(Value::as_str)?.trim();
+        if name.is_empty() { None } else { Some(UserSuggestion { name: name.to_string() }) }
+    }).collect())
+}
+
 #[tauri::command]
 async fn autocomplete_tags(
     app: AppHandle,
@@ -1742,6 +1784,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             search_boorus,
             autocomplete_tags,
+            autocomplete_users,
             source_credentials_store,
             source_credentials_clear,
             source_credentials_present,
