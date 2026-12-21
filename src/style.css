@@ -3270,44 +3270,70 @@ button:disabled { opacity: .5; }
   border: 1px solid var(--border-soft);
   border-radius: 12px;
   background: rgba(18, 15, 27, .48);
-  animation: panel-enter 180ms var(--ease);
 }
-.search-panel-section { padding: 8px; }
+.search-panel-section { padding: 10px; }
 .search-panel-heading {
-  padding: 3px 5px 8px;
+  padding: 2px 4px 9px;
   color: var(--muted);
   font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1px;
+  font-weight: 700;
+  letter-spacing: .08em;
 }
-.tag-autocomplete { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.tag-autocomplete {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
 .tag-suggestion {
-  display: inline-flex;
-  flex: 0 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name count" "category category";
   align-items: center;
-  justify-content: flex-start;
-  gap: 7px;
-  min-height: 32px;
-  max-width: 100%;
-  padding: 6px 11px;
-  border: 1px solid rgba(255,255,255,.09);
-  border-radius: 13px;
-  background: rgba(255,255,255,.045);
+  column-gap: 10px;
+  row-gap: 3px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 12px;
+  background: rgba(255,255,255,.035);
   color: var(--text);
   text-align: left;
   font-size: 11px;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition: background 120ms ease, border-color 120ms ease;
 }
 .tag-suggestion:hover,
 .tag-suggestion.active {
-  background: rgba(166,126,235,.12);
-  border-color: rgba(196,166,255,.25);
-  color: var(--accent-bright);
+  background: rgba(255,255,255,.075);
+  border-color: rgba(196,166,255,.2);
+  color: var(--text);
 }
-.tag-suggestion-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tag-suggestion-count { flex: 0 0 auto; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
-.tag-suggestion-hot { flex: 0 0 auto; font-size: 11px; line-height: 1; }
-.tag-suggestion-category { flex: 0 1 auto; color: var(--muted); font-size: 9px; text-transform: uppercase; white-space: nowrap; }
+.tag-suggestion-name {
+  grid-area: name;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.tag-suggestion-count {
+  grid-area: count;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tag-suggestion-category {
+  grid-area: category;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--subtle);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 .tag-autocomplete-status { padding: 12px; color: var(--muted); font-size: 11px; }
 .search-history { position: static; width: 100%; padding: 8px; }
 .search-history-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -3319,24 +3345,24 @@ button:disabled { opacity: .5; }
   gap: 6px;
   max-width: 100%;
   padding: 6px 10px;
-  border: 1px solid rgba(255,255,255,.11);
+  border: 1px solid rgba(255,255,255,.09);
   border-radius: 10px;
-  background: rgba(255,255,255,.075);
+  background: rgba(255,255,255,.045);
   color: var(--text);
   font-size: 11px;
   line-height: 1.3;
   overflow-wrap: anywhere;
-  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+  transition: background 120ms ease, border-color 120ms ease;
 }
 .search-history .recent-search-chip:hover {
-  background: rgba(166,126,235,.11);
-  padding-left: 10px;
-  border-color: rgba(196,166,255,.24);
+  background: rgba(255,255,255,.075);
+  border-color: rgba(255,255,255,.14);
 }
 .recent-search-chip span { color: var(--muted); flex: 0 0 auto; }
-.tag-autocomplete .tag-suggestion { min-width: 0; }
-.tag-suggestion-category { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+@media (max-width: 620px) {
+  .tag-autocomplete { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Calm interaction feedback: no neon glow or decorative lift on controls. */
 .logo:hover, .search-submit:hover, .search-tag:hover, .search-history .recent-search-chip:hover { transform: none; filter: none; }
