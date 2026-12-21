@@ -2001,7 +2001,9 @@ async fn iqdb_search_bytes(app: AppHandle, image: Vec<u8>, filename: String, nsf
 }
 
 #[tauri::command]
-async fn iqdb_search_image(app: AppHandle, image: Vec<u8>, filename: String, nsfw: bool) -> Result<IqdbSearchResult, String> {
+async fn iqdb_search_image(app: AppHandle, image_base64: String, filename: String, nsfw: bool) -> Result<IqdbSearchResult, String> {
+    let image = base64::engine::general_purpose::STANDARD.decode(image_base64)
+        .map_err(|_| "The selected image could not be decoded.".to_string())?;
     iqdb_search_bytes(app, image, filename, nsfw).await
 }
 
