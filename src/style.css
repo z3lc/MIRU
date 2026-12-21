@@ -872,6 +872,8 @@ input:focus-visible {
 .viewer-metadata-grid strong, .viewer-metadata-link { overflow: hidden; color: #eee9f5; font-size: 13px; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .viewer-metadata-link { width: fit-content; max-width: 100%; padding: 0; border: 0; background: none; color: #d0b5fa; cursor: pointer; }
 .viewer-metadata-link:disabled { color: #eee9f5; cursor: default; }
+.viewer-follow-artist { width: fit-content; padding: 0; border: 0; background: transparent; color: #bba2e6; font-size: 11px; font-weight: 650; text-align: left; cursor: pointer; }
+.viewer-follow-artist:hover { color: #eadcff; }
 .viewer-description { margin: 0; color: #b8b0c1; font-size: 13px; line-height: 1.65; }
 .viewer-tag-section { padding-bottom: 21px; }
 .viewer-tags { display: flex; flex-wrap: wrap; gap: 8px; }
