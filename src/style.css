@@ -729,6 +729,19 @@ input:focus-visible {
   font-size: 14px;
 }
 
+.loading-image {
+  display: block;
+  width: min(190px, 42vw);
+  max-height: 190px;
+  object-fit: contain;
+  animation: loading-girl-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes loading-girl-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
 .spinner {
   width: 23px;
   height: 23px;
