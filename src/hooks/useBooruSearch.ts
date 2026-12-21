@@ -29,7 +29,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const lastCountedQuery = useRef("");
   const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : showFollowing ? followedArtists.map(artist => `artist:${artist}`) : [submittedQuery.trim()];
   const recommendationQueries = useMemo(() => Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
-  const hasUserSearch = /(?:^|\s)user:[^\s]+/i.test(submittedQuery.trim());
+  const hasUserSearch = /(?:^|\s)(?:user|profile):[^\s]+/i.test(submittedQuery.trim());
   const selectedSources = hasUserSearch
     ? ((source === "All" || source === "Danbooru") && settings.sources.Danbooru ? ["Danbooru"] : [])
     : source === "All" ? SOURCES.filter(name => settings.sources[name]) : settings.sources[source] ? [source] : [];
