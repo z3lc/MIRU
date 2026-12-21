@@ -26,6 +26,7 @@ const disconnected: WireGuardStatus = {
 export function useWireGuard(settings: Settings, updateSettings: (patch: Partial<Settings>) => void) {
   const [status, setStatus] = useState<WireGuardStatus>(disconnected);
   const [busy, setBusy] = useState(false);
+  const [initialised, setInitialised] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -127,5 +128,5 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
     return () => document.removeEventListener("visibilitychange", resume);
   }, [connect, settings.wireguardEnabled]);
 
-  return { status, busy, refresh, connect, disconnect, importConfig, forgetConfig };
+  return { status, busy, initialised, refresh, connect, disconnect, importConfig, forgetConfig };
 }
