@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { searchBoorus, type BooruPost } from "../booru";
 import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
+import { isIos } from "../lib/platform";
 import type { Settings } from "../types/settings";
 
 const WALLPAPER_QUERIES = [
@@ -121,7 +122,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
   }, [enabledSources.join("\u0000"), settings.sources, settings.wallpaperUrl, settings.sourceOptions, showWallpaper]);
 
   useEffect(() => {
-    if (!warpInitialised || (settings.warpEnabled && !warpConnected) || settings.wallpaperUrl.trim()) return;
+    if (!warpInitialised || (settings.warpEnabled && !isIos() && !warpConnected) || settings.wallpaperUrl.trim()) return;
     let cancelled = false;
     const loadWallpaper = async () => {
       if (!enabledSources.length) return;
