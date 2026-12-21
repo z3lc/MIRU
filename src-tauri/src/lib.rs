@@ -459,8 +459,33 @@ fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
     }
     serde_json::from_str(body).map_err(|error| {
         let preview: String = body.chars().take(500).collect();
-        format!("{source}: Invalid JSON: {error}. Response preview: {}", preview.replace('\n', " ").replace('\r', ""))
+        format!("{source}: Invalid JSON: {error}. Response preview: {}", preview.replace('\\n', " ").replace('\\r', ""))
     })
+}
+
+fn parse_xbooru_tag_suggestions(payload: Value, query: &str) -> Result<Vec<TagSuggestion>, String> {
+    let entries = payload.as_array().ok_or_else(|| "Xbooru tag autocomplete returned an unexpected response.".to_string())?;
+    let mut suggestions = Vec::new();
+    for entry in entries {
+        let name = entry.get("name").and_then(Value::as_str).unwrap_or("").trim();
+        if name.is_empty() || !name.to_lowercase().starts_with(query) {
+            continue;
+        }
+        let category = entry.get("type").or_else(|| entry.get("category")).and_then(|value| {
+            let raw = value.as_i64().map(|number| number.to_string()).or_else(|| value.as_str().map(str::to_string))?;
+            Some(match raw.as_str() {
+                "0" => "general", "1" => "artist", "3" => "copyright",
+                "4" => "character", "5" => "metadata", _ => return Some(raw),
+            }.to_string())
+        });
+        let count = entry.get("count").or_else(|| entry.get("post_count"))
+            .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse::<u64>().ok()));
+        suggestions.push(TagSuggestion { name: name.to_string(), category, count });
+        if suggestions.len() == 10 {
+            break;
+        }
+    }
+    Ok(suggestions)
 }
 
 #[cfg(debug_assertions)]
@@ -688,22 +713,7 @@ async fn autocomplete_tags(
         .map_err(|error| format!("Xbooru tag autocomplete returned an error: {error}"))?;
         let payload: Value = response.json().await
             .map_err(|error| format!("Could not read Xbooru tag suggestions: {error}"))?;
-        let entries = payload.as_array().ok_or_else(|| "Xbooru tag autocomplete returned an unexpected response.".to_string())?;
-        for entry in entries {
-            let name = entry.get("name").and_then(Value::as_str).unwrap_or("").trim();
-            if name.is_empty() || !name.to_lowercase().starts_with(&query) { continue; }
-            let category = entry.get("type").or_else(|| entry.get("category")).and_then(|value| {
-                let raw = value.as_i64().map(|number| number.to_string()).or_else(|| value.as_str().map(str::to_string))?;
-                Some(match raw.as_str() {
-                    "0" => "general", "1" => "artist", "3" => "copyright",
-                    "4" => "character", "5" => "metadata", _ => return Some(raw),
-                }.to_string())
-            });
-            let count = entry.get("count").or_else(|| entry.get("post_count"))
-                .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse::<u64>().ok()));
-            suggestions.push(TagSuggestion { name: name.to_string(), category, count });
-            if suggestions.len() == 10 { break; }
-        }
+        suggestions = parse_xbooru_tag_suggestions(payload, &query)?;
     } else if is_safebooru {
         // Safebooru's Gelbooru-style tag browser exposes prefix suggestions
         // as links on its tag-list page rather than a JSON autocomplete API.
@@ -1013,7 +1023,7 @@ async fn fetch_source(
         .map_err(|e| format!("{source}: Failed to read response body: {e}"))?;
 
     let data: Value = parse_provider_json(&body, source)
-        .map_err(|error| format!("{error} (HTTP {status}, Content-Type: {content_type})"))?;;
+        .map_err(|error| format!("{error} (HTTP {status}, Content-Type: {content_type})"))?;
 
     if let Some(message) = data.as_str() {
         if message.to_lowercase().contains("auth") || message.to_lowercase().contains("api key") { return Err("Authentication required or credentials rejected.".into()); }
@@ -1774,6 +1784,22 @@ mod source_tests {
     fn keeps_invalid_nonempty_xbooru_responses_as_errors() {
         assert!(parse_provider_json("<html>blocked</html>", "Xbooru").is_err());
         assert!(parse_provider_json("", "TBIB").is_err());
+    }
+
+    #[test]
+    fn parses_xbooru_tag_suggestions_with_categories_and_counts() {
+        let payload = serde_json::json!([
+            {"name": "cat", "type": 0, "count": 12345},
+            {"name": "cat_girl", "type": 4, "count": "678"},
+            {"name": "dog", "type": 0, "count": 99}
+        ]);
+        let suggestions = parse_xbooru_tag_suggestions(payload, "cat").unwrap();
+        assert_eq!(suggestions.len(), 2);
+        assert_eq!(suggestions[0].name, "cat");
+        assert_eq!(suggestions[0].category.as_deref(), Some("general"));
+        assert_eq!(suggestions[0].count, Some(12345));
+        assert_eq!(suggestions[1].category.as_deref(), Some("character"));
+        assert_eq!(suggestions[1].count, Some(678));
     }
 
     #[test]
