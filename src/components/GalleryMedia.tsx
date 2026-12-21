@@ -113,9 +113,10 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
   const isVideo = post.mediaKind === "video";
   const isGif = post.mediaKind === "gif";
   const isAnimated = isVideo || isGif;
+  const isLocalFavourite = src.startsWith("miru-favourite://");
   const videoFailed = failedVideoUrl === post.imageUrl;
-  const preview = displayMediaUrl(post.previewUrl || post.sampleUrl || src, post.source);
-  const fullImage = displayMediaUrl(post.imageUrl, post.source);
+  const preview = isLocalFavourite && isGif ? src : displayMediaUrl(post.previewUrl || post.sampleUrl || src, post.source);
+  const fullImage = isLocalFavourite ? src : displayMediaUrl(post.imageUrl, post.source);
   const effectiveSource = isVideo
     ? (hovered ? `${preview} (poster) + ${post.imageUrl} (video)` : `${preview} (poster)`)
     : isGif
@@ -208,26 +209,35 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
       onPointerLeave={handleMediaLeave}
     >
       {isVideo ? (
-        <>
-          <img className="gallery-image" src={preview} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />
-          {hovered && inViewport && !videoFailed && (
-            <video
-              key={post.imageUrl}
-              ref={videoRef}
-              className="gallery-image gallery-video-overlay"
-              src={post.imageUrl}
-              muted loop playsInline preload="none"
-              onTimeUpdate={handleVideoTimeUpdate}
-              onError={handleVideoError}
-            />
-          )}
-        </>
+        isLocalFavourite ? (
+          <video
+            className="gallery-image"
+            src={src}
+            muted loop playsInline
+            preload={hovered && inViewport ? "auto" : "metadata"}
+            autoPlay={hovered && inViewport}
+          />
+        ) : (
+          <>
+            <img className="gallery-image" src={preview} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />
+            {hovered && inViewport && !videoFailed && (
+              <video
+                key={post.imageUrl}
+                ref={videoRef}
+                className="gallery-image gallery-video-overlay"
+                src={post.imageUrl}
+                muted loop playsInline preload="none"
+                onTimeUpdate={handleVideoTimeUpdate}
+                onError={handleVideoError}
+              />
+            )}
+          </>
+        )
       ) : isGif ? (
         <img className="gallery-image" src={hovered && inViewport ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered && inViewport ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered && inViewport ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered && inViewport ? fullImage : preview, event)} />
       ) : (
         <GalleryImage key={src} src={src} alt="" width={post.width} height={post.height} postId={post.id} />
       )}
-
       {isVideo && hovered && inViewport && videoFailed && <span className="video-error">Video unavailable</span>}
       {isVideo && hovered && inViewport && !videoFailed && (
         <div className="media-progress"><div className="media-progress-fill video-progress-fill" ref={progressFillRef} /></div>
