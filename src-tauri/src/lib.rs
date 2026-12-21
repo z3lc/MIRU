@@ -519,12 +519,23 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         "Konachan" => "https://konachan.net",
         "Sakugabooru" => "https://www.sakugabooru.com",
         "Genboard" => "https://img.genshiken-itb.org",
+        "Safebooru" => "https://safebooru.org",
         _ => return None,
     };
 
     let response = if source == "Danbooru" {
         client.get(format!("{base}/counts/posts.json"))
             .query(&[("tags", tags)])
+            .send().await
+    } else if source == "Safebooru" {
+        client.get(format!("{base}/index.php"))
+            .query(&[
+                ("page", "dapi"),
+                ("s", "post"),
+                ("q", "index"),
+                ("tags", tags),
+                ("limit", "1"),
+            ])
             .send().await
     } else {
         client.get(format!("{base}/post.xml"))
@@ -562,8 +573,8 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
     } else {
         match response.text().await {
             Ok(body) => {
-                // Moebooru returns the total as an attribute on the XML root:
-                // <posts count="123" offset="0">, not as an HTTP header.
+                // Moebooru and Safebooru return the total as an attribute on
+                // the XML root: <posts count="123" offset="0">.
                 let root_start = body.find("<posts")?;
                 let root_end = body[root_start..].find('>')? + root_start;
                 let root = &body[root_start..root_end];
@@ -608,62 +619,109 @@ async fn autocomplete_tags(
         return Ok(Vec::new());
     }
 
-    let (base, is_danbooru) = match source.as_str() {
-        "Danbooru" => ("https://danbooru.donmai.us", true),
-        "Yande.re" => ("https://yande.re", false),
-        "Konachan" => ("https://konachan.net", false),
-        "Sakugabooru" => ("https://www.sakugabooru.com", false),
-        "Genboard" => ("https://img.genshiken-itb.org", false),
+    let (base, is_danbooru, is_safebooru) = match source.as_str() {
+        "Danbooru" => ("https://danbooru.donmai.us", true, false),
+        "Yande.re" => ("https://yande.re", false, false),
+        "Konachan" => ("https://konachan.net", false, false),
+        "Sakugabooru" => ("https://www.sakugabooru.com", false, false),
+        "Genboard" => ("https://img.genshiken-itb.org", false, false),
+        "Safebooru" => ("https://safebooru.org", false, true),
         _ => return Ok(Vec::new()),
     };
 
     let manager = app.state::<warp::WarpManager>();
     let client = manager.build_booru_client()?;
-    let request = if is_danbooru {
-        client.get(format!("{base}/autocomplete.json")).query(&[
-            ("search[type]", "tag_query"),
-            ("search[query]", query.as_str()),
-            ("limit", "10"),
-        ])
-    } else {
-        let pattern = format!("{query}*");
-        client.get(format!("{base}/tag.json")).query(&[
-            ("name", pattern.as_str()),
-            ("limit", "10"),
-            ("order", "count"),
-        ])
-    };
+    let mut suggestions = Vec::new();
 
-    let response = request
-        .header(reqwest::header::ACCEPT, "application/json")
-        .send()
-        .await
+    if is_safebooru {
+        // Safebooru's Gelbooru-style tag browser exposes prefix suggestions
+        // as links on its tag-list page rather than a JSON autocomplete API.
+        let response = client.get(format!("{base}/index.php")).query(&[
+            ("page", "tags"),
+            ("s", "list"),
+            ("tags", format!("{query}*").as_str()),
+            ("sort", "desc"),
+            ("order_by", "index_count"),
+        ])
+        .send().await
         .map_err(|error| format!("Tag autocomplete request failed: {error}"))?
         .error_for_status()
         .map_err(|error| format!("Tag autocomplete returned an error: {error}"))?;
 
-    let payload: Value = response.json().await
-        .map_err(|error| format!("Could not read tag suggestions: {error}"))?;
-    let entries = payload.as_array().ok_or_else(|| "Tag autocomplete returned an unexpected response.".to_string())?;
-
-    let mut suggestions = Vec::new();
-    for entry in entries {
-        let name = entry.get("value").and_then(Value::as_str)
-            .or_else(|| entry.get("name").and_then(Value::as_str))
-            .unwrap_or("")
-            .trim();
-        if name.is_empty() || !name.to_lowercase().starts_with(&query) {
-            continue;
+        let body = response.text().await
+            .map_err(|error| format!("Could not read Safebooru tag suggestions: {error}"))?;
+        let marker = "href=\"index.php?page=post&amp;s=list&amp;tags=";
+        let alternate_marker = "href=\"index.php?page=post&s=list&tags=";
+        let mut remaining = body.as_str();
+        while suggestions.len() < 10 {
+            let first = remaining.find(marker).map(|i| (i, marker.len()));
+            let second = remaining.find(alternate_marker).map(|i| (i, alternate_marker.len()));
+            let Some((position, prefix_len)) = [first, second].into_iter().flatten().min_by_key(|(i, _)| *i) else {
+                break;
+            };
+            remaining = &remaining[position + prefix_len..];
+            let Some(end) = remaining.find('"') else { break };
+            let raw_name = remaining[..end].split("&amp;").next().unwrap_or("").split('&').next().unwrap_or("");
+            let name = raw_name.replace("%20", "_").replace("%2F", "/").replace("%2f", "/");
+            if name.starts_with(&query)
+                && name != "all"
+                && name != "order:random"
+                && name != "translation_request"
+                && !suggestions.iter().any(|item: &TagSuggestion| item.name == name)
+            {
+                suggestions.push(TagSuggestion {
+                    name,
+                    category: None,
+                    count: None,
+                });
+            }
+            remaining = &remaining[end..];
         }
-        let category = entry.get("category").or_else(|| entry.get("type"))
-            .map(|value| value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string()));
-        suggestions.push(TagSuggestion {
-            name: name.to_string(),
-            category,
-            // Replaced below with a count for the complete search context.
-            count: None,
-        });
-        if suggestions.len() == 10 { break; }
+    } else {
+        let request = if is_danbooru {
+            client.get(format!("{base}/autocomplete.json")).query(&[
+                ("search[type]", "tag_query"),
+                ("search[query]", query.as_str()),
+                ("limit", "10"),
+            ])
+        } else {
+            let pattern = format!("{query}*");
+            client.get(format!("{base}/tag.json")).query(&[
+                ("name", pattern.as_str()),
+                ("limit", "10"),
+                ("order", "count"),
+            ])
+        };
+
+        let response = request
+            .header(reqwest::header::ACCEPT, "application/json")
+            .send()
+            .await
+            .map_err(|error| format!("Tag autocomplete request failed: {error}"))?
+            .error_for_status()
+            .map_err(|error| format!("Tag autocomplete returned an error: {error}"))?;
+
+        let payload: Value = response.json().await
+            .map_err(|error| format!("Could not read tag suggestions: {error}"))?;
+        let entries = payload.as_array().ok_or_else(|| "Tag autocomplete returned an unexpected response.".to_string())?;
+
+        for entry in entries {
+            let name = entry.get("value").and_then(Value::as_str)
+                .or_else(|| entry.get("name").and_then(Value::as_str))
+                .unwrap_or("")
+                .trim();
+            if name.is_empty() || !name.to_lowercase().starts_with(&query) {
+                continue;
+            }
+            let category = entry.get("category").or_else(|| entry.get("type"))
+                .map(|value| value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string()));
+            suggestions.push(TagSuggestion {
+                name: name.to_string(),
+                category,
+                count: None,
+            });
+            if suggestions.len() == 10 { break; }
+        }
     }
 
     let context: Vec<String> = context_tags.into_iter()
