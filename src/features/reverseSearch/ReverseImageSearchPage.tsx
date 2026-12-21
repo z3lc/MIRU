@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Image, LoaderCircle, Search, Upload } from "lucide-react";
+import { Image, Loader2, Search, Upload } from "lucide-react";
 import type { BooruPost } from "../../booru";
 import { Gallery } from "../../components/Gallery";
 import type { Settings } from "../../types/settings";
@@ -95,7 +95,7 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
           onChange={event => { const file = event.target.files?.[0]; if (file) void searchFile(file); event.target.value = ""; }} />
         {loading ? (
           <div className="reverse-search-prompt">
-            <LoaderCircle className="reverse-search-spinner" aria-hidden="true" />
+            <Loader2 className="reverse-search-spinner" aria-hidden="true" />
             <h1>Searching IQDB</h1>
             <p>Finding matches and loading their original posts…</p>
             {filename && <span>{filename}</span>}
