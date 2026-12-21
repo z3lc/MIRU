@@ -19,6 +19,7 @@ import { getImageForPost, imageReferrerPolicy } from "./lib/media";
 import type { SettingsSection } from "./types/settings";
 import "./style.css";
 import { useWarp } from "./features/warp/useWarp";
+import { useWireGuard } from "./features/wireguard/useWireGuard";
 import { GalleryPage } from "./components/GalleryPage";
 import { ImageViewer } from "./components/ImageViewer";
 import { ContextMenu } from "./components/ContextMenu";
@@ -31,6 +32,7 @@ import { SourcesSettings } from "./settings/SourcesSettings";
 import { ContentSettings } from "./settings/ContentSettings";
 import { PhotoPrismSettings } from "./settings/PhotoPrismSettings";
 import { WarpSettings } from "./settings/WarpSettings";
+import { WireGuardSettings } from "./settings/WireGuardSettings";
 import { SettingsLayout } from "./settings/SettingsLayout";
 import { AutomaticWallpaperMenu } from "./components/AutomaticWallpaperMenu";
 import { DeveloperSettings } from "./settings/DeveloperSettings";
@@ -45,6 +47,7 @@ export default function App() {
   const [selected, setSelected] = useState<BooruPost | null>(null);
   const clearSelectionForSearch = useCallback(() => setSelected(null), []);
   const { warpStatus, warpInitialised, warpBusy, warpTesting, warpLastTest, changeWarpEnabled, testWarpConnection } = useWarp(settings, updateSettings);
+  const wireguard = useWireGuard(settings, updateSettings);
   const search = useBooruSearch(settings, warpInitialised, warpStatus.connected, clearSelectionForSearch);
   const { query, setQuery, source, selectSource, posts, setPosts, errors, loading, page, setPage,
     showForYou, setShowForYou, openForYou, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage } = search;
@@ -242,6 +245,7 @@ const warpUiMessage =
     </div>
     <PhotoPrismSettings settings={settings} status={photoPrismStatus} password={photoPrismPassword} passwordSaved={photoPrismPasswordSaved} message={photoPrismMessage} updateSettings={updateSettings} setPassword={setPhotoPrismPassword} setStatus={setPhotoPrismStatus} setPasswordSaved={setPhotoPrismPasswordSaved} setMessage={setPhotoPrismMessage} testConnection={testPhotoPrismConnection} saveConnection={savePhotoPrismConnection} />
     <WarpSettings settings={settings} status={warpStatus} uiStatus={warpUiStatus} uiLabel={warpUiLabel} uiMessage={warpUiMessage} initialised={warpInitialised} busy={warpBusy} testing={warpTesting} lastTest={warpLastTest} changeEnabled={changeWarpEnabled} testConnection={testWarpConnection} />
+    <WireGuardSettings settings={settings} status={wireguard.status} busy={wireguard.busy} importConfig={wireguard.importConfig} connect={wireguard.connect} disconnect={wireguard.disconnect} forgetConfig={wireguard.forgetConfig} />
   </>
 )}
   </SettingsLayout>
