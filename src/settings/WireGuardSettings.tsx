@@ -14,7 +14,7 @@ type Props = {
 
 export function WireGuardSettings({ settings, status, busy, importConfig, connect, disconnect, forgetConfig }: Props) {
   const state = status.connected ? "connected" : status.enabled || status.starting ? "testing" : "idle";
-  const label = status.connected ? "Connected" : status.enabled || status.starting ? "Connecting" : status.configured ? "Disconnected" : "Not configured";
+  const label = status.connected ? "Connected" : status.starting ? "Connecting" : status.enabled ? "Disconnected" : status.configured ? "Ready" : "Not configured";
   return (
     <section className="settings-card">
       <div className="settings-card-heading">
