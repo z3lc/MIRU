@@ -20,7 +20,8 @@ type Props = {
   recentSearches: string[];
   changeQuery: (value: string) => string;
   setShowForYou: (value: boolean) => void;
-  setShowFavourites: (value: boolean) => void;\n  setShowFollowing: (value: boolean) => void;
+  setShowFavourites: (value: boolean) => void;
+  setShowFollowing: (value: boolean) => void;
   submitSearch: (value?: string) => void;
 };
 
