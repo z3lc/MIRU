@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import type { BooruPost } from "../booru";
 import { postKey } from "../lib/media";
+
+type FavouriteRecord = { post: BooruPost; offlineAvailable: boolean; mimeType: string };
 
 function readStored<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; }
@@ -8,20 +11,108 @@ function readStored<T>(key: string, fallback: T): T {
 }
 
 export function useFavourites() {
-  const [favouritePosts, setFavouritePosts] = useState<BooruPost[]>(() => readStored("miru-favourite-posts", []));
+  const legacyPosts = useRef<BooruPost[]>(readStored("miru-favourite-posts", []));
+  const [favouritePosts, setFavouritePosts] = useState<BooruPost[]>(legacyPosts.current);
   const [favourites, setFavourites] = useState<string[]>(() => readStored("miru-favourites", []));
+  const [offlineFavourites, setOfflineFavourites] = useState<string[]>([]);
+  const [storageReady, setStorageReady] = useState(false);
+  const favouritesRef = useRef(favourites);
+  const attemptedSync = useRef(new Set<string>());
+  const syncing = useRef(false);
+  favouritesRef.current = favourites;
 
-  useEffect(() => localStorage.setItem("miru-favourites", JSON.stringify(favourites)), [favourites]);
-  useEffect(() => localStorage.setItem("miru-favourite-posts", JSON.stringify(favouritePosts)), [favouritePosts]);
+  useEffect(() => {
+    try { localStorage.setItem("miru-favourites", JSON.stringify(favourites)); }
+    catch (error) { console.warn("MIRU could not save favourite IDs:", error); }
+  }, [favourites]);
+
+  useEffect(() => {
+    let active = true;
+    invoke<FavouriteRecord[]>("favourite_list").then(records => {
+      if (!active) return;
+      const stored = new Map(records.map(record => [postKey(record.post), record.post]));
+      const merged = new Map<string, BooruPost>();
+      for (const post of legacyPosts.current) merged.set(postKey(post), post);
+      for (const [key, post] of stored) merged.set(key, post);
+      setFavouritePosts(current => {
+        const order = current.map(post => postKey(post));
+        const ordered = order.map(key => merged.get(key)).filter((post): post is BooruPost => Boolean(post));
+        for (const [key, post] of merged) if (!order.includes(key)) ordered.push(post);
+        return ordered;
+      });
+      setOfflineFavourites(records.filter(record => record.offlineAvailable).map(record => postKey(record.post)));
+      setFavourites(current => Array.from(new Set([...current, ...records.map(record => postKey(record.post))])));
+      setStorageReady(true);
+    }).catch(error => {
+      console.warn("MIRU could not open encrypted favourites:", error);
+      if (active) setStorageReady(true);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!storageReady || syncing.current) return;
+    const missing = favouritePosts.filter(post => {
+      const key = postKey(post);
+      return favourites.includes(key) && !offlineFavourites.includes(key) && !attemptedSync.current.has(key);
+    });
+    if (!missing.length) return;
+
+    syncing.current = true;
+    let active = true;
+    void (async () => {
+      for (const post of missing) {
+        const key = postKey(post);
+        attemptedSync.current.add(key);
+        if (!favouritesRef.current.includes(key)) continue;
+        try {
+          await invoke<FavouriteRecord>("favourite_store", { post });
+        } catch (error) {
+          console.warn(`MIRU could not create an offline copy of ${key}:`, error);
+        }
+        if (!favouritesRef.current.includes(key)) {
+          try { await invoke("favourite_remove", { key }); }
+          catch (error) { console.warn(`MIRU could not remove ${key} from offline storage:`, error); }
+        }
+      }
+
+      try {
+        const records = await invoke<FavouriteRecord[]>("favourite_list");
+        if (!active) return;
+        const stored = new Map(records.map(record => [postKey(record.post), record.post]));
+        setOfflineFavourites(records.filter(record => record.offlineAvailable).map(record => postKey(record.post)));
+        setFavouritePosts(current => current.map(post => stored.get(postKey(post)) ?? post));
+        const legacyKeys = legacyPosts.current.map(postKey);
+        if (legacyKeys.every(key => stored.has(key))) {
+          localStorage.removeItem("miru-favourite-posts");
+          legacyPosts.current = [];
+        }
+      } catch (error) {
+        console.warn("MIRU could not refresh encrypted favourites:", error);
+      }
+    })().finally(() => {
+      syncing.current = false;
+    });
+
+    return () => { active = false; };
+  }, [storageReady, favouritePosts, favourites, offlineFavourites]);
 
   function toggleFavourite(post: BooruPost) {
     const key = postKey(post);
-    const alreadySaved = favourites.includes(key);
-    setFavourites(current => alreadySaved ? current.filter(item => item !== key) : [...current, key]);
-    setFavouritePosts(current => alreadySaved
-      ? current.filter(item => postKey(item) !== key)
-      : [post, ...current.filter(item => postKey(item) !== key)]);
+    const alreadySaved = favouritesRef.current.includes(key);
+    if (alreadySaved) {
+      setFavourites(current => current.filter(item => item !== key));
+      setFavouritePosts(current => current.filter(item => postKey(item) !== key));
+      setOfflineFavourites(current => current.filter(item => item !== key));
+      attemptedSync.current.delete(key);
+      void invoke("favourite_remove", { key }).catch(error => {
+        console.warn(`MIRU could not remove encrypted favourite ${key}:`, error);
+      });
+    } else {
+      setFavourites(current => [...current, key]);
+      setFavouritePosts(current => [post, ...current.filter(item => postKey(item) !== key)]);
+    }
   }
 
-  return { favourites, favouritePosts, toggleFavourite };
+  return { favourites, favouritePosts, offlineFavourites, toggleFavourite };
 }
