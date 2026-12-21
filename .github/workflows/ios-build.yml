@@ -8,11 +8,39 @@ permissions:
 
 jobs:
   build-ios:
-    name: Build unsigned iOS IPA
+    name: Build MIRU iOS
     runs-on: macos-15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Resolve and validate app version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          package_version="$(node -p "require('./package.json').version")"
+          tauri_version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -n 1)"
+
+          if [[ -z "$package_version" || "$package_version" != "$tauri_version" || "$package_version" != "$cargo_version" ]]; then
+            echo "Version mismatch: package.json=$package_version, tauri.conf.json=$tauri_version, Cargo.toml=$cargo_version" >&2
+            exit 1
+          fi
+
+          ipa_name="MIRU-v${package_version}-iOS-Experimental.ipa"
+          artifact_name="MIRU-v${package_version}-iOS-Build"
+          log_name="MIRU-v${package_version}-iOS-build.log"
+
+          {
+            echo "version=$package_version"
+            echo "ipa_name=$ipa_name"
+            echo "artifact_name=$artifact_name"
+            echo "log_name=$log_name"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Building MIRU v$package_version"
+          echo "IPA: $ipa_name"
 
       - name: Select Xcode
         run: |
@@ -40,50 +68,94 @@ jobs:
         run: npx tauri ios init --ci
 
       - name: Build unsigned iOS IPA
+        id: package
         shell: bash
         run: |
           set -euo pipefail
-          npx tauri ios build --ci --no-sign --target aarch64 2>&1 | tee "$RUNNER_TEMP/MIRU-ios-build.log"
-          ipa_path="$(find src-tauri/gen/apple/build -type f -name '*.ipa' -print -quit)"
-          if [[ -z "$ipa_path" ]]; then
+          log_path="$RUNNER_TEMP/${{ steps.meta.outputs.log_name }}"
+          ipa_name="${{ steps.meta.outputs.ipa_name }}"
+
+          npx tauri ios build --ci --no-sign --target aarch64 2>&1 | tee "$log_path"
+
+          source_ipa="$(find src-tauri/gen/apple/build -type f -name '*.ipa' -print -quit)"
+          if [[ -z "$source_ipa" ]]; then
             echo "Tauri completed without producing an IPA under src-tauri/gen/apple/build." >&2
             exit 1
           fi
-          cp "$ipa_path" "$RUNNER_TEMP/MIRU-iOS.ipa"
-          test -s "$RUNNER_TEMP/MIRU-iOS.ipa"
 
-      - name: Upload MIRU iOS IPA
+          output_ipa="$RUNNER_TEMP/$ipa_name"
+          cp "$source_ipa" "$output_ipa"
+          test -s "$output_ipa"
+
+          checksum="$(shasum -a 256 "$output_ipa" | awk '{print $1}')"
+          printf '%s  %s\n' "$checksum" "$ipa_name" > "$output_ipa.sha256"
+          echo "sha256=$checksum" >> "$GITHUB_OUTPUT"
+
+      - name: Write build summary
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo "# MIRU v${{ steps.meta.outputs.version }} iOS build"
+            echo
+            echo "- **Commit:** \`${GITHUB_SHA}\`"
+            echo "- **Built:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "- **Xcode:** $(xcodebuild -version | tr '\n' ' ')"
+            echo "- **Rust:** $(rustc --version)"
+            echo "- **Target:** aarch64-apple-ios"
+            echo "- **Signing:** unsigned, ready for signing/sideloading"
+            echo "- **IPA:** \`${{ steps.meta.outputs.ipa_name }}\`"
+            echo "- **SHA-256:** \`${{ steps.package.outputs.sha256 }}\`"
+            echo
+            echo "The IPA is attached directly to the experimental GitHub release. The Actions artifact also contains the IPA, checksum, and build log."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload versioned iOS build artefacts
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: MIRU-iOS
-          path: ${{ runner.temp }}/MIRU-iOS.ipa
+          name: ${{ steps.meta.outputs.artifact_name }}
+          path: |
+            ${{ runner.temp }}/${{ steps.meta.outputs.ipa_name }}
+            ${{ runner.temp }}/${{ steps.meta.outputs.ipa_name }}.sha256
+            ${{ runner.temp }}/${{ steps.meta.outputs.log_name }}
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
 
-      - name: Publish standalone iOS IPA release asset
+      - name: Publish standalone iOS IPA release
         if: success()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ios-experimental
           target_commitish: master
-          name: MIRU iOS Experimental
+          name: MIRU v${{ steps.meta.outputs.version }}
           body: |
-            Latest experimental iOS build of MIRU from the master branch.
+            ## MIRU v${{ steps.meta.outputs.version }} · iOS Experimental
 
-            This is an unsigned IPA. Sign it with your preferred sideloading method before installing.
+            - **Version:** `v${{ steps.meta.outputs.version }}`
+            - **Commit:** `${{ github.sha }}`
+            - **Build:** `aarch64-apple-ios`
+            - **Package:** `${{ steps.meta.outputs.ipa_name }}`
+            - **SHA-256:** `${{ steps.package.outputs.sha256 }}`
+
+            This is an **unsigned IPA**. Sign it with your preferred sideloading method before installing.
+
+            The checksum file is included alongside the IPA so the downloaded package can be verified. The Actions build artefact also includes the IPA and full build log.
           prerelease: true
           draft: false
           overwrite: true
-          files: ${{ runner.temp }}/MIRU-iOS.ipa
+          fail_on_unmatched_files: true
+          files: |
+            ${{ runner.temp }}/${{ steps.meta.outputs.ipa_name }}
+            ${{ runner.temp }}/${{ steps.meta.outputs.ipa_name }}.sha256
 
       - name: Preserve Xcode build results on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: MIRU-iOS-build-logs
+          name: MIRU-v${{ steps.meta.outputs.version || 'unknown' }}-iOS-Failure-Diagnostics
           path: |
-            ${{ runner.temp }}/MIRU-ios-build.log
+            ${{ runner.temp }}/${{ steps.meta.outputs.log_name }}
             src-tauri/gen/apple
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 30
