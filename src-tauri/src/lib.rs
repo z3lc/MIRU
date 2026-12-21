@@ -1574,7 +1574,6 @@ fn photoprism_client(timeout: std::time::Duration) -> Result<Client, String> {
 
 #[tauri::command]
 async fn photoprism_test_connection(
-    app: AppHandle,
     server_url: String,
     username: String,
     app_password: String,
@@ -1687,7 +1686,7 @@ async fn photoprism_upload(
         .ok_or("Could not find your PhotoPrism user ID.")?;
 
     // Always upload the original post URL. Allowlisted provider files use the validated
-    // native media path/cache; all other providers retain the existing direct HTTP path.
+    // native media path/cache; other providers use the selected tunnel-routed image client.
     let (bytes, mime) = if media_proxy::permitted_url(&parsed_image_url) {
         media_proxy::fetch_original(app, &parsed_image_url).await?
     } else {
