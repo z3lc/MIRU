@@ -2,16 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { Settings } from "../../types/settings";
-
-type WireGuardStatus = {
-  configured: boolean;
-  enabled: boolean;
-  connected: boolean;
-  starting: boolean;
-  message: string;
-  proxyAddress: string | null;
-  handshakeAgeSeconds: number | null;
-};
+import type { WireGuardStatus } from "./types";
 
 const disconnected: WireGuardStatus = {
   configured: false,
