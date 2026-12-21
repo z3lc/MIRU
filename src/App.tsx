@@ -38,6 +38,7 @@ import { AutomaticWallpaperMenu } from "./components/AutomaticWallpaperMenu";
 import { DeveloperSettings } from "./settings/DeveloperSettings";
 import { useLongPress } from "./hooks/useLongPress";
 import { useSearchTabs } from "./hooks/useSearchTabs";
+import { useFollowing, primaryArtist } from "./hooks/useFollowing";
 
 export default function App() {
   const { downloads, setDownloads, toastDownloads, dismissToast } = useDownloads();
@@ -50,9 +51,10 @@ export default function App() {
   const { warpStatus, warpInitialised, warpBusy, warpTesting, warpLastTest, changeWarpEnabled, testWarpConnection } = useWarp(settings, updateSettings);
   const wireguard = useWireGuard(settings, updateSettings);
   const networkInitialised = warpInitialised && wireguard.initialised;
-  const search = useBooruSearch(settings, networkInitialised, warpStatus.connected, clearSelectionForSearch);
+  const following = useFollowing();
+  const search = useBooruSearch(settings, networkInitialised, warpStatus.connected, following.followedArtists, clearSelectionForSearch);
   const { query, setQuery, source, selectSource, posts, setPosts, errors, loading, page, setPage,
-    showForYou, setShowForYou, openForYou, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage, restoreSession } = search;
+    showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage, restoreSession } = search;
   const { searchTags, setSearchTags, tagDraft, setTagDraft, searchInputRef, commitSearchTags, commitSearchTag, removeSearchTag, changeQuery } = useSearchTags(setQuery, setPage);
   const searchTabs = useSearchTabs();
   const restoringSearchTab = useRef(false);
@@ -137,7 +139,7 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
       : getImageForPost(post, settings.quality);
   }
 
-  function openPostActions(post: BooruPost) {
+  function followPostArtist(post: BooruPost) {\n    const artist = primaryArtist(post.artist);\n    if (artist) following.toggleFollowArtist(artist);\n  }\n\n  function openPostActions(post: BooruPost) {
     setContextMenu({ post, x: 8, y: 8, origin: "viewer" });
   }
 
@@ -255,10 +257,10 @@ const warpUiMessage =
   settingsActive={settingsOpen}
   onClose={() => setMenuOpen(false)}
   onHome={goHome}
-  onForYou={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openForYou(); setMenuOpen(false); }}
-  onFavourites={() => { setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFavourites(true); setMenuOpen(false); }}
+  onForYou={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}\n  onFollowing={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
+  onFavourites={() => { setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFollowing(false); setShowFavourites(true); setMenuOpen(false); }}
   onDownloads={() => { setShowDownloads(true); setSettingsOpen(false); setMenuOpen(false); }}
-  onSettings={() => { setShowDownloads(false); setShowFavourites(false); setSettingsOpen(true); setMenuOpen(false); }}
+  onSettings={() => { setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
   tabs={searchTabs.tabs}
   activeTabId={searchTabs.activeTabId}
   onSelectTab={id => { searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
@@ -285,7 +287,7 @@ const warpUiMessage =
   </SettingsLayout>
       ) : (
         <>
-          <GalleryPage validationMessage={validationMessage} source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} />
+          <GalleryPage validationMessage={validationMessage} source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} showFollowing={showFollowing} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} />
         </>
       )}
 
@@ -305,7 +307,7 @@ const warpUiMessage =
         openPostActions={openPostActions}
       />
 
-      <ContextMenu contextMenu={contextMenu} setContextMenu={setContextMenu} saveImage={saveImage} addToPhotoPrism={addToPhotoPrism} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} toggleSaved={toggleSavedWithAutomation} hidePost={hidePost} />
+      <ContextMenu contextMenu={contextMenu} setContextMenu={setContextMenu} saveImage={saveImage} addToPhotoPrism={addToPhotoPrism} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} toggleSaved={toggleSavedWithAutomation} hidePost={hidePost} isFollowingArtist={following.isFollowingArtist} toggleFollowArtist={followPostArtist} />
       <AutomaticWallpaperMenu position={automaticWallpaperMenu} onClose={() => setAutomaticWallpaperMenu(null)} onReject={() => { void rejectAutomaticWallpaper(); }} />
 
       {nsfwPrompt && (
