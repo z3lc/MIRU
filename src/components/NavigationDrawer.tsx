@@ -1,4 +1,4 @@
-import { Download, Heart, Home, Settings, Sparkles, X, Plus, PanelsTopLeft } from "lucide-react";
+import { Download, Heart, Home, Settings, Sparkles, X, Plus, PanelsTopLeft, UserRound } from "lucide-react";
 import { version } from "../../package.json";
 import type { SearchTab } from "../hooks/useSearchTabs";
 
@@ -7,7 +7,7 @@ type Props = {
   downloadsCount: number;
   favouritesCount: number;
   homeActive: boolean;
-  forYouActive: boolean;
+  forYouActive: boolean;\n  followingActive: boolean;\n  followingCount: number;
   favouritesActive: boolean;
   downloadsActive: boolean;
   settingsActive: boolean;
@@ -15,7 +15,7 @@ type Props = {
   activeTabId: string | null;
   onClose: () => void;
   onHome: () => void;
-  onForYou: () => void;
+  onForYou: () => void;\n  onFollowing: () => void;
   onFavourites: () => void;
   onDownloads: () => void;
   onSettings: () => void;
@@ -26,7 +26,7 @@ type Props = {
 
 export function NavigationDrawer({
   open, downloadsCount, favouritesCount, homeActive, forYouActive, favouritesActive,
-  downloadsActive, settingsActive, tabs, activeTabId, onClose, onHome, onForYou,
+  downloadsActive, settingsActive, followingActive, followingCount, tabs, activeTabId, onClose, onHome, onForYou, onFollowing,
   onFavourites, onDownloads, onSettings, onSelectTab, onCreateTab, onCloseTab,
 }: Props) {
   if (!open) return null;
@@ -58,7 +58,7 @@ export function NavigationDrawer({
           ))}
         </div>
         <button className={`navigation-item ${forYouActive ? "active" : ""}`} onClick={onForYou}><Sparkles aria-hidden="true" />For You</button>
-        <button className={`navigation-item ${favouritesActive ? "active" : ""}`} onClick={onFavourites}><Heart aria-hidden="true" />Favourites<small>{favouritesCount}</small></button>
+        <button className={`navigation-item ${followingActive ? "active" : ""}`} onClick={onFollowing}><UserRound aria-hidden="true" />Following<small>{followingCount}</small></button>\n        <button className={`navigation-item ${favouritesActive ? "active" : ""}`} onClick={onFavourites}><Heart aria-hidden="true" />Favourites<small>{favouritesCount}</small></button>
         <button className={`navigation-item ${downloadsActive ? "active" : ""}`} onClick={onDownloads}><Download aria-hidden="true" />Downloads{downloadsCount > 0 && <small>{downloadsCount}</small>}</button>
         <div className="navigation-label navigation-settings-label">PREFERENCES</div>
         <button className={`navigation-item ${settingsActive ? "active" : ""}`} onClick={onSettings}><Settings aria-hidden="true" />Settings</button>
