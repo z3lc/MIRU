@@ -23,7 +23,7 @@ export function useFavourites() {
   favouritesRef.current = favourites;
 
   useEffect(() => {
-    try { localStorage.setItem("miru-favourites", JSON.stringify(favourites)); }
+    try { localStorage.setItem("miru-favourites", JSON.stringify(favourites)); window.dispatchEvent(new Event("miru-server-local-change")); }
     catch (error) { console.warn("MIRU could not save favourite IDs:", error); }
   }, [favourites]);
 
@@ -44,7 +44,7 @@ export function useFavourites() {
   }, []);
 
   useEffect(() => {
-    try { localStorage.setItem("miru-favourite-posts", JSON.stringify(favouritePosts)); }
+    try { localStorage.setItem("miru-favourite-posts", JSON.stringify(favouritePosts)); window.dispatchEvent(new Event("miru-server-local-change")); }
     catch (error) { console.warn("MIRU could not persist favourite metadata:", error); }
   }, [favouritePosts]);
 
