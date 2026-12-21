@@ -104,14 +104,14 @@ npm run tauri -- build
 
 Planned improvements and features for MIRU.
 
-- [ ] **Cloud sync**: Synchronise favourites, saved posts and settings between devices.
-- [ ] **Search performance**: Backend improvements to make searches faster and more efficient.
+- [x] **Cloud sync**: Synchronise favourites, saved posts and settings between devices.
+- [x] **Search performance**: Backend improvements to make searches faster and more efficient.
 - [ ] **Windows support**: Build and test Windows desktop releases.
-- [ ] **iOS support**: Improve the existing iOS build and prepare device releases.
+- [x] **iOS support**: Improve the existing iOS build and prepare device releases.
 - [ ] **Android support**: Develop an Android version.
 - [ ] **Additional providers**: Add support for more image sources.
-- [ ] **Bug fixes**: Ongoing stability, compatibility and performance improvements.
-- [ ] **UI improvements**: Further polish to the interface and overall experience.
+- [x] **Bug fixes**: Ongoing stability, compatibility and performance improvements.
+- [x] **UI improvements**: Further polish to the interface and overall experience.
 
 This roadmap is subject to change. Features and release timelines may be adjusted as development progresses.
 
