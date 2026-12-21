@@ -1936,6 +1936,7 @@ fn parse_iqdb_candidates(body: &str) -> Result<Vec<IqdbCandidate>, String> {
     let rows_selector = Selector::parse("tr").map_err(|_| "Could not initialise IQDB response parser.".to_string())?;
     let link_selector = Selector::parse("a").map_err(|_| "Could not initialise IQDB response parser.".to_string())?;
     let mut candidates = Vec::new();
+    let mut saw_unsupported = false;
     let mut saw_pages = false;
     for page in document.select(&pages_selector) {
         saw_pages = true;
@@ -1947,8 +1948,10 @@ fn parse_iqdb_candidates(body: &str) -> Result<Vec<IqdbCandidate>, String> {
         let similarity = similarity_text.split('%').next().and_then(|value| value.trim().parse::<f64>().ok()).map(|value| value / 100.0);
         let Some(similarity) = similarity.filter(|value| (0.0..=1.0).contains(value)) else { continue };
         if let Some(candidate) = iqdb_candidate(result_url, similarity) { candidates.push(candidate); }
+        else { saw_unsupported = true; }
     }
     if !saw_pages { return Err("IQDB returned an unexpected page. Its website may have changed.".into()); }
+    if candidates.is_empty() && saw_unsupported { return Err("IQDB found matches, but none came from a booru source MIRU can currently load.".into()); }
     let mut seen = std::collections::HashSet::new();
     candidates.retain(|candidate| seen.insert(format!("{}:{}", candidate.source, candidate.id)));
     Ok(candidates)
