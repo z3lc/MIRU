@@ -261,12 +261,11 @@ impl WireGuardManager {
     }
 }
 
-#[tauri::command]
-pub fn wireguard_import(config_text: String) -> Result<WireGuardConfigInfo, String> {
-    let config = parse_config(&config_text)?;
+fn save_config(config_text: &str) -> Result<WireGuardConfigInfo, String> {
+    let config = parse_config(config_text)?;
     let info = config_info(&config);
     let entry = config_entry()?;
-    entry.set_password(&config_text)
+    entry.set_password(config_text)
         .map_err(|e| format!("Could not save the WireGuard configuration securely: {e}"))?;
     let saved = entry.get_password()
         .map_err(|e| format!("Could not verify the saved WireGuard configuration: {e}"))?;
@@ -274,6 +273,24 @@ pub fn wireguard_import(config_text: String) -> Result<WireGuardConfigInfo, Stri
         return Err("WireGuard configuration verification failed.".into());
     }
     Ok(info)
+}
+
+#[tauri::command]
+pub fn wireguard_import(config_text: String) -> Result<WireGuardConfigInfo, String> {
+    save_config(&config_text)
+}
+
+#[tauri::command]
+pub fn wireguard_import_file(path: String) -> Result<WireGuardConfigInfo, String> {
+    let path = std::path::PathBuf::from(path);
+    let metadata = std::fs::metadata(&path)
+        .map_err(|e| format!("Could not access the selected configuration: {e}"))?;
+    if metadata.len() > 64 * 1024 {
+        return Err("WireGuard configuration is too large (maximum 64 KiB).".into());
+    }
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| format!("Could not read the selected configuration: {e}"))?;
+    save_config(&text)
 }
 
 #[tauri::command]
@@ -320,9 +337,8 @@ pub async fn wireguard_clear(manager: State<'_, WireGuardManager>) -> Result<Wir
     let _operation = manager.operation.lock().await;
     let _ = manager.stop_inner().await?;
     set_enabled(false)?;
-    let status = manager.status()?;
     match config_entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(status),
+        Ok(()) | Err(keyring::Error::NoEntry) => manager.status(),
         Err(error) => Err(format!("Could not remove the saved WireGuard configuration: {error}")),
     }
 }
