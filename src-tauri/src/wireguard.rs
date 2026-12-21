@@ -167,13 +167,11 @@ impl WireGuardManager {
     async fn start_inner(&self, text: &str) -> Result<WireGuardStatus, String> {
         let config = parse_config(text)?;
         {
-            let runtime = self.runtime.lock()
+            let guard = self.runtime.lock()
                 .map_err(|_| "WireGuard state lock failed.".to_string())?;
-            if let Some(runtime) = runtime.as_ref() {
-                if runtime.engine.is_up() {
-                    drop(runtime);
-                    return self.status();
-                }
+            if guard.as_ref().is_some_and(|runtime| runtime.engine.is_up()) {
+                drop(guard);
+                return self.status();
             }
         }
         let _ = self.stop_inner().await?;
