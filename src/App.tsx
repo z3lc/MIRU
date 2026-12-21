@@ -139,7 +139,12 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
       : getImageForPost(post, settings.quality);
   }
 
-  function followPostArtist(post: BooruPost) {\n    const artist = primaryArtist(post.artist);\n    if (artist) following.toggleFollowArtist(artist);\n  }\n\n  function openPostActions(post: BooruPost) {
+  function followPostArtist(post: BooruPost) {
+    const artist = primaryArtist(post.artist);
+    if (artist) following.toggleFollowArtist(artist);
+  }
+
+  function openPostActions(post: BooruPost) {
     setContextMenu({ post, x: 8, y: 8, origin: "viewer" });
   }
 
@@ -257,7 +262,8 @@ const warpUiMessage =
   settingsActive={settingsOpen}
   onClose={() => setMenuOpen(false)}
   onHome={goHome}
-  onForYou={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}\n  onFollowing={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
+  onForYou={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}
+  onFollowing={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
   onFavourites={() => { setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFollowing(false); setShowFavourites(true); setMenuOpen(false); }}
   onDownloads={() => { setShowDownloads(true); setSettingsOpen(false); setMenuOpen(false); }}
   onSettings={() => { setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
