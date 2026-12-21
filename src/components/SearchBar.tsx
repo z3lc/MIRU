@@ -237,7 +237,7 @@ export function SearchBar({
         <section className="search-panel-section autocomplete-section">
           <div className="search-panel-heading">{userMode ? "USERS" : "TAGS"}</div>
           <div className="tag-autocomplete" role="listbox" aria-label={userMode ? "User suggestions" : "Tag suggestions"}>
-          {userMode && suggestions.length === 0 && !suggestionsLoading && <div className="tag-autocomplete-status">Type at least two characters of a Danbooru username.</div>}
+          {userMode && suggestions.length === 0 && !suggestionsLoading && <div className="tag-autocomplete-status">{source === "All" || source === "Danbooru" ? "Type at least two characters of a Danbooru username." : "Switch to All or Danbooru to search users."}</div>}
           {suggestions.map((suggestion, index) => (
             <button
               key={suggestion.name}
