@@ -1563,6 +1563,15 @@ async fn download_image(
 }
 
 
+fn photoprism_client(timeout: std::time::Duration) -> Result<Client, String> {
+    Client::builder()
+        .no_proxy()
+        .connect_timeout(std::time::Duration::from_secs(5))
+        .timeout(timeout)
+        .build()
+        .map_err(|e| format!("Could not create direct PhotoPrism client: {e}"))
+}
+
 #[tauri::command]
 async fn photoprism_test_connection(
     app: AppHandle,
@@ -1584,9 +1593,9 @@ async fn photoprism_test_connection(
         return Err("Username and app password are required.".to_string());
     }
 
-    let manager = app.state::<warp::WarpManager>();
-    let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(15))?;
+    // PhotoPrism is an explicitly direct integration. Do not send its
+    // private/LAN endpoint through WARP, WireGuard, or environment proxies.
+    let client = photoprism_client(std::time::Duration::from_secs(15))?;
 
     let response = client
         .post(format!("{}/api/v1/session", server_url))
@@ -1646,14 +1655,17 @@ async fn photoprism_upload(
     let password = entry.get_password()
         .map_err(|e| format!("Could not retrieve PhotoPrism password: {e}"))?;
 
+    // PhotoPrism API requests must stay direct, just like MIRU-SERVER.
+    // Only the original image download uses MIRU's selected tunnel.
+    let photoprism = photoprism_client(std::time::Duration::from_secs(90))?;
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(90))?;
+    let image_client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(90))?;
 
     let auth = format!("Bearer {password}");
 
     // Identify the PhotoPrism account.
-    let session = client
+    let session = photoprism
         .get(format!("{server_url}/api/v1/session"))
         .header(reqwest::header::AUTHORIZATION, &auth)
         .send()
@@ -1679,7 +1691,7 @@ async fn photoprism_upload(
     let (bytes, mime) = if media_proxy::permitted_url(&parsed_image_url) {
         media_proxy::fetch_original(app, &parsed_image_url).await?
     } else {
-        let mut image_response = client
+        let mut image_response = image_client
             .get(parsed_image_url.clone())
             .send()
             .await
@@ -1721,7 +1733,7 @@ async fn photoprism_upload(
 
     let upload_url = format!("{server_url}/api/v1/users/{uid}/upload/{token}");
 
-    let upload = client
+    let upload = photoprism
         .post(&upload_url)
         .header(reqwest::header::AUTHORIZATION, &auth)
         .multipart(form)
@@ -1734,7 +1746,7 @@ async fn photoprism_upload(
     }
 
     // Tell PhotoPrism to import and index the uploaded file.
-    let import = client
+    let import = photoprism
         .put(&upload_url)
         .header(reqwest::header::AUTHORIZATION, &auth)
         .json(&serde_json::json!({ "albums": [] }))
