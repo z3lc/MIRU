@@ -860,7 +860,7 @@ async fn fetch_source(
             if let Some(color) = options.get("colors").filter(|value| value.len() == 6 && value.chars().all(|character| character.is_ascii_hexdigit())) { values.push(("colors", color.clone())); }
             values
         },
-        "bing" => vec![("format", "js".to_string()), ("idx", ((page - 1) * 8).to_string()), ("n", "8".to_string()), ("mkt", "en-GB".to_string())],
+        "bing" => vec![("format", "js".to_string()), ("idx", "0".to_string()), ("n", "8".to_string()), ("mkt", "en-GB".to_string()), ("uhd", "1".to_string()), ("uhdwidth", "3840".to_string()), ("uhdheight", "2160".to_string())],
         _ => vec![
             ("limit", "30".to_string()),
             ("page", page.to_string()),
