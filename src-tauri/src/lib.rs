@@ -659,7 +659,7 @@ async fn autocomplete_tags(
             let Some(href_start) = remaining.find("href=") else { break };
             remaining = &remaining[href_start + "href=".len()..];
             let Some(quote) = remaining.as_bytes().first().copied() else { break };
-            if quote != b'"' && quote != b'\\'' {
+            if quote != b'"' && quote != b'\'' {
                 continue;
             }
             remaining = &remaining[1..];
