@@ -3298,5 +3298,6 @@ button:disabled { opacity: .5; }
 .tag-suggestion:hover,
 .tag-suggestion.active { background: var(--accent-soft); color: var(--accent-bright); }
 .tag-suggestion-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-suggestion-count { flex: 0 0 auto; margin-left: auto; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
 .tag-suggestion-category { flex: 0 0 auto; color: var(--muted); font-size: 10px; text-transform: uppercase; }
 .tag-autocomplete-status { padding: 12px; color: var(--muted); font-size: 11px; }
