@@ -63,7 +63,8 @@ export function SearchBar({
     const timer = window.setTimeout(async () => {
       setSuggestionsLoading(true);
       try {
-        const results = await getTagSuggestions(source, currentToken);
+        const contextTags = [...searchTags, ...draftParts.slice(0, -1)];
+        const results = await getTagSuggestions(source, currentToken, contextTags);
         if (!cancelled && requestId === requestSequence.current) {
           setSuggestions(results);
           setActiveSuggestion(0);
@@ -207,6 +208,11 @@ export function SearchBar({
               onClick={() => chooseSuggestion(suggestion)}
             >
               <span className="tag-suggestion-name">{suggestion.name}</span>
+              {suggestion.count != null && (
+                <span className="tag-suggestion-count">
+                  {suggestion.count.toLocaleString()} {suggestion.count === 1 ? "post" : "posts"}
+                </span>
+              )}
               {categoryLabel(suggestion.category) && (
                 <span className="tag-suggestion-category">{categoryLabel(suggestion.category)}</span>
               )}
