@@ -877,7 +877,7 @@ input:focus-visible {
 .viewer-description { margin: 0; color: #b8b0c1; font-size: 13px; line-height: 1.65; }
 .viewer-tag-section { padding-bottom: 21px; }
 .viewer-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-.viewer-tags button { max-width: 100%; padding: 7px 10px; overflow-wrap: anywhere; border: 1px solid rgba(196,166,255,.16); border-radius: 9px; background: rgba(166,126,235,.11); color: #dfd0fa; font-size: 12px; line-height: 1.3; text-align: left; transition: background 130ms ease, border-color 130ms ease; }
+.viewer-tags button { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 7px 10px; overflow-wrap: anywhere; border: 1px solid rgba(196,166,255,.16); border-radius: 9px; background: rgba(166,126,235,.11); color: #dfd0fa; font-size: 12px; line-height: 1.3; text-align: left; transition: background 130ms ease, border-color 130ms ease; }
 .viewer-tags button:hover { border-color: rgba(196,166,255,.45); background: rgba(166,126,235,.23); }
 .viewer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .viewer-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 11px 12px; border: 1px solid rgba(255,255,255,.11); border-radius: 12px; background: rgba(255,255,255,.05); color: #eee9f5; font-size: 12px; font-weight: 650; transition: background 130ms ease, border-color 130ms ease; }
@@ -3103,6 +3103,9 @@ button:disabled { opacity: .5; }
 }
 
 .search-tag-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   font-weight: 600;
   cursor: text;
@@ -3248,6 +3251,9 @@ button:disabled { opacity: .5; }
   color: var(--text);
 }
 .tag-suggestion-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   grid-area: name;
   min-width: 0;
   overflow: hidden;
@@ -3255,7 +3261,8 @@ button:disabled { opacity: .5; }
   white-space: nowrap;
   font-weight: 600;
 }
-.tag-suggestion-icon { display: inline-flex; align-items: center; justify-content: center; color: #bca4e5; flex: 0 0 auto; }\n.tag-suggestion-count {
+.tag-suggestion-icon { display: inline-flex; align-items: center; justify-content: center; color: #bca4e5; flex: 0 0 auto; }
+.tag-suggestion-count {
   grid-area: count;
   color: var(--muted);
   font-size: 10px;
