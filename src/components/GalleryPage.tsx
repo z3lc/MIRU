@@ -1,4 +1,5 @@
 import { SOURCES, type BooruPost } from "../booru";
+import { Hash, UserRound } from "lucide-react";
 import type { Settings } from "../types/settings";
 import { Gallery } from "./Gallery";
 import { GallerySortControl } from "./GallerySortControl";
@@ -65,7 +66,7 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
           {showForYou && recommendationQueries.length > 0 && (
             <section className="recommendation-tags" aria-label="Tags used for For You recommendations">
               <span>Based on</span>
-              <div>{recommendationQueries.map(tag => <span className="search-tag recommendation-tag" key={tag}>{tag}</span>)}</div>
+              <div>{recommendationQueries.map(tag => <span className="search-tag recommendation-tag" key={tag}>{tag.startsWith("user:") ? <UserRound size={12} aria-hidden="true" /> : <Hash size={12} aria-hidden="true" />}{tag}</span>)}</div>
             </section>
           )}
 
