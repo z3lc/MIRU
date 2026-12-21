@@ -368,10 +368,10 @@ mod tests {
         let media = b"fake image bytes";
         let encrypted_metadata = encrypt_bytes_with_key(metadata, &key).unwrap();
         let encrypted_media = encrypt_bytes_with_key(media, &key).unwrap();
-        assert!(!encrypted_metadata.windows(metadata.len()).any(|window| window == metadata));
-        assert!(!encrypted_media.windows(media.len()).any(|window| window == media));
-        assert_eq!(decrypt_bytes_with_key(&encrypted_metadata, &key).unwrap(), metadata);
-        assert_eq!(decrypt_bytes_with_key(&encrypted_media, &key).unwrap(), media);
+        assert!(!encrypted_metadata.windows(metadata.len()).any(|window| window == metadata.as_slice()));
+        assert!(!encrypted_media.windows(media.len()).any(|window| window == media.as_slice()));
+        assert_eq!(decrypt_bytes_with_key(&encrypted_metadata, &key).unwrap(), metadata.to_vec());
+        assert_eq!(decrypt_bytes_with_key(&encrypted_media, &key).unwrap(), media.to_vec());
 
         let mut damaged = encrypted_media;
         *damaged.last_mut().unwrap() ^= 1;
