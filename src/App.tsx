@@ -1,5 +1,5 @@
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import logoUrl from "../assets/logo.png";
 import type { BooruPost } from "./booru";
 import { useBooruSearch } from "./hooks/useBooruSearch";
@@ -37,6 +37,7 @@ import { SettingsLayout } from "./settings/SettingsLayout";
 import { AutomaticWallpaperMenu } from "./components/AutomaticWallpaperMenu";
 import { DeveloperSettings } from "./settings/DeveloperSettings";
 import { useLongPress } from "./hooks/useLongPress";
+import { useSearchTabs } from "./hooks/useSearchTabs";
 
 export default function App() {
   const { downloads, setDownloads, toastDownloads, dismissToast } = useDownloads();
@@ -51,8 +52,10 @@ export default function App() {
   const networkInitialised = warpInitialised && wireguard.initialised;
   const search = useBooruSearch(settings, networkInitialised, warpStatus.connected, clearSelectionForSearch);
   const { query, setQuery, source, selectSource, posts, setPosts, errors, loading, page, setPage,
-    showForYou, setShowForYou, openForYou, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage } = search;
+    showForYou, setShowForYou, openForYou, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage, restoreSession } = search;
   const { searchTags, setSearchTags, tagDraft, setTagDraft, searchInputRef, commitSearchTags, commitSearchTag, removeSearchTag, changeQuery } = useSearchTags(setQuery, setPage);
+  const searchTabs = useSearchTabs();
+  const restoringSearchTab = useRef(false);
   const { password: photoPrismPassword, setPassword: setPhotoPrismPassword, status: photoPrismStatus, setStatus: setPhotoPrismStatus, passwordSaved: photoPrismPasswordSaved, setPasswordSaved: setPhotoPrismPasswordSaved, message: photoPrismMessage, setMessage: setPhotoPrismMessage, testConnection: testPhotoPrismConnection, saveConnection: savePhotoPrismConnection } = usePhotoPrism(settings);
   const [searchHistoryOpen, setSearchHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -74,6 +77,26 @@ export default function App() {
   }, [saved, toggleSaved, settings.autoFavouriteSaved, markSuccessfulMedia]);
 
   const [showFavourites, setShowFavourites] = useState(false);
+
+  useEffect(() => {
+    const tab = searchTabs.tabs.find(item => item.id === searchTabs.activeTabId);
+    if (!tab) return;
+    restoringSearchTab.current = true;
+    restoreSession(tab);
+    setSearchTags(tab.searchTags);
+    setTagDraft(tab.tagDraft);
+    setShowFavourites(false);
+    setShowForYou(false);
+    setSelected(null);
+  }, [searchTabs.activeTabId]);
+
+  useEffect(() => {
+    if (restoringSearchTab.current) {
+      restoringSearchTab.current = false;
+      return;
+    }
+    searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page });
+  }, [query, searchTags, tagDraft, source, page, searchTabs.activeTabId]);
 
 
 const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, rejectAutomaticWallpaper } = useWallpaper(settings, networkInitialised, warpStatus.connected);
@@ -231,6 +254,11 @@ const warpUiMessage =
   onFavourites={() => { setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFavourites(true); setMenuOpen(false); }}
   onDownloads={() => { setShowDownloads(true); setSettingsOpen(false); setMenuOpen(false); }}
   onSettings={() => { setShowDownloads(false); setShowFavourites(false); setSettingsOpen(true); setMenuOpen(false); }}
+  tabs={searchTabs.tabs}
+  activeTabId={searchTabs.activeTabId}
+  onSelectTab={id => { searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
+  onCreateTab={() => { searchTabs.createTab(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
+  onCloseTab={searchTabs.closeTab}
 />
 
 {showDownloads ? (
