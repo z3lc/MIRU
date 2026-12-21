@@ -230,9 +230,6 @@ export function SearchBar({
                   {suggestion.count.toLocaleString()} {suggestion.count === 1 ? "post" : "posts"}
                 </span>
               )}
-              {suggestion.count != null && suggestion.count >= 1000 && (
-                <span className="tag-suggestion-hot" title="High-yield tag">🔥</span>
-              )}
               {suggestion.providers?.length ? (
                 <span className="tag-suggestion-category">{suggestion.providers.join(", ")}</span>
               ) : categoryLabel(suggestion.category) ? (
