@@ -16,7 +16,9 @@ type Props = {
   favourites: string[];
   saveImage: (post: BooruPost) => Promise<void>;
   addToPhotoPrism: (post: BooruPost) => Promise<void>;
-  openPostActions: (post: BooruPost) => void;\n  isFollowingArtist: (artist: string) => boolean;\n  toggleFollowArtist: (post: BooruPost) => void;
+  openPostActions: (post: BooruPost) => void;
+  isFollowingArtist: (artist: string) => boolean;
+  toggleFollowArtist: (post: BooruPost) => void;
 };
 
 function formatFileSize(bytes?: number) {
