@@ -58,6 +58,11 @@ export function MiruServerSettings({server}: {server:ServerController}) {
     catch { /* The hook exposes the server error below. */ }
   }
 
+  async function submitUnpair() {
+    try { await server.unpair(); }
+    catch { /* The hook exposes the server error below. */ }
+  }
+
   return <div className="miru-server-settings">
     <header className="settings-page-heading">
       <span className="settings-eyebrow">YOUR PRIVATE SYNC SERVER</span>
