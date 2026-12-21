@@ -28,7 +28,7 @@ pub struct WireGuardManager {
 
 struct WireGuardRuntime {
     engine: EngineHandle,
-    proxy_task: JoinHandle<()>,
+    proxy_task: JoinHandle<std::io::Result<()>>,
     engine_thread: ThreadJoinHandle<()>,
     proxy_address: String,
 }
@@ -85,6 +85,9 @@ fn parse_config(text: &str) -> Result<Config, String> {
         .map_err(|e| format!("Invalid WireGuard configuration: {e}"))?;
     if config.peers.is_empty() {
         return Err("WireGuard configuration has no [Peer] section.".into());
+    }
+    if config.peers.len() != 1 {
+        return Err("MIRU currently supports one WireGuard peer per imported configuration. Export a single-server .conf file from your provider.".into());
     }
     if config.interface.addresses.is_empty() {
         return Err("WireGuard configuration has no interface Address.".into());
