@@ -1841,7 +1841,7 @@ mod source_tests {
         assert_eq!(suggestions[2].category.as_deref(), Some("general"));
         assert_eq!(suggestions[2].count, Some(2));
         assert_eq!(suggestions[3].name, "cat&dog");
-        assert!(parse_xbooru_tag_suggestions("<html>blocked</html>", "cat").is_ok());
+        assert!(parse_xbooru_tag_suggestions("<tags><tag", "cat").is_err());
     }
 
     #[test]
