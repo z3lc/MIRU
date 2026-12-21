@@ -23,6 +23,16 @@ const MEDIA_HOSTS: &[&str] = &[
     "konachan.net",
     "safebooru.org",
     "gelbooru.com",
+    "img1.gelbooru.com",
+    "img2.gelbooru.com",
+    "img3.gelbooru.com",
+    "img4.gelbooru.com",
+    "img5.gelbooru.com",
+    "img6.gelbooru.com",
+    "img7.gelbooru.com",
+    "img8.gelbooru.com",
+    "img9.gelbooru.com",
+    "img10.gelbooru.com",
     "tbib.org",
     "xbooru.com",
     "img.xbooru.com",
@@ -318,6 +328,7 @@ mod tests {
         assert!(permitted_url(&reqwest::Url::parse("https://cdn.donmai.us/original/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://wimg.rule34.xxx/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://img.genshiken-itb.org/images/1/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://img3.gelbooru.com/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://xbooru.com/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://hypnohub.net/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://tse1.mm.bing.net/th?id=abc").unwrap()));
