@@ -1,0 +1,40 @@
+import { useCallback, useEffect, useState } from "react";
+
+function normaliseArtist(value: string) {
+  return value.trim().replace(/^artist:/i, "").replace(/\s+/g, "_").toLowerCase();
+}
+
+export function primaryArtist(postArtist: string | undefined) {
+  if (!postArtist || postArtist === "unknown") return "";
+  return postArtist.split(",")[0].trim();
+}
+
+export function useFollowing() {
+  const [followedArtists, setFollowedArtists] = useState<string[]>(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem("miru-followed-artists") || "[]");
+      return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem("miru-followed-artists", JSON.stringify(followedArtists));
+  }, [followedArtists]);
+
+  const toggleFollowArtist = useCallback((artist: string) => {
+    const clean = normaliseArtist(artist);
+    if (!clean || clean === "unknown") return;
+    setFollowedArtists(current => current.includes(clean)
+      ? current.filter(item => item !== clean)
+      : [...current, clean]);
+  }, []);
+
+  const isFollowingArtist = useCallback((artist: string) => {
+    const clean = normaliseArtist(artist);
+    return !!clean && followedArtists.includes(clean);
+  }, [followedArtists]);
+
+  return { followedArtists, toggleFollowArtist, isFollowingArtist };
+}
