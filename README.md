@@ -23,7 +23,7 @@ MIRU brings a whole constellation of image boards into one fast, native-feeling 
 ### Your personal collection
 
 - **Favourites that go offline:** Favourite a post and MIRU can fetch a local copy for offline viewing. Favourite media and metadata are encrypted with AES-256-GCM, with the encryption key held in your device's secure keychain.
-- **Saved posts:** Keep a separate collection of posts you want to come back to.
+- **Saved-post tracking:** MIRU keeps track of posts you've already downloaded locally or saved to PhotoPrism. Use it as a record of what you already have, so you don't waste time or storage saving the same image again.
 - **Follow artists:** Follow artists you like and keep your own artist list.
 - **Downloads:** Save media locally when you want the actual file, not just a bookmark.
 - **Recent searches:** Pick up where you left off without rebuilding your queries.
@@ -46,7 +46,7 @@ MIRU brings a whole constellation of image boards into one fast, native-feeling 
 ### Your devices, your data
 
 - **Self-hosted MIRU Server:** Pair your own server with a QR code or one-time code and keep your MIRU devices in sync.
-- **Automatic two-way sync:** Favourites, favourite post metadata, saved posts, followed artists and app settings sync when the server is reachable.
+- **Automatic two-way sync:** Favourites, favourite post metadata, saved-post tracking, followed artists and app settings sync when the server is reachable.
 - **Your media stays yours:** MIRU Server syncs post metadata and source URLs, not image or video files. Each device fetches and stores its own offline favourite copies locally.
 - **Change propagation:** Updates and removals are synchronised between paired devices.
 - **No central MIRU account:** Use your own server and network. Keep it on your trusted LAN or Tailscale, or use HTTPS for remote access.
