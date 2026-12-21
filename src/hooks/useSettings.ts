@@ -12,5 +12,15 @@ export function useSettings() {
     localStorage.setItem("miru-settings", JSON.stringify(settings));
   }, [settings]);
 
+  useEffect(() => {
+    const onRemote = (event: Event) => {
+      if ((event as CustomEvent<{key:string}>).detail?.key !== "miru-settings") return;
+      try { const remote = JSON.parse(localStorage.getItem("miru-settings") || "{}"); setSettings(current => ({ ...current, ...remote })); }
+      catch { /* Ignore malformed remote preferences. */ }
+    };
+    window.addEventListener("miru-server-storage", onRemote);
+    return () => window.removeEventListener("miru-server-storage", onRemote);
+  }, []);
+
   return { settings, setSettings, updateSettings };
 }
