@@ -267,12 +267,12 @@ const warpUiMessage =
   onForYou={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}
   onFollowing={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
   onFavourites={() => { setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFollowing(false); setShowFavourites(true); setMenuOpen(false); }}
-  onDownloads={() => { setShowDownloads(true); setSettingsOpen(false); setShowFollowing(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
+  onDownloads={() => { setShowDownloads(true); setSettingsOpen(false); setShowFollowing(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
   onSettings={() => { setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
   tabs={searchTabs.tabs}
   activeTabId={searchTabs.activeTabId}
   onSelectTab={id => { searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
-  onCreateTab={() => { searchTabs.createTab(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
+  onCreateTab={() => { searchTabs.createTab(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
   onCloseTab={searchTabs.closeTab}
 />
 
@@ -308,6 +308,7 @@ const warpUiMessage =
         submitSearch={submitSearch}
         setShowForYou={setShowForYou}
         setShowFavourites={setShowFavourites}
+        setShowFollowing={setShowFollowing}
         toggleFavourite={toggleFavourite}
         favourites={favourites}
         saveImage={saveImage}
