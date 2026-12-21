@@ -650,19 +650,40 @@ async fn autocomplete_tags(
 
         let body = response.text().await
             .map_err(|error| format!("Could not read Safebooru tag suggestions: {error}"))?;
-        let marker = "href=\"index.php?page=post&amp;s=list&amp;tags=";
-        let alternate_marker = "href=\"index.php?page=post&s=list&tags=";
+
+        // Safebooru can emit relative or absolute post-list links, and HTML
+        // encodes query separators as &amp;. Parse href query parameters
+        // instead of depending on one exact serialized URL prefix.
         let mut remaining = body.as_str();
         while suggestions.len() < 10 {
-            let first = remaining.find(marker).map(|i| (i, marker.len()));
-            let second = remaining.find(alternate_marker).map(|i| (i, alternate_marker.len()));
-            let Some((position, prefix_len)) = [first, second].into_iter().flatten().min_by_key(|(i, _)| *i) else {
-                break;
-            };
-            remaining = &remaining[position + prefix_len..];
-            let Some(end) = remaining.find('"') else { break };
-            let raw_name = remaining[..end].split("&amp;").next().unwrap_or("").split('&').next().unwrap_or("");
-            let name = raw_name.replace("%20", "_").replace("%2F", "/").replace("%2f", "/");
+            let Some(href_start) = remaining.find("href=") else { break };
+            remaining = &remaining[href_start + "href=".len()..];
+            let Some(quote) = remaining.as_bytes().first().copied() else { break };
+            if quote != b'"' && quote != b'\\'' {
+                continue;
+            }
+            remaining = &remaining[1..];
+            let Some(href_end) = remaining.find(quote as char) else { break };
+            let href = remaining[..href_end].replace("&amp;", "&");
+            remaining = &remaining[href_end + 1..];
+
+            let Some((_, query_string)) = href.split_once('?') else { continue };
+            let params: std::collections::HashMap<&str, &str> = query_string
+                .split('&')
+                .filter_map(|part| part.split_once('='))
+                .collect();
+            if params.get("page") != Some(&"post") || params.get("s") != Some(&"list") {
+                continue;
+            }
+            let Some(raw_name) = params.get("tags") else { continue };
+            let raw_name = raw_name.split('&').next().unwrap_or("");
+            let name = raw_name
+                .replace('+', "_")
+                .replace("%20", "_")
+                .replace("%2F", "/")
+                .replace("%2f", "/")
+                .replace("%3A", ":")
+                .replace("%3a", ":");
             if name.starts_with(&query)
                 && name != "all"
                 && name != "order:random"
@@ -675,7 +696,6 @@ async fn autocomplete_tags(
                     count: None,
                 });
             }
-            remaining = &remaining[end..];
         }
     } else {
         let request = if is_danbooru {
