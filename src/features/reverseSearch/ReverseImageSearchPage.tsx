@@ -42,8 +42,18 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
     if (file.size > MAX_IMAGE_BYTES) { setErrors(["Images must be 25 MB or smaller."]); return; }
     setLoading(true); setSearched(false); setErrors([]); setMessage(""); setFilename(file.name);
     try {
-      const bytes = Array.from(new Uint8Array(await file.arrayBuffer()));
-      const result = await invoke<IqdbSearchResult>("iqdb_search_image", { image: bytes, filename: file.name, nsfw: settings.nsfw });
+      const imageBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          const separator = dataUrl.indexOf(",");
+          if (separator < 0) reject(new Error("Could not encode the selected image."));
+          else resolve(dataUrl.slice(separator + 1));
+        };
+        reader.onerror = () => reject(reader.error || new Error("Could not read the selected image."));
+        reader.readAsDataURL(file);
+      });
+      const result = await invoke<IqdbSearchResult>("iqdb_search_image", { imageBase64, filename: file.name, nsfw: settings.nsfw });
       applyResult(result);
     } catch (error) {
       setErrors([String(error)]); setSearched(true); setPosts([]);
