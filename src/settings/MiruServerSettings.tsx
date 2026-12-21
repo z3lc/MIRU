@@ -8,7 +8,6 @@ type ServerController = {
 };
 
 type Detector = { detect:(source:HTMLVideoElement)=>Promise<Array<{rawValue:string}>> };
-type DetectorWindow = Window & { BarcodeDetector?: new(options:{formats:string[]})=>Detector };
 
 export function MiruServerSettings({server}: {server:ServerController}) {
   const [code,setCode]=useState("");
@@ -22,7 +21,7 @@ export function MiruServerSettings({server}: {server:ServerController}) {
   useEffect(()=>()=>{streamRef.current?.getTracks().forEach(track=>track.stop());},[]);
 
   async function startScanner() {
-    const DetectorClass=(window as DetectorWindow).BarcodeDetector;
+    const DetectorClass=(window as unknown as { BarcodeDetector?: new(options:{formats:string[]})=>Detector }).BarcodeDetector;
     if(!DetectorClass) { setCameraError("QR scanning is not supported by this browser. Enter the 8-digit code instead."); return; }
     if(!navigator.mediaDevices?.getUserMedia) { setCameraError("Camera access is unavailable. Enter the 8-digit code instead."); return; }
     try {
