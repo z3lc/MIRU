@@ -351,6 +351,10 @@ mod tests {
         assert_eq!(decode_component(&encode_component("https://files.yande.re/a.jpg?x=1&y=2")), Some("https://files.yande.re/a.jpg?x=1&y=2".into()));
         assert_eq!(decode_component("bad%2"), None);
         assert_eq!(sniff_mime(b"\x89PNG\r\n\x1a\nrest"), Some("image/png"));
+        assert_eq!(sniff_mime(&[0x1a, 0x45, 0xdf, 0xa3, 0x00]), Some("video/webm"));
+        assert_eq!(sniff_mime(b"\0\0\0\x18ftypisom0000"), Some("video/mp4"));
+        assert!(is_supported_media_mime("video/mp4"));
+        assert!(is_supported_media_mime("video/webm"));
         assert_eq!(sniff_mime(b"<html>"), None);
     }
 }
