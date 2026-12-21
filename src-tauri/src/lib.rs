@@ -569,11 +569,11 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
                 let root = &body[root_start..root_end];
                 let count_start = root.find("count=")? + "count=".len();
                 let quote = root.as_bytes().get(count_start).copied()?;
-                if quote != b'"' && quote != b'\\'' {
+                if quote != b'"' {
                     None
                 } else {
                     let value_start = count_start + 1;
-                    let value_end = root[value_start..].find(quote as char)? + value_start;
+                    let value_end = root[value_start..].find('"')? + value_start;
                     root[value_start..value_end].parse().ok()
                 }
             }
