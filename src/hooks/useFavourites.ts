@@ -59,12 +59,26 @@ export function useFavourites() {
     });
     if (!missing.length) return;
 
+    let active = true;
     syncing.current = true;
     void (async () => {
+      // Do not burn through the one-shot sync attempts while the saved
+      // WireGuard configuration is still restoring its userspace tunnel.
+      // A disabled tunnel is fine: MIRU's normal direct/WARP routing applies.
+      let network = await invoke<{ enabled: boolean; connected: boolean }>("wireguard_status");
+      while (network.enabled && !network.connected) {
+        console.info("MIRU favourites: waiting for the WireGuard tunnel before syncing offline images...");
+        await new Promise(resolve => window.setTimeout(resolve, 1000));
+        if (!active) return;
+        network = await invoke<{ enabled: boolean; connected: boolean }>("wireguard_status");
+      }
+      if (!active) return;
+
       for (const post of missing) {
+        if (!active) return;
         const key = postKey(post);
-        attemptedSync.current.add(key);
         if (!favouritesRef.current.includes(key)) continue;
+        attemptedSync.current.add(key);
         try {
           await invoke<FavouriteRecord>("favourite_store", { post });
         } catch (error) {
@@ -89,9 +103,13 @@ export function useFavourites() {
       } catch (error) {
         console.warn("MIRU could not refresh encrypted favourites:", error);
       }
-    })().finally(() => {
+    })().catch(error => {
+      console.warn("MIRU could not check network readiness before favourite sync:", error);
+    }).finally(() => {
       syncing.current = false;
     });
+
+    return () => { active = false; };
   }, [storageReady, favouritePosts, favourites, offlineFavourites]);
 
   function toggleFavourite(post: BooruPost) {
