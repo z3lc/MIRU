@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Image, Loader2, Search, Upload } from "lucide-react";
@@ -22,7 +22,6 @@ type Props = {
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 
 export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, saved, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -91,8 +90,6 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
         onDragOver={event => { event.preventDefault(); setDragging(true); }}
         onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
         onDrop={onDrop}>
-        <input ref={inputRef} className="reverse-search-file-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp"
-          onChange={event => { const file = event.target.files?.[0]; if (file) void searchFile(file); event.target.value = ""; }} />
         {loading ? (
           <div className="reverse-search-prompt">
             <Loader2 className="reverse-search-spinner" aria-hidden="true" />
@@ -104,10 +101,10 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
           <div className="reverse-search-prompt">
             <span className="reverse-search-icon"><Image aria-hidden="true" /></span>
             <h1>{posts.length ? "Search another image" : "Reverse Image Search"}</h1>
-            <p>Drag a file or click <button className="reverse-search-inline-upload" onClick={() => inputRef.current?.click()}>here</button> to upload a file.</p>
+            <p>Drag a file or click <button className="reverse-search-inline-upload" onClick={() => void pickFile()}>here</button> to upload a file.</p>
             {filename && <span>{filename}</span>}
             <small>JPEG, PNG, GIF or WebP · up to 25 MB</small>
-            <button className="reverse-search-upload-button" onClick={() => inputRef.current?.click()}><Upload size={16} aria-hidden="true" /> Choose image</button>
+            <button className="reverse-search-upload-button" onClick={() => void pickFile()}><Upload size={16} aria-hidden="true" /> Choose image</button>
           </div>
         )}
       </div>
