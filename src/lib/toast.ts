@@ -14,5 +14,5 @@ export function notifyToast(message:string,options:{title?:string;tone?:ToastTon
 export function dismissToast(id:number){notices=notices.filter(item=>item.id!==id);publish();}
 export function subscribeToToasts(listener:Listener){
   listeners.add(listener); listener([...notices]);
-  return ()=>listeners.delete(listener);
+  return ()=>{listeners.delete(listener);};
 }
