@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { Settings } from "../../types/settings";
+import { isIos } from "../../lib/platform";
 import type { WireGuardStatus } from "./types";
 
 const disconnected: WireGuardStatus = {
@@ -32,7 +33,7 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
   }, []);
 
   const connect = useCallback(async () => {
-    if (settings.warpEnabled) {
+    if (settings.warpEnabled && !isIos()) {
       setStatus(current => ({ ...current, message: "Disconnect Cloudflare WARP before enabling WireGuard. Only one tunnel can be active at a time." }));
       return;
     }
