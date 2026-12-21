@@ -104,11 +104,10 @@ jobs:
           docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work/src-tauri/target/release/bundle/pacman archlinux:latest bash -lc "pacman -Syu --noconfirm --needed base-devel shadow && useradd --create-home builder && chown -R builder:builder . && su builder -c 'makepkg --nodeps --noconfirm'"
 
       - name: Upload Arch package
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name }}
-          files: src-tauri/target/release/bundle/pacman/*.pkg.tar.zst
-          fail_on_unmatched_files: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" src-tauri/target/release/bundle/pacman/*.pkg.tar.zst --clobber
 
   ios:
     name: Build and attach iOS IPA
