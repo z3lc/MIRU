@@ -193,6 +193,7 @@ export function SearchBar({
                 setHistoryOpen(false);
                 setShowForYou(false);
                 setShowFavourites(false);
+                setShowFollowing(false);
                 inputRef.current?.blur();
               } else {
                 setHistoryOpen(false);
@@ -223,6 +224,7 @@ export function SearchBar({
             submitSearch(tags.join(" "));
             setShowForYou(false);
             setShowFavourites(false);
+            setShowFollowing(false);
             setHistoryOpen(false);
             setSuggestions([]);
           }}
@@ -266,7 +268,7 @@ export function SearchBar({
       {historyOpen && suggestionsLoading && currentToken.length >= 3 && suggestions.length === 0 && (
         <div className="tag-autocomplete-status">Looking for {userMode ? "users" : "tags"}…</div>
       )}
-      {historyOpen && suggestionsError && currentToken.length >= 3 && (
+      {historyOpen && suggestionsError && (userMode ? autocompleteQuery.length >= 2 : currentToken.length >= 3) && (
         <div className="tag-autocomplete-status" role="status">Autocomplete failed: {suggestionsError}</div>
       )}
 
