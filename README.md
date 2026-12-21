@@ -6,6 +6,13 @@
 
 A native desktop application for browsing and discovering artwork across multiple booru image sources.
 
+> ⚠️ **AI-assisted development disclosure**
+>
+> MIRU uses AI-assisted code as part of its development. That does not mean the app is simply generated and shipped on hopes and dreams. Human thought goes into the ideas, design decisions and implementation, and the app is reviewed and extensively tested across different devices. AI is a tool in the development process, not a replacement for human judgement, responsibility or testing.
+>
+> “I’m not an AI Bro and I understand that using apps with AI assisted code is simply not in everyone’s interest.”
+>
+> I want to be transparent about this so you can make an informed decision about whether MIRU is right for you.
 
 ## Features
 
