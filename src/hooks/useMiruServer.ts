@@ -179,7 +179,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
     const onVisible=()=>{if(document.visibilityState==="visible") void probe();};
     document.addEventListener("visibilitychange",onVisible);
     return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);};
-  },[serverUrlState,probe]);
+  },[probe]);
 
   return {serverUrl:serverUrlState,setServerUrl,online,paired,busy,lastSync,error,pair,unpair,probe,sync};
 }
