@@ -341,3 +341,42 @@ pub async fn wireguard_clear(manager: State<'_, WireGuardManager>) -> Result<Wir
         Err(error) => Err(format!("Could not remove the saved WireGuard configuration: {error}")),
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const KEY: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
+    fn sample_config(dns: &str, allowed_ips: &str) -> String {
+        format!(
+            "[Interface]\nPrivateKey = {KEY}\nAddress = 10.2.0.2/32\nDNS = {dns}\nMTU = 1420\n\n[Peer]\nPublicKey = {KEY}\nEndpoint = 198.51.100.10:51820\nAllowedIPs = {allowed_ips}\nPersistentKeepalive = 25\n"
+        )
+    }
+
+    #[test]
+    fn parses_standard_provider_config_without_exposing_keys() {
+        let text = sample_config("10.2.0.1, 10.2.0.2", "0.0.0.0/0, ::/0");
+        let config = parse_config(&text).unwrap();
+        let info = config_info(&config);
+        assert_eq!(info.peer_count, 1);
+        assert_eq!(info.endpoints, vec!["198.51.100.10:51820"]);
+        assert_eq!(info.dns_servers, vec!["10.2.0.1", "10.2.0.2"]);
+        assert!(info.has_ipv4_default_route);
+        assert!(info.has_ipv6_default_route);
+        assert!(!format!("{info:?}").contains(KEY));
+    }
+
+    #[test]
+    fn rejects_configs_without_tunnel_dns() {
+        let text = sample_config("", "0.0.0.0/0");
+        assert!(parse_config(&text).is_err());
+    }
+
+    #[test]
+    fn rejects_peers_without_allowed_ips() {
+        let text = sample_config("10.2.0.1", "");
+        assert!(parse_config(&text).is_err());
+    }
+}
