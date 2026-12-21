@@ -43,12 +43,25 @@ export function SearchBar({
   historyOpen, setHistoryOpen, recentSearches, changeQuery, setShowForYou,
   setShowFavourites, submitSearch,
 }: Props) {
+  const searchRef = useRef<HTMLDivElement>(null);
   const [suggestions, setSuggestions] = useState<TagSuggestion[]>([]);
   const [activeSuggestion, setActiveSuggestion] = useState(0);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const requestSequence = useRef(0);
   const draftParts = tagDraft.trim().split(/\s+/).filter(Boolean);
   const currentToken = draftParts[draftParts.length - 1] ?? "";
+
+  useEffect(() => {
+    function handleOutsidePointer(event: PointerEvent) {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setHistoryOpen(false);
+        setSuggestions([]);
+        inputRef.current?.blur();
+      }
+    }
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointer);
+  }, [inputRef, setHistoryOpen]);
 
   useEffect(() => {
     const requestId = ++requestSequence.current;
@@ -94,7 +107,7 @@ export function SearchBar({
   const showRecentSearches = historyOpen && recentSearches.length > 0;
 
   return (
-    <div className="search tag-search">
+    <div className="search tag-search" ref={searchRef}>
       <span className="search-icon">⌕</span>
 
       <div className="search-tag-container">
@@ -196,7 +209,7 @@ export function SearchBar({
         </button>
       </div>
 
-      {suggestions.length > 0 && (
+      {historyOpen && suggestions.length > 0 && (
         <section className="search-panel-section autocomplete-section">
           <div className="search-panel-heading">SUGGESTIONS</div>
           <div className="tag-autocomplete" role="listbox" aria-label="Tag suggestions">
@@ -217,6 +230,9 @@ export function SearchBar({
                   {suggestion.count.toLocaleString()} {suggestion.count === 1 ? "post" : "posts"}
                 </span>
               )}
+              {suggestion.count != null && suggestion.count >= 1000 && (
+                <span className="tag-suggestion-hot" title="High-yield tag">🔥</span>
+              )}
               {suggestion.providers?.length ? (
                 <span className="tag-suggestion-category">{suggestion.providers.join(", ")}</span>
               ) : categoryLabel(suggestion.category) ? (
@@ -227,7 +243,7 @@ export function SearchBar({
           </div>
         </section>
       )}
-      {suggestionsLoading && currentToken.length >= 2 && suggestions.length === 0 && (
+      {historyOpen && suggestionsLoading && currentToken.length >= 2 && suggestions.length === 0 && (
         <div className="tag-autocomplete-status">Looking for tags…</div>
       )}
 
