@@ -4,8 +4,31 @@ import type { Settings } from "../types/settings";
 import { SOURCES, SOURCE_INFO } from "../booru";
 
 type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) => void; toggleSource: (name:string)=>void; };
+type ProviderStatus = "verified" | "partial" | "not-working";
 const LABELS: Record<string, string> = { userId: "User ID", username: "Username", apiKey: "API key" };
 const LEGACY_SOURCES = ["Danbooru", "Yande.re", "Konachan", "Safebooru"];
+const VERIFIED_SOURCES = new Set(["Danbooru", "Yande.re", "Konachan", "Safebooru", "TBIB", "Genboard"]);
+const PROVIDER_GROUPS = [
+  { title: "Anime", description: "Anime illustrations, characters, series and general booru archives.", sources: ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "Xbooru", "Genboard", "HypnoHub"] },
+  { title: "Furry", description: "Furry-focused artwork and detailed character tagging.", sources: ["e621", "e926"] },
+  { title: "Video & animation", description: "Animation-focused archives and moving-image sources.", sources: ["Sakugabooru"] },
+  { title: "Wallpapers", description: "High-resolution desktop and daily wallpapers.", sources: ["Wallhaven", "Bing Wallpapers"] },
+];
+
+function loadProviderStatuses(): Record<string, ProviderStatus> {
+  try {
+    const saved = JSON.parse(localStorage.getItem("miru-provider-statuses") || "{}") as Record<string, ProviderStatus>;
+    return Object.fromEntries(SOURCES.map(name => [name, saved[name] ?? (VERIFIED_SOURCES.has(name) ? "verified" : "partial")]));
+  } catch {
+    return Object.fromEntries(SOURCES.map(name => [name, VERIFIED_SOURCES.has(name) ? "verified" : "partial"]));
+  }
+}
+
+function StatusBadge({ status }: { status: ProviderStatus }) {
+  if (status === "verified") return <span className="provider-status verified"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.2 8.2 3.1 3.1 6.5-6.6" /></svg>Verified</span>;
+  if (status === "not-working") return <span className="provider-status not-working"><span className="provider-status-symbol">×</span>Not working</span>;
+  return <span className="provider-status partial"><span className="provider-status-symbol">−</span>Partial</span>;
+}
 
 function SourceConfig({ name, settings, updateSettings }: { name: string; settings: Settings; updateSettings: Props["updateSettings"] }) {
   const fields = SOURCE_INFO[name]?.credentials ?? [];
@@ -20,11 +43,8 @@ function SourceConfig({ name, settings, updateSettings }: { name: string; settin
   const setOption = (key: string, value: string) => updateSettings({ sourceOptions: { ...settings.sourceOptions, [name]: { ...options, [key]: value } } });
   const save = async () => {
     setBusy(true); setStatus("");
-    try {
-      await invoke("source_credentials_store", { source: name, credentials: values });
-      setSaved(true); setValues({}); setStatus("Credentials saved securely.");
-    } catch (error) { setStatus(`Error: ${String(error)}`); }
-    finally { setBusy(false); }
+    try { await invoke("source_credentials_store", { source: name, credentials: values }); setSaved(true); setValues({}); setStatus("Credentials saved securely."); }
+    catch (error) { setStatus(`Error: ${String(error)}`); } finally { setBusy(false); }
   };
   const clear = async () => {
     setBusy(true); setStatus("");
@@ -56,23 +76,42 @@ function SourceConfig({ name, settings, updateSettings }: { name: string; settin
 
 export function SourcesSettings({ settings, updateSettings, toggleSource }: Props) {
   const configClips = useRef<Record<string, HTMLDivElement | null>>({});
+  const [providerStatuses, setProviderStatuses] = useState<Record<string, ProviderStatus>>(loadProviderStatuses);
+  useEffect(() => { localStorage.setItem("miru-provider-statuses", JSON.stringify(providerStatuses)); }, [providerStatuses]);
   useEffect(() => { for (const name of SOURCES) configClips.current[name]?.toggleAttribute("inert", !(settings.sources[name] ?? LEGACY_SOURCES.includes(name))); }, [settings.sources]);
+  const renderSource = (name: string) => {
+    const enabled = settings.sources[name] ?? LEGACY_SOURCES.includes(name);
+    const info = SOURCE_INFO[name];
+    const status = providerStatuses[name] ?? "partial";
+    const id = name.replace(/[^a-z0-9]/gi, "-");
+    return <article className={`source-entry source-provider-card ${enabled ? "is-enabled" : ""}`} key={name}>
+      <div className="source-provider-top">
+        <div className="source-provider-heading"><h3>{name}</h3><StatusBadge status={status} /></div>
+        <div className="source-toggle-wrap"><small>{enabled ? "ON" : "OFF"}</small><label className="miru-switch"><input type="checkbox" checked={enabled} onChange={() => toggleSource(name)} /><span /></label></div>
+      </div>
+      <p className="source-description">{info.description}</p>
+      {info.limitation && <p className="source-limitation">{info.limitation}</p>}
+      <div className="source-status-editor">
+        <label htmlFor={`provider-status-${id}`}>Testing status</label>
+        <select id={`provider-status-${id}`} value={status} onChange={event => setProviderStatuses(current => ({ ...current, [name]: event.target.value as ProviderStatus }))}>
+          <option value="verified">Verified</option><option value="partial">Partial</option><option value="not-working">Not working</option>
+        </select>
+      </div>
+      <div className="source-config-clip" ref={element => { configClips.current[name] = element; }} aria-hidden={!enabled}><div className="source-config-inner"><SourceConfig name={name} settings={settings} updateSettings={updateSettings} /></div></div>
+    </article>;
+  };
   return <>
-    <div className="settings-page-heading"><span className="settings-eyebrow">YOUR BOORUS</span><h1>Sources</h1><p>Choose which websites MIRU searches.</p></div>
-    <section className="settings-card">
+    <div className="settings-page-heading"><span className="settings-eyebrow">YOUR BOORUS</span><h1>Sources</h1><p>Browse providers by category, manage which ones MIRU searches, and keep track of what you've tested.</p></div>
+    <section className="settings-card source-manager-card">
       <div className="source-actions"><h2>Connected sources</h2><div>
         <button onClick={() => updateSettings({ sources: Object.fromEntries(SOURCES.map(s => [s, true])) })}>Enable all</button>
         <button onClick={() => updateSettings({ sources: Object.fromEntries(SOURCES.map(s => [s, false])) })}>Disable all</button>
       </div></div>
-      {SOURCES.map(name => {
-        const enabled = settings.sources[name] ?? LEGACY_SOURCES.includes(name);
-        const info = SOURCE_INFO[name];
-        return <div className={`source-entry ${enabled ? "is-enabled" : ""}`} key={name}>
-          <div className="setting-row"><div><strong>{name}</strong></div><div className="source-toggle-wrap"><small>{enabled ? "ON" : "OFF"}</small><label className="miru-switch"><input type="checkbox" checked={enabled} onChange={() => toggleSource(name)} /><span /></label></div></div>
-          <p className="source-description">{info.description}</p>{info.limitation && <small className="source-limitation">{info.limitation}</small>}
-          <div className="source-config-clip" ref={element => { configClips.current[name] = element; }} aria-hidden={!enabled}><div className="source-config-inner"><SourceConfig name={name} settings={settings} updateSettings={updateSettings} /></div></div>
-        </div>;
-      })}
+      <div className="provider-status-legend"><StatusBadge status="verified" /><span>Autocomplete and tags tested and working</span><StatusBadge status="partial" /><span>Basic provider works; some features may be incomplete</span><StatusBadge status="not-working" /><span>Currently failing tests</span></div>
+      {PROVIDER_GROUPS.map(group => <section className="provider-group" key={group.title}>
+        <header className="provider-group-heading"><div><h2>{group.title}</h2><p>{group.description}</p></div><span>{group.sources.length} providers</span></header>
+        <div className="provider-grid">{group.sources.filter(name => SOURCES.includes(name)).map(renderSource)}</div>
+      </section>)}
     </section>
   </>;
 }
