@@ -17,6 +17,7 @@ export function useSaved() {
 
   useEffect(() => {
     localStorage.setItem("miru-saved-posts", JSON.stringify(savedPosts));
+    window.dispatchEvent(new Event("miru-server-local-change"));
   }, [savedPosts]);
 
   useEffect(() => {
