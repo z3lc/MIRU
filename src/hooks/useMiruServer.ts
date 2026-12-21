@@ -91,7 +91,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
   urlRef.current=serverUrlState;
 
   const setServerUrl=useCallback((value:string)=>{
-    const clean=value.trim().replace(/\/+$/,"");
+    const clean=value.trim();
     setServerUrlState(clean); urlRef.current=clean; localStorage.setItem("miru-server-url",clean);
   },[]);
 
