@@ -35,6 +35,8 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     : source === "All" ? SOURCES.filter(name => settings.sources[name]) : settings.sources[source] ? [source] : [];
   const submitSearch = useCallback((value = query) => {
     const clean = value.trim();
+    setShowForYou(false);
+    setShowFollowing(false);
     const tagCount = clean ? clean.split(/[\s,]+/).filter(Boolean).length : 0;
     if (source === "Danbooru" && tagCount > 2) { setValidationMessage("Danbooru only supports searches with 2 or fewer tags."); return; }
     const key = `${source}\u0000${clean}`;
@@ -55,6 +57,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     setSubmittedQuery(clean);
     setSource(session.source);
     setShowForYou(false);
+    setShowFollowing(false);
     setValidationMessage("");
     lastSubmission.current = `${session.source}\u0000${clean}`;
     setPage(Math.max(1, session.page));
@@ -82,6 +85,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   }, [showForYou, submittedQuery]);
 
   const openForYou = useCallback(() => {
+    setShowFollowing(false);
     setShowForYou(true);
     setValidationMessage("");
     lastSubmission.current = "";
@@ -107,6 +111,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     processedRevision.current = 0;
     navigationLock.current = false;
     setShowForYou(false);
+    setShowFollowing(false);
     setQuery("");
     setSubmittedQuery("");
     setSearchRevision(0);
