@@ -43,6 +43,7 @@ import { DeveloperSettings } from "./settings/DeveloperSettings";
 import { useLongPress } from "./hooks/useLongPress";
 import { useSearchTabs } from "./hooks/useSearchTabs";
 import { useFollowing, primaryArtist } from "./hooks/useFollowing";
+import { ReverseImageSearchPage } from "./features/reverseSearch/ReverseImageSearchPage";
 
 export default function App() {
   const { downloads, setDownloads, toastDownloads, dismissToast } = useDownloads();
@@ -85,6 +86,8 @@ export default function App() {
   }, [saved, toggleSaved, settings.autoFavouriteSaved, markSuccessfulMedia]);
 
   const [showFavourites, setShowFavourites] = useState(false);
+  const [showReverseImageSearch, setShowReverseImageSearch] = useState(false);
+  const [reversePosts, setReversePosts] = useState<BooruPost[]>([]);
 
   useEffect(() => {
     const tab = searchTabs.tabs.find(item => item.id === searchTabs.activeTabId);
@@ -128,6 +131,7 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
 
   function goHome() {
     restoringSearchTab.current = true;
+    setShowReverseImageSearch(false);
     searchTabs.selectHome();
     setSelected(null);
     setSettingsOpen(false);
@@ -247,7 +251,7 @@ const warpUiMessage =
     miru<span>.</span>
   </button>
 
-{!settingsOpen && !showDownloads && (
+{!settingsOpen && !showDownloads && !showReverseImageSearch && (
     <>
 
 <SearchBar source={source} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={submitSearch} />
@@ -261,7 +265,8 @@ const warpUiMessage =
   open={menuOpen}
   downloadsCount={downloads.length}
   favouritesCount={favourites.length}
-  homeActive={!settingsOpen && !showDownloads && !showFavourites && !showForYou && !showFollowing && !searchTabs.activeTabId}
+  homeActive={!settingsOpen && !showDownloads && !showFavourites && !showForYou && !showFollowing && !showReverseImageSearch && !searchTabs.activeTabId}
+  reverseSearchActive={showReverseImageSearch}
   forYouActive={showForYou}
   followingActive={showFollowing}
   followingCount={following.followedArtists.length}
@@ -270,15 +275,16 @@ const warpUiMessage =
   settingsActive={settingsOpen}
   onClose={() => setMenuOpen(false)}
   onHome={goHome}
-  onForYou={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}
-  onFollowing={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
-  onFavourites={() => { setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFollowing(false); setShowFavourites(true); setMenuOpen(false); }}
-  onDownloads={() => { setShowDownloads(true); setSettingsOpen(false); setShowFollowing(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
-  onSettings={() => { setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
+  onReverseSearch={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setShowReverseImageSearch(true); setSelected(null); setMenuOpen(false); }}
+  onForYou={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}
+  onFollowing={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
+  onFavourites={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFollowing(false); setShowFavourites(true); setMenuOpen(false); }}
+  onDownloads={() => { setShowReverseImageSearch(false); setShowDownloads(true); setSettingsOpen(false); setShowFollowing(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
+  onSettings={() => { setShowReverseImageSearch(false); setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
   tabs={searchTabs.tabs}
   activeTabId={searchTabs.activeTabId}
-  onSelectTab={id => { searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
-  onCreateTab={() => { searchTabs.createTab(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
+  onSelectTab={id => { setShowReverseImageSearch(false); searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
+  onCreateTab={() => { setShowReverseImageSearch(false); searchTabs.createTab(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
   onCloseTab={searchTabs.closeTab}
 />
 
@@ -299,6 +305,8 @@ const warpUiMessage =
   </>
 )}
   </SettingsLayout>
+      ) : showReverseImageSearch ? (
+        <ReverseImageSearchPage settings={settings} posts={reversePosts} setPosts={setReversePosts} favourites={favourites} saved={saved} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} />
       ) : (
         <>
           <GalleryPage validationMessage={validationMessage} source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} showFollowing={showFollowing} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} />
