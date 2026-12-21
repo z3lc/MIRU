@@ -119,7 +119,9 @@ const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, reject
   const isWallpaperTarget = (event: React.PointerEvent<HTMLElement>) => event.target === event.currentTarget || (event.target instanceof Element && event.target.closest(".wallpaper-layer") !== null);
 
 const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ posts, favouritePosts, favourites, showFavourites, showForYou, settings });
-  const { contextMenu, setContextMenu, openContextMenu, openContextMenuAt, hidePost, closeViewer, moveViewer } = useGalleryController(visiblePosts, setPosts, selected, setSelected);
+  const activeGalleryPosts = showReverseImageSearch ? reversePosts : visiblePosts;
+  const setActiveGalleryPosts = showReverseImageSearch ? setReversePosts : setPosts;
+  const { contextMenu, setContextMenu, openContextMenu, openContextMenuAt, hidePost, closeViewer, moveViewer } = useGalleryController(activeGalleryPosts, setActiveGalleryPosts, selected, setSelected);
   const { addToPhotoPrism, saveImage } = useMediaActions(settings, setDownloads, () => setSelected(null), markSuccessfulMedia);
   const { addBlacklistedTag, removeBlacklistedTag, toggleSource } = useSettingsActions(settings, updateSettings, setSettings, tagInput, setTagInput);
 
@@ -315,6 +317,7 @@ const warpUiMessage =
 
       <ImageViewer
         selected={selected}
+        setShowReverseImageSearch={setShowReverseImageSearch}
         imageFor={imageFor}
         closeViewer={closeViewer}
         moveViewer={moveViewer}
