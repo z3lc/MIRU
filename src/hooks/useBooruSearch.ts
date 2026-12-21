@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { searchBoorus, SOURCES, type BooruPost, type SearchPagination } from "../booru";
 import { postKey } from "../lib/media";
+import { isIos } from "../lib/platform";
 import type { Settings } from "../types/settings";
 
 function readStored<T>(key: string, fallback: T): T {
@@ -44,7 +45,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     lastSubmission.current = key;
     setValidationMessage(""); setSubmittedQuery(clean); setPage(1); setSearchRevision(revision => revision + 1);
   }, [query, source, submittedQuery, page, loading]);
-  const identity = JSON.stringify([source, selectedSources, activeQueries, showFollowing, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, settings.sourceOptions]);
+  const identity = JSON.stringify([source, selectedSources, activeQueries, showFollowing, settings.nsfw, settings.cacheSizeMb, (settings.warpEnabled && !isIos()), settings.sourceOptions]);
   const appliedIdentity = useRef(identity);
   const pageCache = useRef(new Map<string, Map<number, { posts: BooruPost[]; errors: string[]; pagination: SearchPagination }>>());
   const viewCache = useRef(new Map<string, { page: number; posts: BooruPost[]; errors: string[]; pagination: SearchPagination; knownPages: number[] }>());
@@ -162,7 +163,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   useEffect(() => {
     if (searchRevision === 0 || processedRevision.current === searchRevision) return;
     if (appliedIdentity.current !== identity) return;
-    if (!warpInitialised || (settings.warpEnabled && !warpConnected)) { setLoading(false); navigationLock.current = false; return; }
+    if (!warpInitialised || (settings.warpEnabled && !isIos() && !warpConnected)) { setLoading(false); navigationLock.current = false; return; }
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       const cached = pageCache.current.get(identity)?.get(page);
