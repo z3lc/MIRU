@@ -1661,6 +1661,7 @@ pub fn run() {
             warp::warp_stop,
             warp::warp_status,
             wireguard::wireguard_import,
+            wireguard::wireguard_import_file,
             wireguard::wireguard_start,
             wireguard::wireguard_stop,
             wireguard::wireguard_status,
