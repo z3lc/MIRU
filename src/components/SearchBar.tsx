@@ -112,9 +112,8 @@ export function SearchBar({
     const precedingTags = draftParts.slice(0, -1);
     if (suggestion.category === "user") {
       setTagDraft([...precedingTags, suggestion.name].join(" "));
-      setSuggestions([]);
       setActiveSuggestion(0);
-      setHistoryOpen(false);
+      setHistoryOpen(true);
       inputRef.current?.focus();
       return;
     }
