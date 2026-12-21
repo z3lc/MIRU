@@ -52,7 +52,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     setSource(session.source);
     setShowForYou(false);
     setValidationMessage("");
-    lastSubmission.current = `${session.source}\\u0000${clean}`;
+    lastSubmission.current = `${session.source}\u0000${clean}`;
     setPage(Math.max(1, session.page));
     setSearchRevision(revision => revision + 1);
   }, []);
