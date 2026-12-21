@@ -284,9 +284,6 @@ pub(crate) async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<F
     let pending = PlainRecord { post: post.clone(), mime_type: String::new() };
     write_metadata(&app, &identity, &pending)?;
 
-    if post.media_kind == "video" {
-        return Err("Offline copies currently support images and GIFs, not video posts.".into());
-    }
     let url = reqwest::Url::parse(&post.image_url)
         .map_err(|_| "Favourite has an invalid media URL.".to_string())?;
     let (media, mime_type) = media_proxy::fetch_original(app.clone(), &url).await?;
