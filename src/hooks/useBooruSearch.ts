@@ -28,7 +28,10 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const lastCountedQuery = useRef("");
   const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : [submittedQuery.trim()];
   const recommendationQueries = useMemo(() => Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
-  const selectedSources = source === "All" ? SOURCES.filter(name => settings.sources[name]) : settings.sources[source] ? [source] : [];
+  const hasUserSearch = /(?:^|\\s)user:[^\\s]+/i.test(submittedQuery.trim());
+  const selectedSources = hasUserSearch
+    ? (settings.sources.Danbooru ? ["Danbooru"] : [])
+    : source === "All" ? SOURCES.filter(name => settings.sources[name]) : settings.sources[source] ? [source] : [];
   const submitSearch = useCallback((value = query) => {
     const clean = value.trim();
     const tagCount = clean ? clean.split(/[\s,]+/).filter(Boolean).length : 0;
