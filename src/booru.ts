@@ -100,6 +100,13 @@ export type TagSuggestion = {
 
 const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "Xbooru"];
 
+export type UserSuggestion = { name: string };
+
+export async function getUserSuggestions(source: string, query: string) {
+  if (source !== "All" && source !== "Danbooru") return [];
+  return invoke<UserSuggestion[]>("autocomplete_users", { source, query });
+}
+
 export async function getTagSuggestions(source: string, query: string, contextTags: string[] = []) {
   if (source !== "All") {
     return invoke<TagSuggestion[]>("autocomplete_tags", { source, query, contextTags });
