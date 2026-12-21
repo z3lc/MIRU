@@ -9,7 +9,7 @@ function readStored<T>(key: string, fallback: T): T {
 }
 const emptyPagination = (page: number): SearchPagination => ({ page, hasMore: false, hasResults: false, endReached: false });
 
-export function useBooruSearch(settings: Settings, warpInitialised: boolean, warpConnected: boolean, onSearchStart: () => void = () => {}) {
+export function useBooruSearch(settings: Settings, warpInitialised: boolean, warpConnected: boolean, followedArtists: string[] = [], onSearchStart: () => void = () => {}) {
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [searchRevision, setSearchRevision] = useState(0);
@@ -22,11 +22,11 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<SearchPagination>(() => emptyPagination(1));
   const [knownPages, setKnownPages] = useState<number[]>([1]);
-  const [showForYou, setShowForYou] = useState(false);
+  const [showForYou, setShowForYou] = useState(false);\n  const [showFollowing, setShowFollowing] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => readStored("miru-recent-searches", []));
   const [searchCounts, setSearchCounts] = useState<Record<string, number>>(() => readStored("miru-search-counts", {}));
   const lastCountedQuery = useRef("");
-  const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : [submittedQuery.trim()];
+  const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : showFollowing ? followedArtists.map(artist => `artist:${artist}`) : [submittedQuery.trim()];
   const recommendationQueries = useMemo(() => Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
   const hasUserSearch = /(?:^|\\s)user:[^\\s]+/i.test(submittedQuery.trim());
   const selectedSources = hasUserSearch
@@ -41,7 +41,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     lastSubmission.current = key;
     setValidationMessage(""); setSubmittedQuery(clean); setPage(1); setSearchRevision(revision => revision + 1);
   }, [query, source, submittedQuery, page, loading]);
-  const identity = JSON.stringify([source, selectedSources, activeQueries, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, settings.sourceOptions]);
+  const identity = JSON.stringify([source, selectedSources, activeQueries, showFollowing, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, settings.sourceOptions]);
   const appliedIdentity = useRef(identity);
   const pageCache = useRef(new Map<string, Map<number, { posts: BooruPost[]; errors: string[]; pagination: SearchPagination }>>());
   const viewCache = useRef(new Map<string, { page: number; posts: BooruPost[]; errors: string[]; pagination: SearchPagination; knownPages: number[] }>());
@@ -91,6 +91,15 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     }
     setSearchRevision(revision => revision + 1);
   }, [recommendationQueries.length]);
+
+  const openFollowing = useCallback(() => {
+    setShowForYou(false);
+    setShowFollowing(true);
+    setValidationMessage("");
+    lastSubmission.current = "";
+    setPage(1);
+    setSearchRevision(revision => revision + 1);
+  }, []);
 
   const resetSearch = useCallback(() => {
     lastSubmission.current = "";
@@ -156,7 +165,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
         return;
       }
       setLoading(true); setPosts([]); setErrors([]); onSearchStart();
-      if (!showForYou) {
+      if (!showForYou && !showFollowing) {
         const normalised = submittedQuery.trim().toLowerCase();
         if (normalised && normalised !== lastCountedQuery.current) {
           lastCountedQuery.current = normalised;
@@ -215,8 +224,8 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       }
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
+  }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, showFollowing, followedArtists.join("\\u0000"), activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
 
   return { query, setQuery, source, setSource, selectSource, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
-    showForYou, setShowForYou, openForYou, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage, restoreSession };
+    showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage, restoreSession };
 }
