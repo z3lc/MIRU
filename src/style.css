@@ -3262,3 +3262,41 @@ button:disabled { opacity: .5; }
   opacity: 0.55;
   cursor: wait;
 }
+
+
+/* Tag autocomplete */
+.tag-search { position: relative; }
+.tag-autocomplete,
+.tag-autocomplete-status {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  box-shadow: 0 12px 32px rgba(0,0,0,.28);
+}
+.tag-autocomplete { display: grid; padding: 5px; gap: 2px; }
+.tag-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 12px;
+}
+.tag-suggestion:hover,
+.tag-suggestion.active { background: var(--accent-soft); color: var(--accent-bright); }
+.tag-suggestion-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-suggestion-category { flex: 0 0 auto; color: var(--muted); font-size: 10px; text-transform: uppercase; }
+.tag-autocomplete-status { padding: 12px; color: var(--muted); font-size: 11px; }
