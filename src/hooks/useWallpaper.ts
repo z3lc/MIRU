@@ -3,28 +3,54 @@ import { searchBoorus, type BooruPost } from "../booru";
 import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
 import type { Settings } from "../types/settings";
 
+const WALLPAPER_QUERIES = [
+  "wallpaper", "landscape", "scenery", "nature", "cityscape", "sky",
+  "sunset", "mountains", "ocean", "night", "forest", "space",
+  "architecture", "clouds", "stars", "water", " sakura",
+];
+
+function randomItem<T>(items: T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
 function suitable(post: BooruPost): boolean {
   const rating = post.rating?.toLowerCase().trim() || "";
   const safe = !["e", "q", "explicit", "questionable", "nsfw"].includes(rating);
-  return safe && post.mediaKind !== "video" && post.mediaKind !== "gif" &&
-    post.width >= 1920 && post.height >= 1080 && post.width / post.height >= 1.6 && Boolean(post.imageUrl);
+  if (!safe || post.mediaKind !== "image" || !post.imageUrl) return false;
+
+  // Bing's feed supplies full-HD images but its normalised records do not
+  // include dimensions. Other providers must report real landscape dimensions.
+  if (post.source === "Bing Wallpapers") return true;
+  return post.width >= 1920 && post.height >= 1080 && post.width / post.height >= 1.6;
 }
 
-async function findWallpaper(sources: string[], cacheSizeMb: number, sourceOptions: Settings["sourceOptions"], rejected?: BooruPost): Promise<BooruPost | null> {
+async function findWallpaper(
+  sources: string[],
+  sourceOptions: Settings["sourceOptions"],
+  recentKeys: string[],
+): Promise<BooruPost | null> {
   if (!sources.length) return null;
-  const enabled = new Set(sources);
-  for (const query of ["wallpaper", "landscape", "scenery"]) {
-    const results = await Promise.all(sources.map(name => searchBoorus(name, query, 1, cacheSizeMb, sourceOptions, false)));
-    const candidates = results.flatMap(result => result.posts).filter(post => enabled.has(post.source) && suitable(post)).filter(post =>
-      !rejected || (postKey(post) !== postKey(rejected) && post.imageUrl !== rejected.imageUrl)
-    );
-    if (candidates.length) {
-      candidates.sort((a, b) => (b.score || 0) - (a.score || 0));
-      const shortlist = candidates.slice(0, Math.min(30, candidates.length));
-      return shortlist[Math.floor(Math.random() * shortlist.length)] ?? null;
-    }
-  }
-  return null;
+
+  const results = await Promise.allSettled(sources.map(async source => {
+    const query = source === "Bing Wallpapers" ? "" : randomItem(WALLPAPER_QUERIES).trim();
+    const page = source === "Bing Wallpapers" ? 1 : 1 + Math.floor(Math.random() * 8);
+    const options = source === "Wallhaven"
+      ? { ...sourceOptions, Wallhaven: { ...sourceOptions.Wallhaven, sorting: "random", resolution: "1920x1080" } }
+      : sourceOptions;
+
+    // Wallpaper discovery should not reuse the ordinary search cache. In
+    // particular, Wallhaven's random sort must reach its API on every refresh.
+    const result = await searchBoorus(source, query, page, 0, options, false);
+    return result.posts.filter(suitable);
+  }));
+
+  const candidates = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
+  if (!candidates.length) return null;
+
+  const recent = new Set(recentKeys);
+  const fresh = candidates.filter(post => !recent.has(postKey(post)));
+  const pool = fresh.length ? fresh : candidates;
+  return randomItem(pool) ?? null;
 }
 
 export function useWallpaper(settings: Settings, warpInitialised: boolean, warpConnected: boolean) {
@@ -33,6 +59,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
   const [currentAutomaticWallpaper, setCurrentAutomaticWallpaper] = useState<BooruPost | null>(null);
   const activeRef = useRef<"a" | "b">("a");
   const currentRef = useRef<BooruPost | null>(null);
+  const recentWallpaperKeys = useRef<string[]>([]);
   const showSequence = useRef(0);
   const requestSequence = useRef(0);
   const latestSettings = useRef(settings);
@@ -46,10 +73,12 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
     image.referrerPolicy = imageReferrerPolicy(displayUrl) ?? "strict-origin-when-cross-origin";
     image.onload = () => {
       if (sequence !== showSequence.current) return;
-      // Only commit the post identity once its replacement image is ready. The current
-      // layer remains visible on load failure, avoiding a flash or a blank background.
       currentRef.current = automaticPost;
       setCurrentAutomaticWallpaper(automaticPost);
+      if (automaticPost) {
+        const key = postKey(automaticPost);
+        recentWallpaperKeys.current = [key, ...recentWallpaperKeys.current.filter(item => item !== key)].slice(0, 40);
+      }
       setWallpaperLayers(current => ({ ...current, [layer]: displayUrl }));
       activeRef.current = layer;
       requestAnimationFrame(() => setActiveWallpaperLayer(layer));
@@ -72,8 +101,8 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
     if (!rejected || settings.wallpaperUrl.trim() || !enabledSources.length) return false;
     const request = ++requestSequence.current;
     try {
-      const replacement = await findWallpaper(enabledSources, settings.cacheSizeMb, settings.sourceOptions, rejected);
-      // The enabled set or selected background could have changed while requests ran.
+      const recent = [...recentWallpaperKeys.current, postKey(rejected)];
+      const replacement = await findWallpaper(enabledSources, settings.sourceOptions, recent);
       const live = latestSettings.current;
       const stillEnabled = replacement && live.sources[replacement.source] === true;
       if (request !== requestSequence.current || !replacement || !stillEnabled || live.wallpaperUrl.trim() || currentRef.current === null || postKey(currentRef.current) !== postKey(rejected)) return false;
@@ -83,7 +112,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
       console.error("MIRU wallpaper replacement failed:", error);
       return false;
     }
-  }, [enabledSources.join("\u0000"), settings.sources, settings.wallpaperUrl, settings.cacheSizeMb, settings.sourceOptions, showWallpaper]);
+  }, [enabledSources.join("\u0000"), settings.sources, settings.wallpaperUrl, settings.sourceOptions, showWallpaper]);
 
   useEffect(() => {
     if (!warpInitialised || (settings.warpEnabled && !warpConnected) || settings.wallpaperUrl.trim()) return;
@@ -92,8 +121,10 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
       if (!enabledSources.length) return;
       const request = ++requestSequence.current;
       try {
-        const chosen = await findWallpaper(enabledSources, settings.cacheSizeMb, settings.sourceOptions);
-        if (!cancelled && request === requestSequence.current && chosen && latestSettings.current.sources[chosen.source] === true && !latestSettings.current.wallpaperUrl.trim()) showWallpaper(chosen.imageUrl, chosen);
+        const chosen = await findWallpaper(enabledSources, settings.sourceOptions, recentWallpaperKeys.current);
+        if (!cancelled && request === requestSequence.current && chosen && latestSettings.current.sources[chosen.source] === true && !latestSettings.current.wallpaperUrl.trim()) {
+          showWallpaper(chosen.imageUrl, chosen);
+        }
       } catch (error) {
         if (!cancelled) console.error("MIRU wallpaper search failed:", error);
       }
@@ -101,7 +132,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
     void loadWallpaper();
     const interval = window.setInterval(() => { void loadWallpaper(); }, 180000);
     return () => { cancelled = true; window.clearInterval(interval); };
-  }, [settings.wallpaperUrl, settings.sources, settings.cacheSizeMb, settings.sourceOptions, settings.warpEnabled, warpInitialised, warpConnected, enabledSources.join("\u0000"), showWallpaper]);
+  }, [settings.wallpaperUrl, settings.sources, settings.sourceOptions, settings.warpEnabled, warpInitialised, warpConnected, enabledSources.join("\u0000"), showWallpaper]);
 
   return { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, rejectAutomaticWallpaper };
 }
