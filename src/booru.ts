@@ -98,7 +98,7 @@ export type TagSuggestion = {
   providers?: string[];
 };
 
-const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard"];
+const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "Xbooru"];
 
 export async function getTagSuggestions(source: string, query: string, contextTags: string[] = []) {
   if (source !== "All") {
