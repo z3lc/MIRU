@@ -74,7 +74,7 @@ export function ImageViewer({
           <div className="viewer-media-column">
             <div className="viewer-media-frame">
               {selected.mediaKind === "video" ? (
-                <video src={selected.imageUrl} controls autoPlay playsInline />
+                <video src={mediaUrl} controls autoPlay playsInline />
               ) : (
                 <img src={mediaUrl} referrerPolicy={imageReferrerPolicy(mediaUrl)} alt={selected.tags.join(", ")} />
               )}
