@@ -2020,6 +2020,7 @@ dependencies = [
  "futures-util",
  "keyring",
  "log",
+ "quick-xml",
  "reqwest 0.12.28",
  "rusqlite",
  "serde",
