@@ -145,7 +145,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
     setBusy(true);
     try {
       await invoke<Health>("miru_server_health",{serverUrl:base});
-      setOnline(true); onlineRef.current=true; setError("");
+      setOnline(true); setError("");
       await sync();
     } catch(reason) {
       const message=String(reason);
