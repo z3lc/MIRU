@@ -255,7 +255,7 @@ const warpUiMessage =
   open={menuOpen}
   downloadsCount={downloads.length}
   favouritesCount={favourites.length}
-  homeActive={!settingsOpen && !showDownloads && !showFavourites && !showForYou && !searchTabs.activeTabId}
+  homeActive={!settingsOpen && !showDownloads && !showFavourites && !showForYou && !showFollowing && !searchTabs.activeTabId}
   forYouActive={showForYou}
   favouritesActive={showFavourites}
   downloadsActive={showDownloads}
@@ -265,7 +265,7 @@ const warpUiMessage =
   onForYou={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}
   onFollowing={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
   onFavourites={() => { setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFollowing(false); setShowFavourites(true); setMenuOpen(false); }}
-  onDownloads={() => { setShowDownloads(true); setSettingsOpen(false); setMenuOpen(false); }}
+  onDownloads={() => { setShowDownloads(true); setSettingsOpen(false); setShowFollowing(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
   onSettings={() => { setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
   tabs={searchTabs.tabs}
   activeTabId={searchTabs.activeTabId}
