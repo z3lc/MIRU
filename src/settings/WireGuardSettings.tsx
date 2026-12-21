@@ -58,7 +58,7 @@ export function WireGuardSettings({ settings, status, busy, importConfig, connec
       <div className="cache-description">
         <div>Protocol: <strong>WireGuard · BoringTun userspace</strong></div>
         <div>Routing: <strong>MIRU requests only, no system VPN interface</strong></div>
-        <div>DNS: <strong>Resolved through the tunnel</strong></div>
+        <div>DNS: <strong>App traffic through tunnel; endpoint lookup before connect</strong></div>
         <div>Failure behaviour: <strong>Fail closed, no direct fallback</strong></div>
         <div>iOS: <strong>Reconnects when MIRU returns to the foreground</strong></div>
       </div>
