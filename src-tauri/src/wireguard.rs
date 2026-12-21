@@ -171,6 +171,7 @@ impl WireGuardManager {
                 .map_err(|_| "WireGuard state lock failed.".to_string())?;
             if let Some(runtime) = runtime.as_ref() {
                 if runtime.engine.is_up() {
+                    drop(runtime);
                     return self.status();
                 }
             }
