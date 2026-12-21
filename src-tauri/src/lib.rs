@@ -304,9 +304,9 @@ fn post_url(source: &str, base: &str, id: u64) -> String {
                 base, id
             )
         }
-        "Gelbooru" | "TBIB" | "Realbooru" | "Xbooru" | "HypnoHub" => format!("{}/index.php?page=post&s=view&id={}", base, id),
+        "Gelbooru" | "TBIB" | "Xbooru" | "HypnoHub" => format!("{}/index.php?page=post&s=view&id={}", base, id),
         "3dbooru" | "Genboard" => format!("{}/post/show/{}", base, id),
-        "Twibooru" | "Derpibooru" => format!("{}/images/{}", base, id),
+
         "E-Shuushuu" => format!("{}/image/{}", base, id),
         _ => format!("{}/posts/{}", base, id),
     }
@@ -824,12 +824,9 @@ async fn fetch_source(
         "e621" => ("https://e621.net", "/posts.json", "e621"),
         "e926" => ("https://e926.net", "/posts.json", "e621"),
         "Wallhaven" => ("https://wallhaven.cc", "/api/v1/search", "wallhaven"),
-        "Realbooru" => ("https://realbooru.com", "/index.php", "gelbooru"),
         "Xbooru" => ("https://xbooru.com", "/index.php", "gelbooru"),
         "Genboard" => ("https://img.genshiken-itb.org", "/post.json", "moebooru"),
         "HypnoHub" => ("https://hypnohub.net", "/index.php", "gelbooru"),
-        "Twibooru" => ("https://twibooru.org", "/search.json", "philomena"),
-        "Derpibooru" => ("https://derpibooru.org", "/search.json", "philomena"),
         "Bing Wallpapers" => ("https://www.bing.com", "/HPImageArchive.aspx", "bing"),
         _ => return Err("Unknown source".to_string()),
     };
@@ -851,7 +848,7 @@ async fn fetch_source(
             ("q", "index".to_string()),
             ("json", "1".to_string()),
             ("limit", "30".to_string()),
-            ("pid", if source == "Realbooru" || source == "Xbooru" { page.to_string() } else { (page - 1).to_string() }),
+            ("pid", if source == "Xbooru" { page.to_string() } else { (page - 1).to_string() }),
             ("tags", tags.to_string()),
         ],
         "e621" => vec![("limit", "30".to_string()), ("page", page.to_string()), ("tags", tags.to_string()), ("mode", "extended".to_string())],
@@ -863,7 +860,6 @@ async fn fetch_source(
             if let Some(color) = options.get("colors").filter(|value| value.len() == 6 && value.chars().all(|character| character.is_ascii_hexdigit())) { values.push(("colors", color.clone())); }
             values
         },
-        "philomena" => vec![("q", tags.to_string()), ("page", page.to_string()), ("per_page", "30".to_string()), ("filter_id", if source == "Derpibooru" { "56027" } else { "2" }.to_string())],
         "bing" => vec![("format", "js".to_string()), ("idx", ((page - 1) * 8).to_string()), ("n", "8".to_string()), ("mkt", "en-GB".to_string())],
         _ => vec![
             ("limit", "30".to_string()),
@@ -884,7 +880,7 @@ async fn fetch_source(
             "application/json, text/javascript, */*; q=0.01",
         );
 
-    if api_type == "gelbooru" && source != "Realbooru" && source != "Xbooru" {
+    if api_type == "gelbooru" && source != "Xbooru" {
         let uid = credentials["userId"].as_str().unwrap_or("");
         let key = credentials["apiKey"].as_str().unwrap_or("");
         if !uid.is_empty() { request = request.query(&[("user_id", uid)]); }
@@ -985,7 +981,7 @@ async fn fetch_source(
     let total_pages = if api_type == "wallhaven" {
         data.get("meta").and_then(|meta| meta.get("last_page")).and_then(|value| value.as_u64()).and_then(|value| u32::try_from(value).ok())
     } else { None };
-    let posts = if api_type == "philomena" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else if api_type == "bing" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
+    let posts = if api_type == "bing" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
     let total_pages = if api_type == "bing" { Some(1) } else { total_pages };
     let limit = if api_type == "wallhaven" { 24usize } else if api_type == "bing" { 8usize } else { 30usize };
     let has_results = !posts.is_empty();
@@ -1262,7 +1258,7 @@ async fn search_boorus(
     }
     
     let sources: Vec<&str> = if source == "All" {
-        vec!["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven", "Realbooru", "Xbooru", "Genboard", "Twibooru", "Derpibooru", "HypnoHub", "Bing Wallpapers"]
+        vec!["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven", "Xbooru", "Genboard", "HypnoHub", "Bing Wallpapers"]
     } else {
         vec![source.as_str()]
     };
