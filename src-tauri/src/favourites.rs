@@ -22,9 +22,9 @@ const NONCE_LEN: usize = 12;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct FavouriteRecord {
-    pub post: BooruPost,
-    pub offline_available: bool,
+pub(crate) struct FavouriteRecord {
+    pub(crate) post: BooruPost,
+    pub(crate) offline_available: bool,
     mime_type: String,
 }
 
@@ -168,6 +168,13 @@ fn write_encrypted<R: Runtime>(
             return Err(format!("Could not secure encrypted favourite: {error}"));
         }
     }
+    #[cfg(windows)]
+    if path.exists() {
+        fs::remove_file(&path).map_err(|error| {
+            let _ = fs::remove_file(&temporary);
+            format!("Could not replace encrypted favourite: {error}")
+        })?;
+    }
     fs::rename(&temporary, &path).map_err(|error| {
         let _ = fs::remove_file(&temporary);
         format!("Could not finish saving encrypted favourite: {error}")
@@ -247,7 +254,7 @@ pub fn protocol_handler<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<FavouriteRecord, String> {
+pub(crate) async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<FavouriteRecord, String> {
     let identity = post_key(&post);
     if let Ok((record, media)) = read_encrypted(&app, &identity) {
         if !media.is_empty() {
@@ -276,7 +283,7 @@ pub async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<Favourit
 }
 
 #[tauri::command]
-pub fn favourite_list(app: AppHandle) -> Result<Vec<FavouriteRecord>, String> {
+pub(crate) fn favourite_list(app: AppHandle) -> Result<Vec<FavouriteRecord>, String> {
     let directory = favourite_directory(&app)?;
     let entries = fs::read_dir(directory)
         .map_err(|error| format!("Could not list encrypted favourites: {error}"))?;
@@ -297,7 +304,7 @@ pub fn favourite_list(app: AppHandle) -> Result<Vec<FavouriteRecord>, String> {
 }
 
 #[tauri::command]
-pub fn favourite_remove(app: AppHandle, key: String) -> Result<(), String> {
+pub(crate) fn favourite_remove(app: AppHandle, key: String) -> Result<(), String> {
     let path = record_path(&app, &key)?;
     match fs::remove_file(path) {
         Ok(()) => Ok(()),
