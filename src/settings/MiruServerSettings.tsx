@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, CircleAlert, Link2, QrCode, RefreshCw, Unplug, Video, X } from "lucide-react";
+import { CheckCircle2, CircleAlert, QrCode, RefreshCw, Unplug, X } from "lucide-react";
 
 type ServerController = {
   serverUrl:string; setServerUrl:(value:string)=>void; online:boolean|null; paired:boolean; busy:boolean;
