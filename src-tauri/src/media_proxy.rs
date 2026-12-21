@@ -183,14 +183,20 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
     let wireguard = app.state::<crate::wireguard::WireGuardManager>();
     let client = match manager.build_media_client(&wireguard) {
         Ok(client) => client,
-        Err(_) => return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new()),
+        Err(error) => {
+            eprintln!("[MIRU media] client setup failed host={}: {error}", url.host_str().unwrap_or("<no-host>"));
+            return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new());
+        }
     };
 
     for redirect_count in 0..=MAX_REDIRECTS {
         let builder = if request.method() == http::Method::HEAD { client.head(url.clone()) } else { client.get(url.clone()) };
         let remote = match builder.header(header::ACCEPT, "image/avif,image/webp,image/apng,image/*,*/*;q=0.8").send().await {
             Ok(response) => response,
-            Err(_) => return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new()),
+            Err(error) => {
+                eprintln!("[MIRU media] request failed host={} redirect={redirect_count}: {error}", url.host_str().unwrap_or("<no-host>"));
+                return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new());
+            }
         };
         if remote.status().is_redirection() {
             if redirect_count == MAX_REDIRECTS {
@@ -209,6 +215,7 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
             continue;
         }
         if remote.status() != StatusCode::OK {
+            eprintln!("[MIRU media] upstream returned HTTP {} host={} redirect={redirect_count}", remote.status(), url.host_str().unwrap_or("<no-host>"));
             return response(remote.status(), "text/plain", Vec::new());
         }
         if remote.content_length().is_some_and(|length| length > MAX_MEDIA_BYTES) {
@@ -225,7 +232,13 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
         let mut stream = remote.bytes_stream();
         let mut bytes = Vec::new();
         while let Some(chunk) = stream.next().await {
-            let Ok(chunk) = chunk else { return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new()); };
+            let chunk = match chunk {
+                Ok(chunk) => chunk,
+                Err(error) => {
+                    eprintln!("[MIRU media] response body failed host={}: {error}", url.host_str().unwrap_or("<no-host>"));
+                    return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new());
+                }
+            };
             if bytes.len() as u64 + chunk.len() as u64 > MAX_MEDIA_BYTES {
                 return response(StatusCode::PAYLOAD_TOO_LARGE, "text/plain", Vec::new());
             }
