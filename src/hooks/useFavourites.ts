@@ -28,6 +28,27 @@ export function useFavourites() {
   }, [favourites]);
 
   useEffect(() => {
+    const onRemote = (event: Event) => {
+      const key = (event as CustomEvent<{key:string}>).detail?.key;
+      if (key === "miru-favourites") {
+        try { const value: unknown = JSON.parse(localStorage.getItem("miru-favourites") || "[]"); setFavourites(Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []); }
+        catch { setFavourites([]); }
+      }
+      if (key === "miru-favourite-posts") {
+        try { const value: unknown = JSON.parse(localStorage.getItem("miru-favourite-posts") || "[]"); if (Array.isArray(value)) setFavouritePosts(value as BooruPost[]); }
+        catch { /* Ignore malformed remote favourites. */ }
+      }
+    };
+    window.addEventListener("miru-server-storage", onRemote);
+    return () => window.removeEventListener("miru-server-storage", onRemote);
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem("miru-favourite-posts", JSON.stringify(favouritePosts)); }
+    catch (error) { console.warn("MIRU could not persist favourite metadata:", error); }
+  }, [favouritePosts]);
+
+  useEffect(() => {
     let active = true;
     invoke<FavouriteRecord[]>("favourite_list").then(records => {
       if (!active) return;
