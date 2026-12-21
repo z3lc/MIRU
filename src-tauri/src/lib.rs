@@ -17,6 +17,7 @@ mod warp;
 mod warp;
 mod media_proxy;
 mod photoprism_filename;
+mod wireguard;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -1642,6 +1643,7 @@ pub fn run() {
     tauri::Builder::default()
         .register_asynchronous_uri_scheme_protocol("miru-media", media_proxy::protocol_handler)
         .manage(warp::WarpManager::default())
+        .manage(wireguard::WireGuardManager::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
@@ -1658,7 +1660,12 @@ pub fn run() {
             inspect_legacy_local_storage,
             warp::warp_start,
             warp::warp_stop,
-            warp::warp_status
+            warp::warp_status,
+            wireguard::wireguard_import,
+            wireguard::wireguard_start,
+            wireguard::wireguard_stop,
+            wireguard::wireguard_status,
+            wireguard::wireguard_clear
         ])
         .run(tauri::generate_context!())
         .expect("Error while running MIRU");
