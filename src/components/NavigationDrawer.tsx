@@ -1,3 +1,4 @@
+import { Download, Heart, Home, Settings, Sparkles, X } from "lucide-react";
 import { version } from "../../package.json";
 
 type Props = {
@@ -24,15 +25,15 @@ export function NavigationDrawer({ open, downloadsCount, favouritesCount, homeAc
       <aside className="navigation-drawer" onClick={event => event.stopPropagation()}>
         <div className="navigation-heading">
           <span>miru<span className="navigation-dot">.</span></span>
-          <button onClick={onClose} aria-label="Close navigation">×</button>
+          <button onClick={onClose} aria-label="Close navigation"><X aria-hidden="true" /></button>
         </div>
         <div className="navigation-label">LIBRARY</div>
-        <button className={`navigation-item ${homeActive ? "active" : ""}`} onClick={onHome}><span>⌂</span>Home</button>
-        <button className={`navigation-item ${forYouActive ? "active" : ""}`} onClick={onForYou}><span>✦</span>For You</button>
-        <button className={`navigation-item ${favouritesActive ? "active" : ""}`} onClick={onFavourites}><span>♥</span>Favourites<small>{favouritesCount}</small></button>
-        <button className={`navigation-item ${downloadsActive ? "active" : ""}`} onClick={onDownloads}><span>↓</span>Downloads{downloadsCount > 0 && <small>{downloadsCount}</small>}</button>
+        <button className={`navigation-item ${homeActive ? "active" : ""}`} onClick={onHome}><Home aria-hidden="true" />Home</button>
+        <button className={`navigation-item ${forYouActive ? "active" : ""}`} onClick={onForYou}><Sparkles aria-hidden="true" />For You</button>
+        <button className={`navigation-item ${favouritesActive ? "active" : ""}`} onClick={onFavourites}><Heart aria-hidden="true" />Favourites<small>{favouritesCount}</small></button>
+        <button className={`navigation-item ${downloadsActive ? "active" : ""}`} onClick={onDownloads}><Download aria-hidden="true" />Downloads{downloadsCount > 0 && <small>{downloadsCount}</small>}</button>
         <div className="navigation-label navigation-settings-label">PREFERENCES</div>
-        <button className={`navigation-item ${settingsActive ? "active" : ""}`} onClick={onSettings}><span>⚙</span>Settings</button>
+        <button className={`navigation-item ${settingsActive ? "active" : ""}`} onClick={onSettings}><Settings aria-hidden="true" />Settings</button>
         <div className="navigation-footer"><span className="navigation-footer-logo">miru.</span><span>{`v${version} · u can haz a waifu`}</span></div>
       </aside>
     </div>
