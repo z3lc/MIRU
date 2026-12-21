@@ -464,9 +464,27 @@ fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
 }
 
 fn parse_xbooru_tag_suggestions(payload: Value, query: &str) -> Result<Vec<TagSuggestion>, String> {
-    let entries = payload.as_array().ok_or_else(|| "Xbooru tag autocomplete returned an unexpected response.".to_string())?;
+    // Gelbooru-compatible DAPI JSON is normally an object containing a
+    // "tag" array, not a bare JSON array. Some compatible endpoints return
+    // the array directly, so accept both forms.
+    let entries = if let Some(entries) = payload.as_array() {
+        entries.clone()
+    } else if let Some(tag_value) = payload.get("tag") {
+        if let Some(entries) = tag_value.as_array() {
+            entries.clone()
+        } else if tag_value.is_object() {
+            vec![tag_value.clone()]
+        } else {
+            Vec::new()
+        }
+    } else if payload.is_object() {
+        // An empty DAPI result may contain only its @attributes envelope.
+        Vec::new()
+    } else {
+        return Err("Xbooru tag autocomplete returned an unexpected response.".to_string());
+    };
     let mut suggestions = Vec::new();
-    for entry in entries {
+    for entry in &entries {
         let name = entry.get("name").and_then(Value::as_str).unwrap_or("").trim();
         if name.is_empty() || !name.to_lowercase().starts_with(query) {
             continue;
@@ -1788,11 +1806,14 @@ mod source_tests {
 
     #[test]
     fn parses_xbooru_tag_suggestions_with_categories_and_counts() {
-        let payload = serde_json::json!([
-            {"name": "cat", "type": 0, "count": 12345},
-            {"name": "cat_girl", "type": 4, "count": "678"},
-            {"name": "dog", "type": 0, "count": 99}
-        ]);
+        let payload = serde_json::json!({
+            "@attributes": {"count": "2"},
+            "tag": [
+                {"name": "cat", "type": 0, "count": 12345},
+                {"name": "cat_girl", "type": 4, "count": "678"},
+                {"name": "dog", "type": 0, "count": 99}
+            ]
+        });
         let suggestions = parse_xbooru_tag_suggestions(payload, "cat").unwrap();
         assert_eq!(suggestions.len(), 2);
         assert_eq!(suggestions[0].name, "cat");
