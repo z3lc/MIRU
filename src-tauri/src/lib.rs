@@ -10,6 +10,7 @@ use reqwest::multipart::{Form, Part};
 use uuid::Uuid;
 use base64::Engine;
 use rusqlite::{Connection, OpenFlags};
+use scraper::{Html, Selector};
 #[cfg(not(target_os = "ios"))]
 mod warp;
 #[cfg(target_os = "ios")]
@@ -1882,6 +1883,142 @@ fn miru_server_unpair() -> Result<(), String> {
     }
 }
 
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct IqdbPostMatch { post: BooruPost, similarity: f64 }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct IqdbSearchResult { posts: Vec<IqdbPostMatch>, errors: Vec<String> }
+
+#[derive(Debug)]
+struct IqdbCandidate { source: String, id: String, similarity: f64 }
+
+fn iqdb_image_mime(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.starts_with(&[0xff, 0xd8, 0xff]) { Some("image/jpeg") }
+    else if bytes.starts_with(b"\x89PNG\r\n\x1a\n") { Some("image/png") }
+    else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") { Some("image/gif") }
+    else if bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" { Some("image/webp") }
+    else { None }
+}
+
+fn iqdb_candidate(source_url: &str, similarity: f64) -> Option<IqdbCandidate> {
+    let absolute = if source_url.starts_with("//") { format!("https:{source_url}") } else { source_url.to_string() };
+    let url = reqwest::Url::parse(&absolute).ok()?;
+    if url.scheme() != "https" { return None; }
+    let host = url.host_str()?.to_ascii_lowercase();
+    let source = if host == "danbooru.donmai.us" { "Danbooru" }
+        else if host == "yande.re" || host.ends_with(".yande.re") { "Yande.re" }
+        else if host == "konachan.com" || host.ends_with(".konachan.com") || host == "konachan.net" { "Konachan" }
+        else if host == "gelbooru.com" || host.ends_with(".gelbooru.com") { "Gelbooru" }
+        else { return None };
+    let query_id = url.query_pairs().find_map(|(key, value)| if key == "id" { Some(value.into_owned()) } else { None });
+    let path_id = url.path_segments().and_then(|segments| {
+        let values = segments.collect::<Vec<_>>();
+        if values.len() >= 2 && values[values.len() - 2] == "posts" { Some(values[values.len() - 1].to_string()) }
+        else if values.len() >= 3 && values[values.len() - 3] == "post" && values[values.len() - 2] == "show" { Some(values[values.len() - 1].to_string()) }
+        else { None }
+    });
+    let id = query_id.or(path_id)?;
+    if id.is_empty() || !id.chars().all(|character| character.is_ascii_digit()) { return None; }
+    Some(IqdbCandidate { source: source.into(), id, similarity })
+}
+
+fn parse_iqdb_candidates(body: &str) -> Result<Vec<IqdbCandidate>, String> {
+    let document = Html::parse_document(body);
+    let error_selector = Selector::parse(".err").map_err(|_| "Could not initialise IQDB response parser.".to_string())?;
+    if let Some(error) = document.select(&error_selector).next() {
+        let message = error.text().collect::<String>().trim().to_string();
+        if !message.is_empty() { return Err(message); }
+    }
+    let pages_selector = Selector::parse("#pages > div").map_err(|_| "Could not initialise IQDB response parser.".to_string())?;
+    let rows_selector = Selector::parse("tr").map_err(|_| "Could not initialise IQDB response parser.".to_string())?;
+    let link_selector = Selector::parse("a").map_err(|_| "Could not initialise IQDB response parser.".to_string())?;
+    let mut candidates = Vec::new();
+    let mut saw_pages = false;
+    for page in document.select(&pages_selector) {
+        saw_pages = true;
+        let rows = page.select(&rows_selector).collect::<Vec<_>>();
+        let heading = rows.first().map(|row| row.text().collect::<String>().trim().to_string()).unwrap_or_default();
+        if heading.eq_ignore_ascii_case("your image") || heading.eq_ignore_ascii_case("no relevant matches") { continue; }
+        let Some(result_url) = rows.get(1).and_then(|row| row.select(&link_selector).next()).and_then(|link| link.value().attr("href")) else { continue };
+        let similarity_text = rows.get(4).map(|row| row.text().collect::<String>()).unwrap_or_default();
+        let similarity = similarity_text.split('%').next().and_then(|value| value.trim().parse::<f64>().ok()).map(|value| value / 100.0);
+        let Some(similarity) = similarity.filter(|value| (0.0..=1.0).contains(value)) else { continue };
+        if let Some(candidate) = iqdb_candidate(result_url, similarity) { candidates.push(candidate); }
+    }
+    if !saw_pages { return Err("IQDB returned an unexpected page. Its website may have changed.".into()); }
+    let mut seen = std::collections::HashSet::new();
+    candidates.retain(|candidate| seen.insert(format!("{}:{}", candidate.source, candidate.id)));
+    Ok(candidates)
+}
+
+async fn iqdb_search_bytes(app: AppHandle, image: Vec<u8>, filename: String, nsfw: bool) -> Result<IqdbSearchResult, String> {
+    if image.is_empty() { return Err("Choose an image before searching.".into()); }
+    if image.len() > 25 * 1024 * 1024 { return Err("Images must be 25 MB or smaller.".into()); }
+    let mime = iqdb_image_mime(&image).ok_or_else(|| "Use a JPEG, PNG, GIF or WebP image.".to_string())?;
+    let filename = std::path::Path::new(&filename).file_name().and_then(|name| name.to_str()).filter(|name| !name.is_empty()).unwrap_or("image-upload").to_string();
+    let part = Part::bytes(image).file_name(filename).mime_str(mime).map_err(|e| format!("Could not prepare image upload: {e}"))?;
+    let mut form = Form::new().part("file", part);
+    for service in ["1", "2", "3", "4", "5", "6", "11", "13"] { form = form.text("service[]", service.to_string()); }
+
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let client = manager.build_booru_client(&wireguard)?;
+    let response = client.post("https://www.iqdb.org/")
+        .header(reqwest::header::USER_AGENT, concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (reverse image search)"))
+        .header(reqwest::header::ACCEPT, "text/html,application/xhtml+xml")
+        .multipart(form).send().await.map_err(|e| format!("Could not reach IQDB: {e}"))?;
+    if !response.status().is_success() { return Err(format!("IQDB returned HTTP {}.", response.status())); }
+    let body = response.text().await.map_err(|e| format!("Could not read IQDB's response: {e}"))?;
+    let candidates = parse_iqdb_candidates(&body)?;
+    if candidates.is_empty() { return Ok(IqdbSearchResult { posts: Vec::new(), errors: Vec::new() }); }
+
+    let tasks = candidates.into_iter().take(20).map(|candidate| {
+        let client = client.clone();
+        async move {
+            let result = fetch_source(&client, &candidate.source, &format!("id:{}", candidate.id), 1, std::collections::HashMap::new(), nsfw).await;
+            match result {
+                Ok(result) => result.posts.into_iter()
+                    .find(|post| post.id.to_string() == candidate.id || post.source_id.as_deref() == Some(candidate.id.as_str()))
+                    .map(|post| IqdbPostMatch { post, similarity: candidate.similarity })
+                    .ok_or_else(|| format!("{} post {} could not be loaded from its original source.", candidate.source, candidate.id)),
+                Err(error) => Err(format!("{} post {}: {error}", candidate.source, candidate.id)),
+            }
+        }
+    });
+    let results = futures_util::future::join_all(tasks).await;
+    let mut posts = Vec::new();
+    let mut errors = Vec::new();
+    for result in results {
+        match result {
+            Ok(post) => { if nsfw || post.post.rating == "safe" { posts.push(post); } }
+            Err(error) => errors.push(error),
+        }
+    }
+    Ok(IqdbSearchResult { posts, errors })
+}
+
+#[tauri::command]
+async fn iqdb_search_image(app: AppHandle, image: Vec<u8>, filename: String, nsfw: bool) -> Result<IqdbSearchResult, String> {
+    iqdb_search_bytes(app, image, filename, nsfw).await
+}
+
+#[tauri::command]
+async fn iqdb_search_file(app: AppHandle, path: String, nsfw: bool) -> Result<IqdbSearchResult, String> {
+    let path = match reqwest::Url::parse(&path) {
+        Ok(url) if url.scheme() == "file" => url.to_file_path().map_err(|_| "The selected image returned an invalid file URL.".to_string())?,
+        Ok(_) => return Err("The selected image is not a local file.".into()),
+        Err(_) => std::path::PathBuf::from(path),
+    };
+    let metadata = std::fs::metadata(&path).map_err(|e| format!("Could not access the selected image: {e}"))?;
+    if metadata.len() > 25 * 1024 * 1024 { return Err("Images must be 25 MB or smaller.".into()); }
+    let image = std::fs::read(&path).map_err(|e| format!("Could not read the selected image: {e}"))?;
+    let filename = path.file_name().and_then(|name| name.to_str()).unwrap_or("image-upload").to_string();
+    iqdb_search_bytes(app, image, filename, nsfw).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1893,6 +2030,8 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
             search_boorus,
+            iqdb_search_image,
+            iqdb_search_file,
             autocomplete_tags,
             autocomplete_users,
             source_credentials_store,
@@ -1929,6 +2068,41 @@ pub fn run() {
 #[cfg(test)]
 mod source_tests {
     use super::*;
+    
+    #[test]
+    fn parses_iqdb_matches_and_ignores_unsupported_sources() {
+        let html = r#"
+            <div id="pages">
+              <div><table>
+                <tr><td>Your image</td></tr><tr><td><img src="/thu/upload.jpg"></td></tr>
+                <tr><td>upload.jpg</td></tr><tr><td>100 x 100</td></tr>
+              </table></div>
+              <div><table>
+                <tr><td>Best match</td></tr>
+                <tr><td><a href="//danbooru.donmai.us/posts/12345"><img src="/match.jpg"></a></td></tr>
+                <tr><td>Danbooru</td></tr><tr><td>Safe 1200 x 800</td></tr><tr><td>96.5%</td></tr>
+              </table></div>
+              <div><table>
+                <tr><td>Additional match</td></tr>
+                <tr><td><a href="https://zerochan.net/123"><img src="/other.jpg"></a></td></tr>
+                <tr><td>Zerochan</td></tr><tr><td>Safe 800 x 800</td></tr><tr><td>90%</td></tr>
+              </table></div>
+            </div>"#;
+        let candidates = parse_iqdb_candidates(html).unwrap();
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].source, "Danbooru");
+        assert_eq!(candidates[0].id, "12345");
+        assert!((candidates[0].similarity - 0.965).abs() < 0.0001);
+    }
+
+    #[test]
+    fn recognises_iqdb_supported_post_url_shapes() {
+        assert_eq!(iqdb_candidate("https://yande.re/post/show/678", 0.9).unwrap().source, "Yande.re");
+        assert_eq!(iqdb_candidate("https://konachan.com/post/show/456", 0.8).unwrap().id, "456");
+        assert_eq!(iqdb_candidate("https://gelbooru.com/index.php?page=post&s=view&id=99", 0.7).unwrap().id, "99");
+        assert!(iqdb_candidate("https://e621.net/posts/123", 0.9).is_none());
+    }
+
 
     #[test]
     fn imports_both_legacy_localstorage_formats_read_only() {
