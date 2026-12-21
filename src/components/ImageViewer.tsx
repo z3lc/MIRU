@@ -1,10 +1,11 @@
 import { useLayoutEffect } from "react";
 import type { BooruPost } from "../booru";
-import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
+import { imageReferrerPolicy, postKey } from "../lib/media";
 import { deactivateGalleryMediaPreviews } from "./GalleryMedia";
 
 type Props = {
   selected: BooruPost | null;
+  imageFor: (post: BooruPost) => string;
   closeViewer: () => void;
   moveViewer: (direction: number) => void;
   changeQuery: (value: string) => string;
@@ -34,7 +35,7 @@ function formatDate(value?: string | number) {
 }
 
 export function ImageViewer({
-  selected, closeViewer, moveViewer, changeQuery, submitSearch,
+  selected, imageFor, closeViewer, moveViewer, changeQuery, submitSearch,
   setShowForYou, setShowFavourites, toggleFavourite, favourites,
   saveImage, addToPhotoPrism, openPostActions,
 }: Props) {
@@ -45,7 +46,7 @@ export function ImageViewer({
   if (!selected) return null;
 
   const favourite = favourites.includes(postKey(selected));
-  const mediaUrl = displayMediaUrl(selected.imageUrl, selected.source);
+  const mediaUrl = imageFor(selected);
   const searchFor = (tag: string) => {
     const nextQuery = changeQuery(tag);
     setShowForYou(false);
