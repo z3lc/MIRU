@@ -86,6 +86,13 @@ fn parse_config(text: &str) -> Result<Config, String> {
     if config.peers.is_empty() {
         return Err("WireGuard configuration has no [Peer] section.".into());
     }
+    if config.interface.addresses.is_empty() {
+        return Err("WireGuard configuration has no interface Address.".into());
+    }
+    let info = config_info(&config);
+    if !info.has_ipv4_default_route && !info.has_ipv6_default_route {
+        return Err("This configuration has no default AllowedIPs route. MIRU requires a full-tunnel provider configuration.".into());
+    }
     if config.interface.dns.is_empty() {
         return Err("This configuration has no DNS server. Add a DNS entry so MIRU can resolve destinations inside the tunnel without leaking DNS requests.".into());
     }
