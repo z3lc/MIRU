@@ -66,7 +66,7 @@ pub fn protocol_handler<R: Runtime>(
     let app = context.app_handle().clone();
 
     tauri::async_runtime::spawn(async move {
-        let response = serve(app, request).await;
+        let response = serve(app, request, true).await;
 
         responder.respond(response);
     });
@@ -113,7 +113,40 @@ pub async fn fetch_original<R: Runtime>(
     Ok((response.into_body(), mime))
 }
 
-async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<u8>>) -> http::Response<Vec<u8>> {
+pub async fn fetch_original_uncached<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    url: &reqwest::Url,
+) -> Result<(Vec<u8>, String), String> {
+    if !permitted_url(url) {
+        return Err("Media URL is not permitted.".into());
+    }
+    let uri = format!("miru-media://localhost/{}", encode_component(url.as_str()));
+    let request = http::Request::builder()
+        .method(http::Method::GET)
+        .uri(uri)
+        .body(Vec::new())
+        .map_err(|_| "Could not prepare media retrieval.".to_string())?;
+    let response = serve(app, request, false).await;
+    if !response.status().is_success() {
+        return Err(format!("Image retrieval failed with HTTP {}.", response.status()));
+    }
+    let mime = response.headers().get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("application/octet-stream").to_string();
+    if response.body().is_empty() {
+        return Err("Media retrieval returned no data.".into());
+    }
+    Ok((response.into_body(), mime))
+}
+
+pub fn remove_cached<R: Runtime>(app: &tauri::AppHandle<R>, url: &reqwest::Url) {
+    if !permitted_url(url) { return; }
+    if let Ok(directory) = app.path().app_cache_dir() {
+        let _ = fs::remove_file(cache_path(&directory.join("media-cache"), url.as_str()));
+    }
+}
+
+async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<u8>>, use_cache: bool) -> http::Response<Vec<u8>> {
     if request.method() != http::Method::GET && request.method() != http::Method::HEAD {
         return response(StatusCode::METHOD_NOT_ALLOWED, "text/plain", Vec::new());
     }
@@ -133,7 +166,11 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
         return response(StatusCode::FORBIDDEN, "text/plain", Vec::new());
     }
 
-    let cache_dir = app.path().app_cache_dir().ok().map(|path| path.join("media-cache"));
+    let cache_dir = if use_cache {
+        app.path().app_cache_dir().ok().map(|path| path.join("media-cache"))
+    } else {
+        None
+    };
     let cache_key = url.as_str().to_string();
     if let Some(directory) = cache_dir.as_deref() {
         if let Some((bytes, mime)) = read_cached(directory, url.as_str()) {
