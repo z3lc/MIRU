@@ -27,6 +27,9 @@ import { NavigationDrawer } from "./components/NavigationDrawer";
 import { SearchBar } from "./components/SearchBar";
 import { DownloadsPage } from "./features/downloads/DownloadsPage";
 import { DownloadToast } from "./components/DownloadToast";
+import { SystemToast } from "./components/SystemToast";
+import { MiruServerSettings } from "./settings/MiruServerSettings";
+import { useMiruServer } from "./hooks/useMiruServer";
 import { AppearanceSettings } from "./settings/AppearanceSettings";
 import { SourcesSettings } from "./settings/SourcesSettings";
 import { ContentSettings } from "./settings/ContentSettings";
@@ -65,6 +68,10 @@ export default function App() {
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection>("appearance");
   const [nsfwPrompt, setNsfwPrompt] = useState(false);
+  const [serverToast, setServerToast] = useState<string | null>(null);
+  const dismissServerToast = useCallback(() => setServerToast(null), []);
+  const onServerUnavailable = useCallback((message: string) => setServerToast(message), []);
+  const miruServer = useMiruServer(onServerUnavailable);
 
   const { favouritePosts, favourites, offlineFavourites, toggleFavourite } = useFavourites();
   const { saved, toggleSaved, markSaved } = useSaved();
@@ -280,7 +287,7 @@ const warpUiMessage =
   <DownloadsPage downloads={downloads} setDownloads={setDownloads} />
 ) : settingsOpen ? (
   <SettingsLayout section={settingsSection} onSectionChange={setSettingsSection}>
-            {settingsSection === "about" && <section className="settings-card about-panel"><img src={logoUrl} alt="MIRU logo" /><p>Made with &lt;3 by Zel</p><a href="https://github.com/z3lc/MIRU" target="_blank" rel="noreferrer">GitHub repository ↗</a></section>}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
+            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "about" && <section className="settings-card about-panel"><img src={logoUrl} alt="MIRU logo" /><p>Made with &lt;3 by Zel</p><a href="https://github.com/z3lc/MIRU" target="_blank" rel="noreferrer">GitHub repository ↗</a></section>}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
   <>
     <div className="settings-page-heading">
       <span className="settings-eyebrow">CONNECT YOUR SERVICES</span>
@@ -354,6 +361,8 @@ const warpUiMessage =
 
         
       )}
+
+      <SystemToast message={serverToast} onDismiss={dismissServerToast} />
 
       <DownloadToast
   downloads={toastDownloads}
