@@ -1665,6 +1665,7 @@ pub fn run() {
             wireguard::wireguard_start,
             wireguard::wireguard_stop,
             wireguard::wireguard_status,
+            wireguard::wireguard_test,
             wireguard::wireguard_clear
         ])
         .run(tauri::generate_context!())
