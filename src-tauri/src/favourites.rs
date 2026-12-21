@@ -88,7 +88,7 @@ struct PlainRecord {
     mime_type: String,
 }
 
-fn encrypt_record(record: &PlainRecord, media: &[u8]) -> Result<Vec<u8>, String> {
+fn encrypt_record_with_key(record: &PlainRecord, media: &[u8], key: &[u8; 32]) -> Result<Vec<u8>, String> {
     let metadata = serde_json::to_vec(record)
         .map_err(|error| format!("Could not encode favourite metadata: {error}"))?;
     let metadata_len = u32::try_from(metadata.len())
@@ -98,8 +98,7 @@ fn encrypt_record(record: &PlainRecord, media: &[u8]) -> Result<Vec<u8>, String>
     plaintext.extend_from_slice(&metadata);
     plaintext.extend_from_slice(media);
 
-    let key = encryption_key()?;
-    let unbound = UnboundKey::new(&AES_256_GCM, &key)
+    let unbound = UnboundKey::new(&AES_256_GCM, key)
         .map_err(|_| "Could not initialise favourites encryption.".to_string())?;
     let cipher = LessSafeKey::new(unbound);
     let mut nonce_bytes = [0u8; NONCE_LEN];
@@ -115,14 +114,18 @@ fn encrypt_record(record: &PlainRecord, media: &[u8]) -> Result<Vec<u8>, String>
     Ok(output)
 }
 
-fn decrypt_record(encoded: &[u8]) -> Result<(PlainRecord, Vec<u8>), String> {
+fn encrypt_record(record: &PlainRecord, media: &[u8]) -> Result<Vec<u8>, String> {
+    let key = encryption_key()?;
+    encrypt_record_with_key(record, media, &key)
+}
+
+fn decrypt_record_with_key(encoded: &[u8], key: &[u8; 32]) -> Result<(PlainRecord, Vec<u8>), String> {
     if encoded.len() < NONCE_LEN + 4 + 16 {
         return Err("Encrypted favourite is incomplete.".into());
     }
     let nonce_bytes: [u8; NONCE_LEN] = encoded[..NONCE_LEN].try_into()
         .map_err(|_| "Encrypted favourite has an invalid nonce.".to_string())?;
-    let key = encryption_key()?;
-    let unbound = UnboundKey::new(&AES_256_GCM, &key)
+    let unbound = UnboundKey::new(&AES_256_GCM, key)
         .map_err(|_| "Could not initialise favourites decryption.".to_string())?;
     let cipher = LessSafeKey::new(unbound);
     let mut ciphertext = encoded[NONCE_LEN..].to_vec();
@@ -141,6 +144,11 @@ fn decrypt_record(encoded: &[u8]) -> Result<(PlainRecord, Vec<u8>), String> {
         .map_err(|error| format!("Could not read favourite metadata: {error}"))?;
     let media = plaintext[metadata_end..].to_vec();
     Ok((record, media))
+}
+
+fn decrypt_record(encoded: &[u8]) -> Result<(PlainRecord, Vec<u8>), String> {
+    let key = encryption_key()?;
+    decrypt_record_with_key(encoded, &key)
 }
 
 fn write_encrypted<R: Runtime>(
@@ -343,14 +351,15 @@ mod tests {
         };
         let record = PlainRecord { post, mime_type: "image/jpeg".into() };
         let media = b"fake image bytes";
-        let encrypted = encrypt_record(&record, media).unwrap();
+        let key = [7u8; 32];
+        let encrypted = encrypt_record_with_key(&record, media, &key).unwrap();
         assert!(!encrypted.windows(media.len()).any(|window| window == media));
-        let (decoded, decoded_media) = decrypt_record(&encrypted).unwrap();
+        let (decoded, decoded_media) = decrypt_record_with_key(&encrypted, &key).unwrap();
         assert_eq!(decoded.post.tags, vec!["cat", "blue_eyes"]);
         assert_eq!(decoded.mime_type, "image/jpeg");
         assert_eq!(decoded_media, media);
         let mut damaged = encrypted;
         *damaged.last_mut().unwrap() ^= 1;
-        assert!(decrypt_record(&damaged).is_err());
+        assert!(decrypt_record_with_key(&damaged, &key).is_err());
     }
 }
