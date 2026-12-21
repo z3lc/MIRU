@@ -22,7 +22,8 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<SearchPagination>(() => emptyPagination(1));
   const [knownPages, setKnownPages] = useState<number[]>([1]);
-  const [showForYou, setShowForYou] = useState(false);\n  const [showFollowing, setShowFollowing] = useState(false);
+  const [showForYou, setShowForYou] = useState(false);
+  const [showFollowing, setShowFollowing] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => readStored("miru-recent-searches", []));
   const [searchCounts, setSearchCounts] = useState<Record<string, number>>(() => readStored("miru-search-counts", {}));
   const lastCountedQuery = useRef("");
