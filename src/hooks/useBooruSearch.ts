@@ -98,6 +98,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   }, [recommendationQueries.length]);
 
   const openFollowing = useCallback(() => {
+    setSource("All");
     setShowForYou(false);
     setShowFollowing(true);
     setValidationMessage("");
