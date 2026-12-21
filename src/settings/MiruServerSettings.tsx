@@ -80,8 +80,8 @@ export function MiruServerSettings({server}: {server:ServerController}) {
         <div className="miru-server-divider"/>
         <p className="miru-server-muted">This device is paired. Sync runs automatically while MIRU is open and when the app resumes.</p>
         {server.lastSync && <p className="miru-server-muted">Last sync: {new Date(server.lastSync).toLocaleString()}</p>}
-        <p className="miru-server-muted">Disconnecting removes this device token locally. Revoke its server-side entry from the dashboard if you want to invalidate it there too.</p>
-        <button className="miru-server-danger" onClick={()=>void server.unpair()}><Unplug size={15}/> Unpair this device</button>
+        <p className="miru-server-muted">Unpairing revokes this device on MIRU-SERVER and removes its local credential. Your shared favourites, saved posts, settings and sync history remain on the server.</p>
+        <button className="miru-server-danger" onClick={()=>void submitUnpair()} disabled={server.busy}><Unplug size={15}/> Unpair this device</button>
       </> : <>
         <div className="miru-server-divider"/>
         <h2>Pair this device</h2>
