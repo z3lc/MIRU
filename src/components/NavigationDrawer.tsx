@@ -7,7 +7,9 @@ type Props = {
   downloadsCount: number;
   favouritesCount: number;
   homeActive: boolean;
-  forYouActive: boolean;\n  followingActive: boolean;\n  followingCount: number;
+  forYouActive: boolean;
+  followingActive: boolean;
+  followingCount: number;
   favouritesActive: boolean;
   downloadsActive: boolean;
   settingsActive: boolean;
@@ -15,7 +17,8 @@ type Props = {
   activeTabId: string | null;
   onClose: () => void;
   onHome: () => void;
-  onForYou: () => void;\n  onFollowing: () => void;
+  onForYou: () => void;
+  onFollowing: () => void;
   onFavourites: () => void;
   onDownloads: () => void;
   onSettings: () => void;
@@ -58,7 +61,8 @@ export function NavigationDrawer({
           ))}
         </div>
         <button className={`navigation-item ${forYouActive ? "active" : ""}`} onClick={onForYou}><Sparkles aria-hidden="true" />For You</button>
-        <button className={`navigation-item ${followingActive ? "active" : ""}`} onClick={onFollowing}><UserRound aria-hidden="true" />Following<small>{followingCount}</small></button>\n        <button className={`navigation-item ${favouritesActive ? "active" : ""}`} onClick={onFavourites}><Heart aria-hidden="true" />Favourites<small>{favouritesCount}</small></button>
+        <button className={`navigation-item ${followingActive ? "active" : ""}`} onClick={onFollowing}><UserRound aria-hidden="true" />Following<small>{followingCount}</small></button>
+        <button className={`navigation-item ${favouritesActive ? "active" : ""}`} onClick={onFavourites}><Heart aria-hidden="true" />Favourites<small>{favouritesCount}</small></button>
         <button className={`navigation-item ${downloadsActive ? "active" : ""}`} onClick={onDownloads}><Download aria-hidden="true" />Downloads{downloadsCount > 0 && <small>{downloadsCount}</small>}</button>
         <div className="navigation-label navigation-settings-label">PREFERENCES</div>
         <button className={`navigation-item ${settingsActive ? "active" : ""}`} onClick={onSettings}><Settings aria-hidden="true" />Settings</button>
