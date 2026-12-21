@@ -531,7 +531,8 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
     {
         let cache = cache.lock().await;
         if let Some((created, value)) = cache.get(&cache_key) {
-            if created.elapsed() < std::time::Duration::from_secs(600) {
+            let ttl = if value.is_some() { 600 } else { 60 };
+            if created.elapsed() < std::time::Duration::from_secs(ttl) {
                 return *value;
             }
         }
