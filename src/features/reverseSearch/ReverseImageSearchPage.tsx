@@ -113,7 +113,7 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
       </div>
       <div className="reverse-search-disclosure">
         <Search size={14} aria-hidden="true" />
-        <span>Your image is uploaded to public IQDB for matching. Results depend on IQDB's indexed sources; MIRU loads supported matches from their original booru so post details, tags and media work normally.</span>
+        <span>Your image is uploaded to public IQDB for matching. IQDB does not index every MIRU provider, so coverage is limited to the sources in its catalogue. MIRU loads supported matches from their original booru so post details, tags and media work normally.</span>
       </div>
       {errors.length > 0 && <div className="reverse-search-errors" role="status">{errors.map((error, index) => <p key={index}>{error}</p>)}</div>}
       {searched && !loading && posts.length === 0 && errors.length === 0 && <div className="reverse-search-empty">{message || "No matching posts were found."}</div>}
