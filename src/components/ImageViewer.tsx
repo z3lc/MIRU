@@ -106,7 +106,7 @@ export function ImageViewer({
             <section className="viewer-section viewer-tag-section">
               <div className="viewer-section-heading"><h3>Tags</h3><span>{selected.tags.length}</span></div>
               <div className="viewer-tags">
-                {selected.tags.map(tag => <button key={tag} onClick={() => searchFor(tag)}>{tag.replaceAll("_", " ")}</button>)}
+                {selected.tags.map(tag => <button key={tag} onClick={() => searchFor(tag)}>{tag.replace(/_/g, " ")}</button>)}
               </div>
             </section>
 
