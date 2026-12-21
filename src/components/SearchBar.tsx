@@ -230,7 +230,7 @@ export function SearchBar({
         </button>
       </div>
 
-      {historyOpen && suggestions.length > 0 && (
+      {historyOpen && (suggestions.length > 0 || userMode) && (
         <section className="search-panel-section autocomplete-section">
           <div className="search-panel-heading">{userMode ? "USERS" : "TAGS"}</div>
           <div className="tag-autocomplete" role="listbox" aria-label="Tag suggestions">
