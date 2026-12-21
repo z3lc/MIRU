@@ -1,4 +1,4 @@
-import { ShieldCheck, Shield, Upload, Power, Trash2 } from "lucide-react";
+import { ShieldCheck, Upload, Power, Trash2 } from "lucide-react";
 import type { Settings } from "../types/settings";
 import type { WireGuardStatus } from "../features/wireguard/types";
 
