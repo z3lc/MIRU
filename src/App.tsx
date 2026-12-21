@@ -15,7 +15,7 @@ import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useSettingsActions } from "./hooks/useSettingsActions";
 import { useGalleryController } from "./hooks/useGalleryController";
 import { useWallpaper } from "./hooks/useWallpaper";
-import { getImageForPost, imageReferrerPolicy } from "./lib/media";
+import { getImageForPost, imageReferrerPolicy, localFavouriteMediaUrl, postKey } from "./lib/media";
 import type { SettingsSection } from "./types/settings";
 import "./style.css";
 import { useWarp } from "./features/warp/useWarp";
@@ -64,7 +64,7 @@ export default function App() {
     useState<SettingsSection>("appearance");
   const [nsfwPrompt, setNsfwPrompt] = useState(false);
 
-  const { favouritePosts, favourites, toggleFavourite } = useFavourites();
+  const { favouritePosts, favourites, offlineFavourites, toggleFavourite } = useFavourites();
   const { saved, toggleSaved, markSaved } = useSaved();
   const markSuccessfulMedia = useCallback((post: BooruPost) => {
     markSaved(post);
@@ -132,7 +132,9 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
   }
 
   function imageFor(post: BooruPost) {
-    return getImageForPost(post, settings.quality);
+    return offlineFavourites.includes(postKey(post))
+      ? localFavouriteMediaUrl(post)
+      : getImageForPost(post, settings.quality);
   }
 
   function openPostActions(post: BooruPost) {
@@ -289,6 +291,7 @@ const warpUiMessage =
 
       <ImageViewer
         selected={selected}
+        imageFor={imageFor}
         closeViewer={closeViewer}
         moveViewer={moveViewer}
         changeQuery={changeQuery}
