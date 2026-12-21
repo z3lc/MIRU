@@ -23,6 +23,18 @@ export function useFollowing() {
     localStorage.setItem("miru-followed-artists", JSON.stringify(followedArtists));
   }, [followedArtists]);
 
+  useEffect(() => {
+    const onRemote = (event: Event) => {
+      if ((event as CustomEvent<{key:string}>).detail?.key !== "miru-followed-artists") return;
+      try {
+        const value: unknown = JSON.parse(localStorage.getItem("miru-followed-artists") || "[]");
+        setFollowedArtists(Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+      } catch { setFollowedArtists([]); }
+    };
+    window.addEventListener("miru-server-storage", onRemote);
+    return () => window.removeEventListener("miru-server-storage", onRemote);
+  }, []);
+
   const toggleFollowArtist = useCallback((artist: string) => {
     const clean = normaliseArtist(artist);
     if (!clean || clean === "unknown") return;
