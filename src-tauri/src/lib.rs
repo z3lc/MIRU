@@ -445,13 +445,22 @@ let file_type = if api_file_type != "IMAGE" {
 fn extract_posts(data: Value) -> Vec<Value> {
     match data {
         Value::Array(posts) => posts,
-
         Value::Object(object) => match object.get("post").or_else(|| object.get("data")) {
             Some(Value::Array(posts)) => posts.clone(), Some(Value::Object(post)) => vec![Value::Object(post.clone())], _ => Vec::new(),
         },
-
         _ => Vec::new(),
     }
+}
+
+fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
+    // Xbooru returns HTTP 200 with an empty body for valid searches with no matches.
+    if source == "Xbooru" && body.trim().is_empty() {
+        return Ok(Value::Array(Vec::new()));
+    }
+    serde_json::from_str(body).map_err(|error| {
+        let preview: String = body.chars().take(500).collect();
+        format!("{source}: Invalid JSON: {error}. Response preview: {}", preview.replace('\n', " ").replace('\r', ""))
+    })
 }
 
 #[cfg(debug_assertions)]
@@ -520,6 +529,7 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         "Konachan" => "https://konachan.net",
         "Sakugabooru" => "https://www.sakugabooru.com",
         "Genboard" => "https://img.genshiken-itb.org",
+        "Xbooru" => "https://xbooru.com",
         // Safebooru's DAPI count endpoint is currently returning HTTP 404.
         // Avoid repeatedly calling a route that is not working.
         "Safebooru" => return None,
@@ -557,6 +567,10 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
     let response = if source == "Danbooru" {
         client.get(format!("{base}/counts/posts.json"))
             .query(&[("tags", tags)])
+            .send().await
+    } else if source == "Xbooru" {
+        client.get(format!("{base}/index.php"))
+            .query(&[("page", "dapi"), ("s", "post"), ("q", "index"), ("limit", "1"), ("pid", "0"), ("tags", tags)])
             .send().await
     } else {
         client.get(format!("{base}/post.xml"))
@@ -643,13 +657,14 @@ async fn autocomplete_tags(
         return Ok(Vec::new());
     }
 
-    let (base, is_danbooru, is_safebooru) = match source.as_str() {
-        "Danbooru" => ("https://danbooru.donmai.us", true, false),
-        "Yande.re" => ("https://yande.re", false, false),
-        "Konachan" => ("https://konachan.net", false, false),
-        "Sakugabooru" => ("https://www.sakugabooru.com", false, false),
-        "Genboard" => ("https://img.genshiken-itb.org", false, false),
-        "Safebooru" => ("https://safebooru.org", false, true),
+    let (base, is_danbooru, is_safebooru, is_xbooru) = match source.as_str() {
+        "Danbooru" => ("https://danbooru.donmai.us", true, false, false),
+        "Yande.re" => ("https://yande.re", false, false, false),
+        "Konachan" => ("https://konachan.net", false, false, false),
+        "Sakugabooru" => ("https://www.sakugabooru.com", false, false, false),
+        "Genboard" => ("https://img.genshiken-itb.org", false, false, false),
+        "Safebooru" => ("https://safebooru.org", false, true, false),
+        "Xbooru" => ("https://xbooru.com", false, false, true),
         _ => return Ok(Vec::new()),
     };
 
@@ -658,7 +673,38 @@ async fn autocomplete_tags(
     let client = manager.build_booru_client(&wireguard)?;
     let mut suggestions = Vec::new();
 
-    if is_safebooru {
+    if is_xbooru {
+        // Use Xbooru's Gelbooru-compatible DAPI tag list, including post counts.
+        let pattern = format!("{query}%");
+        let response = client.get(format!("{base}/index.php")).query(&[
+            ("page", "dapi"), ("s", "tag"), ("q", "index"), ("json", "1"),
+            ("limit", "10"), ("name_pattern", pattern.as_str()),
+            ("orderby", "count"), ("order", "DESC"),
+        ])
+        .header(reqwest::header::ACCEPT, "application/json")
+        .send().await
+        .map_err(|error| format!("Xbooru tag autocomplete request failed: {error}"))?
+        .error_for_status()
+        .map_err(|error| format!("Xbooru tag autocomplete returned an error: {error}"))?;
+        let payload: Value = response.json().await
+            .map_err(|error| format!("Could not read Xbooru tag suggestions: {error}"))?;
+        let entries = payload.as_array().ok_or_else(|| "Xbooru tag autocomplete returned an unexpected response.".to_string())?;
+        for entry in entries {
+            let name = entry.get("name").and_then(Value::as_str).unwrap_or("").trim();
+            if name.is_empty() || !name.to_lowercase().starts_with(&query) { continue; }
+            let category = entry.get("type").or_else(|| entry.get("category")).and_then(|value| {
+                let raw = value.as_i64().map(|number| number.to_string()).or_else(|| value.as_str().map(str::to_string))?;
+                Some(match raw.as_str() {
+                    "0" => "general", "1" => "artist", "3" => "copyright",
+                    "4" => "character", "5" => "metadata", _ => return Some(raw),
+                }.to_string())
+            });
+            let count = entry.get("count").or_else(|| entry.get("post_count"))
+                .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse::<u64>().ok()));
+            suggestions.push(TagSuggestion { name: name.to_string(), category, count });
+            if suggestions.len() == 10 { break; }
+        }
+    } else if is_safebooru {
         // Safebooru's Gelbooru-style tag browser exposes prefix suggestions
         // as links on its tag-list page rather than a JSON autocomplete API.
         let response = client.get(format!("{base}/index.php")).query(&[
@@ -784,7 +830,9 @@ async fn autocomplete_tags(
             tags.push(suggestion.name.clone());
         }
         let query = tags.join(" ");
-        suggestion.count = count_tag_query(&client, source_ref, &query).await;
+        if let Some(count) = count_tag_query(&client, source_ref, &query).await {
+            suggestion.count = Some(count);
+        }
     }
     Ok(suggestions)
 }
@@ -964,13 +1012,8 @@ async fn fetch_source(
         .await
         .map_err(|e| format!("{source}: Failed to read response body: {e}"))?;
 
-    let data: Value = serde_json::from_str(&body).map_err(|e| {
-        let preview: String = body.chars().take(500).collect();
-        format!(
-            "{source}: Invalid JSON (HTTP {status}, Content-Type: {content_type}): {e}. Response preview: {}",
-            preview.replace('\n', " ").replace('\r', "")
-        )
-    })?;
+    let data: Value = parse_provider_json(&body, source)
+        .map_err(|error| format!("{error} (HTTP {status}, Content-Type: {content_type})"))?;;
 
     if let Some(message) = data.as_str() {
         if message.to_lowercase().contains("auth") || message.to_lowercase().contains("api key") { return Err("Authentication required or credentials rejected.".into()); }
@@ -1717,6 +1760,20 @@ mod source_tests {
         assert_eq!(std::fs::read(&old_db).unwrap(), old_before);
         assert_eq!(std::fs::read(&dev_db).unwrap(), dev_before);
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn treats_empty_xbooru_dapi_body_as_no_results() {
+        let data = parse_provider_json("", "Xbooru").unwrap();
+        assert_eq!(data, Value::Array(Vec::new()));
+        assert!(extract_posts(data).is_empty());
+        assert_eq!(parse_provider_json("  \\n\\t", "Xbooru").unwrap(), Value::Array(Vec::new()));
+    }
+
+    #[test]
+    fn keeps_invalid_nonempty_xbooru_responses_as_errors() {
+        assert!(parse_provider_json("<html>blocked</html>", "Xbooru").is_err());
+        assert!(parse_provider_json("", "TBIB").is_err());
     }
 
     #[test]
