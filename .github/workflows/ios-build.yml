@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-ios:
@@ -60,6 +60,22 @@ jobs:
           path: ${{ runner.temp }}/MIRU-iOS.ipa
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish standalone iOS IPA release asset
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-experimental
+          target_commitish: master
+          name: MIRU iOS Experimental
+          body: |
+            Latest experimental iOS build of MIRU from the master branch.
+
+            This is an unsigned IPA. Sign it with your preferred sideloading method before installing.
+          prerelease: true
+          draft: false
+          overwrite: true
+          files: ${{ runner.temp }}/MIRU-iOS.ipa
 
       - name: Preserve Xcode build results on failure
         if: failure()
