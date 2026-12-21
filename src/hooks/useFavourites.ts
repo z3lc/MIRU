@@ -114,7 +114,7 @@ export function useFavourites() {
         setFavouritePosts(current => current.map(post => stored.get(postKey(post)) ?? post));
         const legacyKeys = legacyPosts.current.map(postKey);
         if (legacyKeys.every(key => stored.has(key))) {
-          localStorage.removeItem("miru-favourite-posts");
+
           legacyPosts.current = [];
         }
       } catch (error) {
