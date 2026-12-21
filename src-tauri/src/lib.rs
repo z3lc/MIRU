@@ -1783,6 +1783,83 @@ fn photoprism_store_password(app_password: String) -> Result<(), String> {
 }
 
 
+
+fn miru_server_url(value: &str) -> Result<String, String> {
+    let clean = value.trim().trim_end_matches('/');
+    let parsed = reqwest::Url::parse(clean).map_err(|_| "Enter a valid MIRU-SERVER URL.".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
+        return Err("MIRU-SERVER URL must use HTTP or HTTPS.".into());
+    }
+    Ok(clean.to_string())
+}
+
+#[tauri::command]
+async fn miru_server_health(server_url: String) -> Result<Value, String> {
+    let base = miru_server_url(&server_url)?;
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(8)).build().map_err(|e| e.to_string())?;
+    let response = client.get(format!("{base}/api/v1/health")).send().await.map_err(|e| format!("MIRU-SERVER is unreachable: {e}"))?;
+    if !response.status().is_success() { return Err(format!("MIRU-SERVER returned HTTP {}", response.status())); }
+    response.json::<Value>().await.map_err(|e| format!("Invalid MIRU-SERVER response: {e}"))
+}
+
+#[tauri::command]
+async fn miru_server_pair(server_url: String, code: String, device_name: String) -> Result<Value, String> {
+    let base = miru_server_url(&server_url)?;
+    let code = code.chars().filter(|c| c.is_ascii_digit()).collect::<String>();
+    if code.len() != 8 { return Err("Enter the 8-digit pairing code.".into()); }
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(12)).build().map_err(|e| e.to_string())?;
+    let response = client.post(format!("{base}/api/v1/pair"))
+        .json(&serde_json::json!({"code": code, "deviceName": device_name}))
+        .send().await.map_err(|e| format!("Could not reach MIRU-SERVER: {e}"))?;
+    let status = response.status();
+    let payload = response.json::<Value>().await.map_err(|e| format!("Invalid pairing response: {e}"))?;
+    if !status.is_success() {
+        return Err(payload.get("error").and_then(Value::as_str).unwrap_or("Pairing failed.").to_string());
+    }
+    let token = payload.get("token").and_then(Value::as_str).ok_or("Server did not return a device token.")?;
+    let entry = credential_entry("miru-server").map_err(|e| format!("Secure storage unavailable: {e}"))?;
+    entry.set_password(token).map_err(|e| format!("Could not securely save device token: {e}"))?;
+    Ok(serde_json::json!({
+        "deviceId": payload.get("deviceId").cloned().unwrap_or(Value::Null),
+        "deviceName": payload.get("deviceName").cloned().unwrap_or(Value::Null)
+    }))
+}
+
+#[tauri::command]
+async fn miru_server_sync(server_url: String, since: u64, changes: Vec<Value>) -> Result<Value, String> {
+    let base = miru_server_url(&server_url)?;
+    if changes.len() > 500 { return Err("Too many local changes in one sync batch.".into()); }
+    let entry = credential_entry("miru-server").map_err(|e| format!("Secure storage unavailable: {e}"))?;
+    let token = entry.get_password().map_err(|_| "This device is not paired with MIRU-SERVER.".to_string())?;
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
+    if !changes.is_empty() {
+        let response = client.post(format!("{base}/api/v1/sync"))
+            .bearer_auth(&token).json(&serde_json::json!({"changes": changes}))
+            .send().await.map_err(|e| format!("Could not upload MIRU changes: {e}"))?;
+        if !response.status().is_success() {
+            return Err(format!("MIRU-SERVER rejected the sync upload (HTTP {}).", response.status()));
+        }
+    }
+    let response = client.get(format!("{base}/api/v1/sync?since={since}"))
+        .bearer_auth(&token).send().await
+        .map_err(|e| format!("Could not download MIRU changes: {e}"))?;
+    let status = response.status();
+    let payload = response.json::<Value>().await.map_err(|e| format!("Invalid sync response: {e}"))?;
+    if !status.is_success() {
+        return Err(payload.get("error").and_then(Value::as_str).unwrap_or("MIRU sync failed.").to_string());
+    }
+    Ok(payload)
+}
+
+#[tauri::command]
+fn miru_server_unpair() -> Result<(), String> {
+    let entry = credential_entry("miru-server").map_err(|e| format!("Secure storage unavailable: {e}"))?;
+    match entry.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(format!("Could not remove MIRU-SERVER credentials: {error}")),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1808,6 +1885,10 @@ pub fn run() {
             photoprism_store_password,
             photoprism_upload,
             inspect_legacy_local_storage,
+            miru_server_health,
+            miru_server_pair,
+            miru_server_sync,
+            miru_server_unpair,
             warp::warp_start,
             warp::warp_stop,
             warp::warp_status,
