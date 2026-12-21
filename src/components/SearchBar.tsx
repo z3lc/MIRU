@@ -87,7 +87,7 @@ export function SearchBar({
       } finally {
         if (!cancelled && requestId === requestSequence.current) setSuggestionsLoading(false);
       }
-    }, 450);
+    }, 600);
 
     return () => {
       cancelled = true;
