@@ -38,6 +38,11 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
 
             <div className="context-divider" />
 
+            {contextMenu.post.artist && contextMenu.post.artist !== "unknown" && <button onClick={() => { toggleFollowArtist(contextMenu.post); setContextMenu(null); }}>
+              <span>♙</span>
+              {isFollowingArtist(contextMenu.post.artist) ? "Unfollow artist" : "Follow artist"}
+            </button>}
+
             <button
               onClick={() => {
                 toggleSaved(contextMenu.post);
