@@ -126,9 +126,12 @@ impl WarpManager {
 
     pub fn build_booru_client(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<Client, String> {
         let (mode, proxy_url) = self.routing_mode(wireguard)?;
+        // WireGuard binds an ephemeral local port on every start, so the
+        // actual proxy URL, not merely the tunnel name, keys this client cache.
+        let cache_key = proxy_url.clone().unwrap_or_else(|| mode.clone());
         if let Ok(cache) = self.booru_client.lock() {
             if let Some((cached_mode, client)) = &*cache {
-                if *cached_mode == mode {
+                if *cached_mode == cache_key {
                     return Ok(client.clone());
                 }
             }
@@ -145,7 +148,7 @@ impl WarpManager {
         }
         let client = builder.build().map_err(|e| format!("Could not create booru HTTP client: {e}"))?;
         if let Ok(mut cache) = self.booru_client.lock() {
-            *cache = Some((mode, client.clone()));
+            *cache = Some((cache_key, client.clone()));
         }
         Ok(client)
     }
