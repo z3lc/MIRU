@@ -3362,3 +3362,100 @@ button:disabled { opacity: .5; }
   width: 19px;
   height: 19px;
 }
+
+
+/* Search tabs */
+.navigation-tabs-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5px 0 0;
+  margin-top: 13px;
+}
+.navigation-tabs-heading .navigation-label { margin: 0 0 8px 5px; }
+.navigation-add-tab,
+.navigation-tab-close {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+.navigation-add-tab:hover,
+.navigation-tab-close:hover {
+  background: var(--glass-hover);
+  color: var(--text);
+}
+.navigation-add-tab:disabled { opacity: .35; cursor: not-allowed; }
+.navigation-add-tab svg { width: 16px; height: 16px; }
+.navigation-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(34vh, 300px);
+  overflow-y: auto;
+  margin: 0 0 10px;
+  padding-right: 2px;
+}
+.navigation-tab {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.navigation-tab.active {
+  border-color: rgba(196, 166, 255, .15);
+  background: rgba(166, 126, 235, .14);
+  color: #dfd0ff;
+}
+.navigation-tab-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 47px;
+  flex: 1;
+  padding: 5px 7px 5px 11px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.navigation-tab-select > svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+.navigation-tab-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.navigation-tab-copy strong {
+  overflow: hidden;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.navigation-tab-copy small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.navigation-tab-close {
+  margin-right: 4px;
+}
+.navigation-tab-close svg { width: 14px; height: 14px; }
+.navigation-tab:hover { background: var(--glass-hover); }
+.navigation-tab.active:hover { background: rgba(166, 126, 235, .2); }
