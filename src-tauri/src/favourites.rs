@@ -275,30 +275,49 @@ pub fn protocol_handler<R: Runtime>(
 #[tauri::command]
 pub(crate) async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<FavouriteRecord, String> {
     let identity = post_key(&post);
+    let url = reqwest::Url::parse(&post.image_url)
+        .map_err(|_| "Favourite has an invalid media URL.".to_string())?;
+    let host = url.host_str().unwrap_or("<no-host>");
+    eprintln!("[MIRU favourites] store start key={identity} host={host}");
+
     if let Ok(record) = read_metadata(&app, &identity) {
         if !record.mime_type.is_empty() && read_media(&app, &identity).is_ok() {
+            eprintln!("[MIRU favourites] already offline key={identity}");
             return Ok(FavouriteRecord { post: record.post, offline_available: true, mime_type: record.mime_type });
         }
     }
 
     // Save encrypted metadata first, so an interrupted or offline download remains retryable.
     let pending = PlainRecord { post: post.clone(), mime_type: String::new() };
-    write_metadata(&app, &identity, &pending)?;
+    write_metadata(&app, &identity, &pending).map_err(|error| {
+        eprintln!("[MIRU favourites] metadata write failed key={identity}: {error}");
+        error
+    })?;
     clear_plaintext_media_cache(&app, &post);
 
-    let url = reqwest::Url::parse(&post.image_url)
-        .map_err(|_| "Favourite has an invalid media URL.".to_string())?;
-    let (media, mime_type) = media_proxy::fetch_original_uncached(app.clone(), &url).await?;
+    let (media, mime_type) = media_proxy::fetch_original_uncached(app.clone(), &url).await.map_err(|error| {
+        eprintln!("[MIRU favourites] image fetch failed key={identity} host={host}: {error}");
+        format!("Could not download image from {host}: {error}")
+    })?;
     if media.is_empty() || media.len() > MAX_FAVOURITE_BYTES {
-        return Err("Favourite media is empty or exceeds the 50 MB offline limit.".into());
+        let error = "Favourite media is empty or exceeds the 50 MB offline limit.";
+        eprintln!("[MIRU favourites] invalid media key={identity} host={host} bytes={}: {error}", media.len());
+        return Err(error.into());
     }
 
     // Write media before marking metadata as complete. An interrupted write leaves
     // the encrypted pending record retryable rather than falsely marked offline-ready.
-    write_media(&app, &identity, &media)?;
+    write_media(&app, &identity, &media).map_err(|error| {
+        eprintln!("[MIRU favourites] encrypted media write failed key={identity}: {error}");
+        error
+    })?;
     clear_plaintext_media_cache(&app, &post);
     let complete = PlainRecord { post: post.clone(), mime_type: mime_type.clone() };
-    write_metadata(&app, &identity, &complete)?;
+    write_metadata(&app, &identity, &complete).map_err(|error| {
+        eprintln!("[MIRU favourites] final metadata write failed key={identity}: {error}");
+        error
+    })?;
+    eprintln!("[MIRU favourites] offline copy ready key={identity} host={host} bytes={} mime={mime_type}", media.len());
     Ok(FavouriteRecord { post, offline_available: true, mime_type })
 }
 
