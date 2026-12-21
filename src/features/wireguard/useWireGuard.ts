@@ -118,7 +118,11 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
       }
     };
     document.addEventListener("visibilitychange", resume);
-    return () => document.removeEventListener("visibilitychange", resume);
+    window.addEventListener("focus", resume);
+    return () => {
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("focus", resume);
+    };
   }, [connect, settings.wireguardEnabled]);
 
   return { status, busy, initialised, refresh, connect, disconnect, importConfig, forgetConfig };
