@@ -261,6 +261,8 @@ const warpUiMessage =
         setShowFavourites={setShowFavourites}
         toggleFavourite={toggleFavourite}
         favourites={favourites}
+        saveImage={saveImage}
+        addToPhotoPrism={addToPhotoPrism}
         openPostActions={openPostActions}
       />
 
