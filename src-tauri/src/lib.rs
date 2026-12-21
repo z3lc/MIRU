@@ -1875,11 +1875,25 @@ async fn miru_server_sync(server_url: String, since: u64, changes: Vec<Value>) -
 }
 
 #[tauri::command]
-fn miru_server_unpair() -> Result<(), String> {
+async fn miru_server_unpair(server_url: String) -> Result<(), String> {
     let entry = credential_entry("miru-server").map_err(|e| format!("Secure storage unavailable: {e}"))?;
+    let token = match entry.get_password() {
+        Ok(token) => token,
+        Err(keyring::Error::NoEntry) => return Ok(()),
+        Err(error) => return Err(format!("Could not read MIRU-SERVER credentials: {error}")),
+    };
+    let base = miru_server_url(&server_url)?;
+    let client = miru_server_client(std::time::Duration::from_secs(8))?;
+    let response = client.delete(format!("{base}/api/v1/device"))
+        .bearer_auth(&token)
+        .send().await
+        .map_err(|e| format!("Could not contact MIRU-SERVER to unpair this device: {e}"))?;
+    if !response.status().is_success() && response.status() != reqwest::StatusCode::UNAUTHORIZED {
+        return Err(format!("MIRU-SERVER could not unpair this device (HTTP {}).", response.status()));
+    }
     match entry.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(error) => Err(format!("Could not remove MIRU-SERVER credentials: {error}")),
+        Err(error) => Err(format!("Device was unpaired on the server, but its local credential could not be removed: {error}")),
     }
 }
 
