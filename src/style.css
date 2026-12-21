@@ -3528,3 +3528,39 @@ button:disabled { opacity: .5; }
 .system-toast .download-toast-info span { white-space:normal; line-height:1.4; }
 
 .system-toast-container { top:auto; bottom:20px; }
+
+
+/* Reverse image search */
+.reverse-search-page { width: min(1500px, calc(100% - 48px)); margin: 26px auto 48px; }
+.reverse-search-dropzone { display: grid; place-items: center; min-height: 270px; padding: 30px 22px; border: 1px dashed var(--border-bright); border-radius: 22px; background: var(--surface-raised); transition: border-color 150ms ease, background 150ms ease; }
+.reverse-search-dropzone.dragging { border-color: var(--accent-bright); background: var(--glass-hover); }
+.reverse-search-dropzone.has-results { min-height: 190px; }
+.reverse-search-file-input { display: none; }
+.reverse-search-prompt { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.reverse-search-icon { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--border-soft); border-radius: 16px; background: var(--glass-hover); color: var(--accent-bright); }
+.reverse-search-icon svg { width: 23px; height: 23px; }
+.reverse-search-prompt h1 { margin: 2px 0 0; color: var(--text); font-size: clamp(20px, 3vw, 27px); font-weight: 750; }
+.reverse-search-prompt p { margin: 0; color: var(--muted); font-size: 14px; }
+.reverse-search-prompt > span:not(.reverse-search-icon) { color: var(--text); font-size: 12px; overflow-wrap: anywhere; }
+.reverse-search-prompt small { color: var(--muted); font-size: 11px; }
+.reverse-search-inline-upload { display: inline; padding: 0 8px; border: 1px solid var(--border-soft); border-radius: 9px; background: var(--surface-raised); color: var(--text); font: inherit; font-weight: 700; }
+.reverse-search-upload-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 39px; margin-top: 3px; padding: 0 15px; border: 1px solid var(--border-soft); border-radius: 13px; background: var(--surface-raised); color: var(--text); font-size: 12px; font-weight: 700; }
+.reverse-search-inline-upload:hover, .reverse-search-upload-button:hover { background: var(--glass-hover); }
+.reverse-search-spinner { width: 29px; height: 29px; color: var(--accent-bright); animation: reverse-search-spin 1s linear infinite; }
+@keyframes reverse-search-spin { to { transform: rotate(360deg); } }
+.reverse-search-disclosure { display: flex; align-items: flex-start; gap: 8px; margin: 12px 3px 20px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.reverse-search-disclosure svg { flex: 0 0 14px; margin-top: 1px; }
+.reverse-search-errors { margin: 14px 0; padding: 12px 15px; border: 1px solid rgba(220,90,90,.25); border-radius: 12px; background: rgba(200,65,65,.08); color: var(--danger); font-size: 12px; }
+.reverse-search-errors p { margin: 3px 0; overflow-wrap: anywhere; }
+.reverse-search-empty { padding: 38px 12px; color: var(--muted); text-align: center; font-size: 14px; }
+.reverse-search-results-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 0 12px; }
+.reverse-search-results-heading h2 { margin: 0; font-size: 16px; color: var(--text); }
+.reverse-search-results-heading > span { color: var(--muted); font-size: 11px; }
+.reverse-search-page .gallery { width: 100%; margin: 0; }
+.post-badge.similarity-badge { background: rgba(105, 82, 170, .88); color: #fff; }
+@media (max-width: 600px) {
+  .reverse-search-page { width: calc(100% - 24px); margin-top: 14px; }
+  .reverse-search-dropzone { min-height: 235px; padding: 24px 14px; }
+  .reverse-search-prompt p { max-width: 280px; line-height: 1.5; }
+  .reverse-search-results-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+}
