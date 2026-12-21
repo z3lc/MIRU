@@ -512,11 +512,47 @@ struct TagSuggestion {
     count: Option<u64>,
 }
 
+async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u64> {
+    let base = match source {
+        "Danbooru" => "https://danbooru.donmai.us",
+        "Yande.re" => "https://yande.re",
+        "Konachan" => "https://konachan.com",
+        "Sakugabooru" => "https://www.sakugabooru.com",
+        "Genboard" => "https://img.genshiken-itb.org",
+        _ => return None,
+    };
+
+    let response = if source == "Danbooru" {
+        client.get(format!("{base}/counts/posts.json"))
+            .query(&[("tags", tags)])
+            .send().await.ok()?
+    } else {
+        // Moebooru exposes the matching total in the count response header.
+        client.get(format!("{base}/post.xml"))
+            .query(&[("tags", tags), ("limit", "1")])
+            .send().await.ok()?
+    };
+
+    if !response.status().is_success() {
+        return None;
+    }
+
+    if source == "Danbooru" {
+        let payload: Value = response.json().await.ok()?;
+        payload.get("counts")?.get("posts")?
+            .as_u64()
+            .or_else(|| payload["counts"]["posts"].as_str()?.parse().ok())
+    } else {
+        response.headers().get("count")?.to_str().ok()?.parse().ok()
+    }
+}
+
 #[tauri::command]
 async fn autocomplete_tags(
     app: AppHandle,
     source: String,
     query: String,
+    context_tags: Vec<String>,
 ) -> Result<Vec<TagSuggestion>, String> {
     let query = query.trim().to_lowercase();
     if query.chars().count() < 2 {
@@ -575,14 +611,32 @@ async fn autocomplete_tags(
         }
         let category = entry.get("category").or_else(|| entry.get("type"))
             .map(|value| value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string()));
-        let count = entry.get("post_count").or_else(|| entry.get("count"))
-            .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse::<u64>().ok()));
         suggestions.push(TagSuggestion {
             name: name.to_string(),
             category,
-            count,
+            // Replaced below with a count for the complete search context.
+            count: None,
         });
         if suggestions.len() == 10 { break; }
+    }
+
+    let context: Vec<String> = context_tags.into_iter()
+        .map(|tag| tag.trim().to_string())
+        .filter(|tag| !tag.is_empty() && tag.len() <= 128)
+        .collect();
+
+    let count_futures = suggestions.iter().map(|suggestion| {
+        let mut tags = context.clone();
+        if !tags.iter().any(|tag| tag.eq_ignore_ascii_case(&suggestion.name)) {
+            tags.push(suggestion.name.clone());
+        }
+        let query = tags.join(" ");
+        async move { count_tag_query(&client, &source, &query).await }
+    });
+    let counts = futures_util::future::join_all(count_futures).await;
+
+    for (suggestion, count) in suggestions.iter_mut().zip(counts) {
+        suggestion.count = count;
     }
     Ok(suggestions)
 }
