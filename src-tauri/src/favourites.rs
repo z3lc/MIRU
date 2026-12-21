@@ -256,7 +256,7 @@ pub fn protocol_handler<R: Runtime>(
     } else if let Some(encoded) = request.uri().path().strip_prefix('/') {
         if let Some(identity) = decode_component(encoded) {
             match (read_metadata(&app, &identity), read_media(&app, &identity)) {
-                (Ok(record), Ok(media)) if !media.is_empty() => {
+                (Ok(record), Ok(media)) if !record.mime_type.is_empty() && !media.is_empty() => {
                     let body = if request.method() == http::Method::HEAD { Vec::new() } else { media };
                     media_response(http::StatusCode::OK, &record.mime_type, body)
                 }
@@ -274,8 +274,8 @@ pub fn protocol_handler<R: Runtime>(
 #[tauri::command]
 pub(crate) async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<FavouriteRecord, String> {
     let identity = post_key(&post);
-    if let (Ok(record), Ok(media_path)) = (read_metadata(&app, &identity), media_path(&app, &identity)) {
-        if media_path.is_file() {
+    if let Ok(record) = read_metadata(&app, &identity) {
+        if !record.mime_type.is_empty() && read_media(&app, &identity).is_ok() {
             return Ok(FavouriteRecord { post: record.post, offline_available: true, mime_type: record.mime_type });
         }
     }
@@ -294,11 +294,11 @@ pub(crate) async fn favourite_store(app: AppHandle, post: BooruPost) -> Result<F
         return Err("Favourite media is empty or exceeds the 50 MB offline limit.".into());
     }
 
-    // Write complete metadata before media. A crash between these writes leaves a
-    // retryable metadata-only record, never a false offline-ready favourite.
+    // Write media before marking metadata as complete. An interrupted write leaves
+    // the encrypted pending record retryable rather than falsely marked offline-ready.
+    write_media(&app, &identity, &media)?;
     let complete = PlainRecord { post: post.clone(), mime_type: mime_type.clone() };
     write_metadata(&app, &identity, &complete)?;
-    write_media(&app, &identity, &media)?;
     Ok(FavouriteRecord { post, offline_available: true, mime_type })
 }
 
