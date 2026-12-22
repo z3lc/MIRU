@@ -69,7 +69,7 @@ export function ImageViewer({
           <div className="viewer-heading">
             <span className="viewer-eyebrow">POST</span>
             {mediaUrl.startsWith("miru-favourite://") && <span className="viewer-offline-eyebrow">OFFLINE COPY</span>}
-            <div><h2>#{selected.id}</h2><span>{selected.source}</span></div>
+            <div><h2>{selected.title || `#${selected.id}`}</h2><span>{selected.source}{selected.title ? ` · #${selected.id}` : ""}</span></div>
           </div>
           <div className="viewer-header-actions">
             <a href={selected.postUrl} target="_blank" rel="noreferrer" className="viewer-original-link">Original post ↗</a>
@@ -83,7 +83,7 @@ export function ImageViewer({
               {selected.mediaKind === "video" ? (
                 <video src={mediaUrl} controls autoPlay playsInline />
               ) : (
-                <img src={mediaUrl} referrerPolicy={imageReferrerPolicy(mediaUrl)} alt={selected.tags.join(", ")} />
+                <img src={mediaUrl} referrerPolicy={imageReferrerPolicy(mediaUrl)} alt={selected.title || selected.tags.join(", ")} />
               )}
             </div>
             <button className="viewer-arrow left" onClick={() => moveViewer(-1)} aria-label="Previous post">‹</button>
@@ -98,7 +98,7 @@ export function ImageViewer({
             <section className="viewer-section viewer-primary-details">
               <div className="viewer-section-heading"><h3>Details</h3><span>{selected.rating || "Unrated"}</span></div>
               <div className="viewer-metadata-grid">
-                <div><span>Artist</span><button className="viewer-metadata-link" onClick={() => selected.artist && selected.artist !== "unknown" && searchFor(`artist:${selected.artist}`)} disabled={!selected.artist || selected.artist === "unknown"}>{selected.artist || "Unknown"}</button>{selected.artist && selected.artist !== "unknown" && <button className="viewer-follow-artist" onClick={() => toggleFollowArtist(selected)}>{isFollowingArtist(selected.artist) ? "Following ✓" : "＋ Follow artist"}</button>}</div>
+                <div><span>{selected.source === "Wallpaper Engine" ? "Creator" : "Artist"}</span>{selected.source === "Wallpaper Engine" && /^\d+$/.test(selected.artist) ? <a className="viewer-metadata-link" href={`https://steamcommunity.com/profiles/${selected.artist}`} target="_blank" rel="noreferrer">Steam profile ↗</a> : <><button className="viewer-metadata-link" onClick={() => selected.artist && selected.artist !== "unknown" && searchFor(`artist:${selected.artist}`)} disabled={!selected.artist || selected.artist === "unknown"}>{selected.artist || "Unknown"}</button>{selected.artist && selected.artist !== "unknown" && selected.source !== "Wallpaper Engine" && <button className="viewer-follow-artist" onClick={() => toggleFollowArtist(selected)}>{isFollowingArtist(selected.artist) ? "Following ✓" : "＋ Follow artist"}</button>}</>}</div>
                 <div><span>Posted</span><strong>{formatDate(selected.createdAt)}</strong></div>
                 <div><span>Resolution</span><strong>{selected.width || "?"} × {selected.height || "?"}</strong></div>
                 <div><span>File size</span><strong>{formatFileSize(selected.fileSize)}</strong></div>
@@ -109,7 +109,8 @@ export function ImageViewer({
 
             <section className="viewer-section">
               <div className="viewer-section-heading"><h3>Description</h3></div>
-              <p className="viewer-description">This provider doesn't supply a separate post description.</p>
+              <p className="viewer-description">{selected.description || (selected.source === "Wallpaper Engine" ? "This Workshop item has no description." : "This provider doesn't supply a separate post description.")}</p>
+              {selected.source === "Wallpaper Engine" && <p className="viewer-description">Steam provides a still thumbnail here. Download retrieves the original MP4 or WebM video.</p>}
             </section>
 
             <section className="viewer-section viewer-tag-section">
@@ -121,7 +122,7 @@ export function ImageViewer({
 
             <section className="viewer-actions">
               <button className="viewer-action-primary" onClick={() => void saveImage(selected)}><span>↓</span><strong>Download</strong></button>
-              <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}><span>☁</span><strong>Add to PhotoPrism</strong></button>
+              {selected.source !== "Wallpaper Engine" && <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}><span>☁</span><strong>Add to PhotoPrism</strong></button>}
               <button className={`viewer-action-favourite ${favourite ? "saved" : ""}`} onClick={() => toggleFavourite(selected)}><span>{favourite ? "♥" : "♡"}</span>{favourite ? "Favourited" : "Add to favourites"}</button>
               <button className="viewer-action-more" onClick={() => openPostActions(selected)}>More actions ···</button>
             </section>

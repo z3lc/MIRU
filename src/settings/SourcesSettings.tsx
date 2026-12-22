@@ -7,13 +7,13 @@ type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) =>
 type ProviderStatus = "verified" | "partial" | "not-working";
 const LABELS: Record<string, string> = { userId: "User ID", username: "Username", apiKey: "API key" };
 const LEGACY_SOURCES = ["Danbooru", "Yande.re", "Konachan", "Safebooru"];
-const VERIFIED_SOURCES = new Set(["Danbooru", "Yande.re", "Konachan", "Safebooru", "TBIB", "Genboard", "Sakugabooru", "Xbooru"]);
+const VERIFIED_SOURCES = new Set(["Danbooru", "Yande.re", "Konachan", "Safebooru", "TBIB", "Genboard", "Sakugabooru", "Xbooru", "Wallpaper Engine"]);
 const NOT_WORKING_SOURCES = new Set<string>([]);
 const PROVIDER_GROUPS = [
   { title: "Anime", description: "Anime illustrations, characters, series and general booru archives.", sources: ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "Xbooru", "Genboard", "HypnoHub"] },
   { title: "Furry", description: "Furry-focused artwork and detailed character tagging.", sources: ["e621", "e926"] },
   { title: "Video & animation", description: "Animation-focused archives and moving-image sources.", sources: ["Sakugabooru"] },
-  { title: "Wallpapers", description: "High-resolution desktop and daily wallpapers.", sources: ["Wallhaven", "Bing Wallpapers"] },
+  { title: "Wallpapers", description: "High-resolution still and animated wallpapers.", sources: ["Wallhaven", "Bing Wallpapers", "Wallpaper Engine"] },
 ];
 
 function getProviderStatus(name: string): ProviderStatus {
@@ -36,6 +36,7 @@ function SourceConfig({ name, settings, updateSettings }: { name: string; settin
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => { invoke<boolean>("source_credentials_present", { source: name }).then(setSaved).catch(() => setStatus("Error: Secure credential storage is unavailable.")); }, [name]);
+  if (name === "Wallpaper Engine") return <div className="source-config-ready">Search and previews are public. Connect your Steam account under Settings → Integrations to download original videos. Wallpaper Engine does not need to be installed.</div>;
   if (!fields.length && name !== "Wallhaven") return <div className="source-config-ready">Ready to search. No account credentials are needed.</div>;
   const options = settings.sourceOptions[name] ?? {};
   const setOption = (key: string, value: string) => updateSettings({ sourceOptions: { ...settings.sourceOptions, [name]: { ...options, [key]: value } } });

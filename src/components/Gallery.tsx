@@ -26,7 +26,7 @@ function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, 
   const longPress = useLongPress((x, y) => openContextMenuAt(x, y, post));
   return <article className="post" key={reactKey} onContextMenu={event => openContextMenu(event, post)} {...longPress}>
     <button className="post-image" onClick={() => setSelected(post)}>
-      <GalleryMedia post={post} src={imageFor(post)} alt={post.tags.slice(0, 5).join(", ")} />
+      <GalleryMedia post={post} src={imageFor(post)} alt={post.title || post.tags.slice(0, 5).join(", ")} />
       <div className="post-badges">
         {post.similarity != null && <span className="post-badge similarity-badge">{Math.round(post.similarity * 100)}% match</span>}
         {getResolution(post) && <span className={`post-badge resolution-${getResolution(post)?.toLowerCase()}`}>{getResolution(post)}</span>}
@@ -34,6 +34,7 @@ function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, 
         <span className="post-badge media-badge">{getMediaBadge(post)}</span>
       </div>
     </button>
+    {post.title && <span className="post-title" title={post.title}>{post.title}</span>}
     {showSource && <span className="post-source">{post.source}</span>}
     <button className={`post-heart ${isFavourite ? "saved" : ""}`} onClick={() => toggleFavourite(post)} title="Favourite">♥</button>
   </article>;

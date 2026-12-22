@@ -38,7 +38,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
 
             <div className="context-divider" />
 
-            {contextMenu.post.artist && contextMenu.post.artist !== "unknown" && <button onClick={() => { toggleFollowArtist(contextMenu.post); setContextMenu(null); }}>
+            {contextMenu.post.source !== "Wallpaper Engine" && contextMenu.post.artist && contextMenu.post.artist !== "unknown" && <button onClick={() => { toggleFollowArtist(contextMenu.post); setContextMenu(null); }}>
               <span>♙</span>
               {isFollowingArtist(contextMenu.post.artist) ? "Unfollow artist" : "Follow artist"}
             </button>}
@@ -60,11 +60,11 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
               }}
             >
               <span>↓</span>
-              Save image
+              {contextMenu.post.source === "Wallpaper Engine" ? "Download video" : "Save image"}
               <small>Download</small>
             </button>
 
-            <button
+            {contextMenu.post.source !== "Wallpaper Engine" && <button
   onClick={() => {
     void addToPhotoPrism(contextMenu.post);
     setContextMenu(null);
@@ -73,7 +73,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
   <span>☁</span>
   Add to PhotoPrism
   <small>Upload original</small>
-</button>
+</button>}
 
             <button
               onClick={() => {
@@ -98,7 +98,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
               }}
             >
               <span>↗</span>
-              Open full image
+              {contextMenu.post.source === "Wallpaper Engine" ? "Open thumbnail" : "Open full image"}
             </button>
 
             <button

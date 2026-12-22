@@ -36,7 +36,8 @@
       "binaries/aether"
     ],
     "resources": [
-      "resources/aether/"
+      "resources/aether/",
+      "resources/steamroom/"
     ],
     "linux": {
       "deb": {

@@ -7,6 +7,7 @@ export type BooruPost = {
   id: number;
   sourceId?: string;
   source: string;
+  title?: string;
   postUrl: string;
   imageUrl: string;
   sampleUrl: string;
@@ -24,6 +25,8 @@ export type BooruPost = {
   colors?: string[];
   createdAt?: string | number;
   fileSize?: number;
+  description?: string;
+  downloadUrl?: string;
   similarity?: number;
 };
 
@@ -51,6 +54,7 @@ export const SOURCES = [
   "Genboard",
   "HypnoHub",
   "Bing Wallpapers",
+  "Wallpaper Engine",
 ];
 
 export const SOURCE_INFO: Record<string, { description: string; limitation?: string; credentials?: string[] }> = {
@@ -69,6 +73,7 @@ export const SOURCE_INFO: Record<string, { description: string; limitation?: str
   "Genboard": { description: "Genshiken ITB image archive." },
   "HypnoHub": { description: "HypnoHub image archive.", limitation: "Content is subject to the site's restrictions." },
   "Bing Wallpapers": { description: "Recent Bing daily wallpapers and photographer attribution.", limitation: "Feed covers recent images, not a historical archive." },
+  "Wallpaper Engine": { description: "Search animated video wallpapers directly from the Steam Workshop. Results include creator, tags, resolution, file size and the original Workshop link.", limitation: "Searching is public. Downloading the original MP4/WebM requires a Steam account that owns Wallpaper Engine and a one-time QR login. Wallpaper Engine itself is not required." },
 };
 
 export async function searchBoorus(
@@ -99,7 +104,7 @@ export type TagSuggestion = {
   providers?: string[];
 };
 
-const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "Xbooru"];
+const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "Xbooru", "Wallpaper Engine"];
 
 export type UserSuggestion = { name: string };
 

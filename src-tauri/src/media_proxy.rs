@@ -52,6 +52,8 @@ const MEDIA_HOSTS: &[&str] = &[
     "img.rule34.xxx",
     "api.rule34.xxx",
     "www.bing.com",
+    "images.steamusercontent.com",
+    "steamuserimages-a.akamaihd.net",
     "tse1.mm.bing.net",
     "tse2.mm.bing.net",
     "tse3.mm.bing.net",
@@ -388,6 +390,8 @@ mod tests {
         assert!(permitted_url(&reqwest::Url::parse("https://xbooru.com/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://hypnohub.net/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://tse1.mm.bing.net/th?id=abc").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://images.steamusercontent.com/ugc/123/preview.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://steamuserimages-a.akamaihd.net/ugc/123/preview.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://api-cdn.rule34.xxx/images/1/abc.jpg").unwrap()));
         assert!(!permitted_url(&reqwest::Url::parse("http://files.yande.re/image/abc.jpg").unwrap()));
         assert!(!permitted_url(&reqwest::Url::parse("https://evil.example/image/abc.jpg").unwrap()));

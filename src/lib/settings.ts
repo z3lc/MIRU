@@ -4,7 +4,7 @@ import type { Settings } from "../types/settings";
 export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
   quality: "medium",
-  sources: Object.fromEntries(SOURCES.map(source => [source, ["Danbooru", "Yande.re", "Konachan", "Safebooru"].includes(source)])),
+  sources: Object.fromEntries(SOURCES.map(source => [source, ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Wallpaper Engine"].includes(source)])),
   sourceOptions: { Wallhaven: { resolution: "", ratios: "", categories: "111", purity: "100", sorting: "date_added" } },
   nsfw: false,
   nightMode: false,

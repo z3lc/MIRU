@@ -24,6 +24,7 @@ mod media_proxy;
 mod favourites;
 mod photoprism_filename;
 mod wireguard;
+mod steam_workshop;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +33,8 @@ pub(crate) struct BooruPost {
     #[serde(skip_serializing_if = "Option::is_none")]
     source_id: Option<String>,
     source: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
     post_url: String,
     image_url: String,
 
@@ -57,6 +60,10 @@ pub(crate) struct BooruPost {
     created_at: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     file_size: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    download_url: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -428,6 +435,7 @@ let file_type = if api_file_type != "IMAGE" {
         id,
         source_id: if provider_id.is_empty() { None } else { Some(provider_id.clone()) },
         source: source.to_string(),
+        title: None,
         post_url: if source == "Wallhaven" { format!("{}/w/{}", base, provider_id) } else { post_url(source, base, id) },
         image_url: image_url.clone(),
         sample_url: if sample_url.is_empty() { image_url.clone() } else { sample_url },
@@ -445,6 +453,8 @@ let file_type = if api_file_type != "IMAGE" {
         colors: post.get("colors").and_then(Value::as_array).map(|values| values.iter().filter_map(Value::as_str).map(str::to_string).collect()).filter(|values: &Vec<String>| !values.is_empty()),
         created_at: ["created_at", "created_at_i", "posted_at"].iter().find_map(|key| post.get(*key).filter(|value| !value.is_null()).cloned()),
         file_size: { let size = number_value(&post["file_size"]).max(number_value(&post["files"]["meta"]["size"])); if size == 0 { None } else { Some(size) } },
+        description: None,
+        download_url: None,
     })
 }
 
@@ -776,6 +786,7 @@ async fn autocomplete_tags(
         "Genboard" => ("https://img.genshiken-itb.org", false, false, false),
         "Safebooru" => ("https://safebooru.org", false, true, false),
         "Xbooru" => ("https://xbooru.com", false, false, true),
+        "Wallpaper Engine" => ("https://steamcommunity.com", false, false, false),
         _ => return Ok(Vec::new()),
     };
 
@@ -783,6 +794,10 @@ async fn autocomplete_tags(
     let wireguard = app.state::<wireguard::WireGuardManager>();
     let client = manager.build_booru_client(&wireguard)?;
     let mut suggestions = Vec::new();
+
+    if source == "Wallpaper Engine" {
+        return steam_workshop::autocomplete_tags(&client, &query).await;
+    }
 
     if is_xbooru {
         // Use Xbooru's Gelbooru-compatible DAPI tag list, including post counts.
@@ -943,6 +958,10 @@ async fn fetch_source(
     options: std::collections::HashMap<String, String>,
     nsfw: bool,
 ) -> Result<ProviderSearch, String> {
+    if source == "Wallpaper Engine" {
+        return steam_workshop::fetch_source(client, tags, page, nsfw).await;
+    }
+
     let (base, endpoint, api_type) = match source {
         "Danbooru" => (
             "https://danbooru.donmai.us",
@@ -1151,7 +1170,7 @@ async fn fetch_source(
                 let full = first_string(post, &["url"]);
                 let full = if full.starts_with("http") { full } else { format!("https://www.bing.com{full}") };
                 let thumb = full.clone();
-                return Some(BooruPost { id, source_id: Some(string_value(&post["startdate"])), source: source.into(), post_url: first_string(post, &["copyrightlink"]), image_url: full.clone(), sample_url: full.clone(), preview_url: thumb, tags: Vec::new(), rating: "safe".into(), score: 0, artist: first_string(post, &["copyright"]), width: 0, height: 0, file_type: media_extension(&full), media_kind: media_kind(&media_extension(&full)), tag_categories: None, md5: None, colors: None, created_at: Some(post["startdate"].clone()), file_size: None });
+                return Some(BooruPost { id, source_id: Some(string_value(&post["startdate"])), source: source.into(), title: None, post_url: first_string(post, &["copyrightlink"]), image_url: full.clone(), sample_url: full.clone(), preview_url: thumb, tags: Vec::new(), rating: "safe".into(), score: 0, artist: first_string(post, &["copyright"]), width: 0, height: 0, file_type: media_extension(&full), media_kind: media_kind(&media_extension(&full)), tag_categories: None, md5: None, colors: None, created_at: Some(post["startdate"].clone()), file_size: None, description: None, download_url: None });
             }
             normalize(post, source, base)
         })
@@ -1405,7 +1424,7 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
 fn cache_filename(source: &str, tags: &str, page: u32, source_options: &std::collections::HashMap<String, std::collections::HashMap<String, String>>, nsfw: bool) -> String {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
 
-   "miru-cache-v5".hash(&mut hasher);
+    "miru-cache-v6".hash(&mut hasher);
     source.hash(&mut hasher);
     tags.hash(&mut hasher);
     page.hash(&mut hasher);
@@ -1421,7 +1440,7 @@ fn read_cache(path: &std::path::Path) -> Option<SearchResult> {
 
 let version = cached["version"].as_u64()?;
 
-if version != 5 {
+if version != 6 {
     return None;
 }
 
@@ -1446,7 +1465,7 @@ fn write_cache(path: &std::path::Path, result: &SearchResult) {
         .as_secs();
 
 let cached = serde_json::json!({
-    "version": 5,
+    "version": 6,
     "savedAt": saved_at,
     "result": result,
 });
@@ -1555,7 +1574,7 @@ async fn search_boorus(
     }
     
     let sources: Vec<&str> = if source == "All" {
-        vec!["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven", "Xbooru", "Genboard", "HypnoHub", "Bing Wallpapers"]
+        vec!["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven", "Xbooru", "Genboard", "HypnoHub", "Bing Wallpapers", "Wallpaper Engine"]
     } else {
         vec![source.as_str()]
     };
@@ -2191,6 +2210,7 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("miru-favourite", favourites::protocol_handler)
         .manage(warp::WarpManager::default())
         .manage(wireguard::WireGuardManager::default())
+        .manage(steam_workshop::SteamWorkshopState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
@@ -2208,6 +2228,10 @@ pub fn run() {
             source_credentials_present,
             source_test_connection,
             download_image,
+            steam_workshop::steam_workshop_login_start,
+            steam_workshop::steam_workshop_auth_status,
+            steam_workshop::steam_workshop_disconnect,
+            steam_workshop::download_steam_workshop_item,
             favourites::favourite_store,
             favourites::favourite_list,
             favourites::favourite_remove,

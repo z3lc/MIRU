@@ -73,23 +73,31 @@ async function addToPhotoPrism(post: BooruPost) {
     "avif", "mp4", "webm",
   ];
 
-  const extension = allowed.includes(urlExtension || "")
-    ? urlExtension!
-    : "jpg";
+  const isWallpaperEngine = post.source === "Wallpaper Engine";
+  const extension = isWallpaperEngine
+    ? (post.fileType === "WEBM" ? "webm" : post.fileType === "MP4" ? "mp4" : "mp4")
+    : allowed.includes(urlExtension || "")
+      ? urlExtension!
+      : "jpg";
 
-  const filename =
-    `miru-${post.source.toLowerCase().replace(/[^a-z0-9]/g, "")}-${post.id}.${extension}`;
+  const filenameBase = isWallpaperEngine
+    ? (post.title || `Wallpaper Engine ${post.id}`)
+        .replace(/[^\w .()-]/g, "_")
+        .trim()
+        .slice(0, 96)
+    : `miru-${post.source.toLowerCase().replace(/[^a-z0-9]/g, "")}-${post.id}`;
+  const filename = `${filenameBase || `Wallpaper Engine ${post.id}`}.${extension}`;
 
   try {
     const ios = isIos();
     const selectedPath = ios
       ? await join(await documentDir(), filename)
       : await save({
-      title: "Save media",
+      title: isWallpaperEngine ? "Save video wallpaper" : "Save media",
       defaultPath: filename,
       filters: [{
-        name: "Media",
-        extensions: [extension],
+        name: isWallpaperEngine ? "Video wallpaper" : "Media",
+        extensions: isWallpaperEngine ? ["mp4", "webm"] : [extension],
       }],
     });
 
@@ -115,17 +123,24 @@ setDownloads(current => [download, ...current]);
 clearSelection();
 
     try {
-      const savedPath = await invoke<string>("download_image", {
-        url,
-        path: selectedPath,
-        filename,
-      });
+      const savedPath = isWallpaperEngine && !post.downloadUrl
+        ? await invoke<string>("download_steam_workshop_item", {
+            publishedFileId: post.sourceId || String(post.id),
+            path: selectedPath,
+          })
+        : await invoke<string>("download_image", {
+            url: post.downloadUrl || url,
+            path: selectedPath,
+            filename,
+          });
       onSuccessfulMedia(post);
+      const savedName = savedPath.split(/[\\/]/).pop() || filename;
+      const savedExtension = savedName.split(".").pop()?.toUpperCase() || post.fileType || extension.toUpperCase();
 
       setDownloads(current =>
         current.map(item =>
           item.path === path
-            ? { ...item, path: savedPath, destination: ios ? "Files · On My iPhone · MIRU" : item.destination, status: "Saved" }
+            ? { ...item, name: savedName, path: savedPath, fileType: savedExtension, destination: ios ? "Files · On My iPhone · MIRU" : item.destination, status: "Saved" }
             : item
         )
       );

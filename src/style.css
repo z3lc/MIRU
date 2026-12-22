@@ -3766,8 +3766,6 @@ button:disabled { opacity: .5; }
     transition: none;
   }
 }
-  width: 100%;
-}
 
 .pin-setup-entry {
   min-height: 58px;
@@ -3993,5 +3991,114 @@ button:disabled { opacity: .5; }
 .search-tag-remove:focus-visible {
   animation: none;
   transition: none;
+  transform: none;
+}
+
+
+/* Steam Workshop integration */
+.steam-workshop-explainer {
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 0 0 1rem;
+  max-width: 760px;
+}
+.steam-workshop-connected {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  margin: .8rem 0;
+}
+.steam-workshop-connected svg {
+  color: var(--success, #4caf84);
+  flex: 0 0 auto;
+}
+.steam-workshop-qr-panel {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem;
+  margin: .8rem 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.steam-workshop-qr {
+  display: block;
+  width: 220px;
+  height: 220px;
+  padding: 10px;
+  background: #fff;
+  border-radius: 10px;
+  flex: 0 0 auto;
+}
+.steam-workshop-qr-panel strong {
+  display: block;
+  margin-bottom: .4rem;
+}
+.steam-workshop-qr-panel p,
+.steam-workshop-message {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.steam-workshop-qr-panel a {
+  display: inline-block;
+  margin-top: .5rem;
+}
+.steam-workshop-message.is-error {
+  color: var(--danger, #e36b6b);
+}
+.steam-workshop-actions small {
+  max-width: 460px;
+  line-height: 1.45;
+}
+.steam-workshop-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+@media (max-width: 560px) {
+  .steam-workshop-qr-panel {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .steam-workshop-qr {
+    width: min(220px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
+
+.post-title {
+  display: block;
+  overflow: hidden;
+  margin: .35rem 0 .15rem;
+  padding: 0 .45rem;
+  color: var(--text);
+  font-size: .76rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-title + .post-source {
+  position: static;
+  display: block;
+  margin: 0 .45rem .4rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .65rem;
+  opacity: 1;
+  transform: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.post:hover .post-title + .post-source {
+  opacity: 1;
   transform: none;
 }
