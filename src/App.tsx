@@ -106,6 +106,8 @@ function AppContent() {
 
   const restoredTabContext = useRef<string | null>(null);
 
+  // Remote tab-list updates must not restore a session or change the current page.
+  // The active tab is device-local, so only a local tab selection triggers this.
   useEffect(() => {
     const context = `${searchTabs.activeTabId ?? "home"}:${searchTabs.remoteRevision}`;
     const tab = searchTabs.tabs.find(item => item.id === searchTabs.activeTabId);
@@ -117,9 +119,7 @@ function AppContent() {
     setShowFavourites(false);
     setShowForYou(false);
     setSelected(null);
-  }, // Remote tab-list updates must not restore a session or change the current page.
-  // The active tab is device-local, so only a local tab selection triggers this.
-  [searchTabs.activeTabId]);
+  }, [searchTabs.activeTabId]);
 
   useLayoutEffect(() => {
     if (!searchTabs.activeTabId) return;
