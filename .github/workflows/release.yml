@@ -72,7 +72,11 @@ jobs:
           releaseBody: |
             ## MIRU v__VERSION__
 
-            Cross-platform release for Linux and iOS.
+            Cross-platform release for Windows, Linux and iOS.
+
+            ### Windows
+
+            - Windows 10/11 x64: Download the `.exe` NSIS installer or `.msi` package.
 
             ### Linux
 
@@ -108,6 +112,81 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "$GITHUB_REF_NAME" src-tauri/target/release/bundle/pacman/*.pkg.tar.zst --clobber
+
+  windows:
+    name: Build Windows x64 release
+    runs-on: windows-2022
+    needs: release
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Validate release version
+        shell: pwsh
+        run: |
+          $package = (Get-Content package.json | ConvertFrom-Json).version
+          $tauri = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          $cargo = [regex]::Match((Get-Content src-tauri/Cargo.toml -Raw), '(?m)^version\\s*=\\s*"([^"]+)"').Groups[1].Value
+          if ($package -ne $tauri -or $package -ne $cargo -or "v$package" -ne $env:GITHUB_REF_NAME) {
+            throw "Version mismatch: package=$package tauri=$tauri cargo=$cargo tag=$env:GITHUB_REF_NAME"
+          }
+
+      - name: Download and verify official Aether Windows binary
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "aether-windows-x86_64.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "aether-windows"
+          $url = "https://github.com/CluvexStudio/Aether/releases/download/v2.5.0/aether-windows-x86_64.zip"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "5e1200abf0c4ad0ed26677d4af8622b08aa4adb8005abd9bd28ed1e03102ed0e"
+          if ($actual -ne $expected) { throw "Aether archive checksum mismatch: $actual" }
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $aether = Get-ChildItem -Path $extract -Filter "aether.exe" -File -Recurse | Select-Object -First 1
+          if (-not $aether) { throw "The official Aether archive did not contain aether.exe" }
+          New-Item -ItemType Directory -Force -Path "src-tauri/binaries" | Out-Null
+          Copy-Item $aether.FullName "src-tauri/binaries/aether-x86_64-pc-windows-msvc.exe" -Force
+
+          # Keep Aether's optional pluggable-transport assets with the app resources.
+          $pt = Get-ChildItem -Path $extract -Directory -Filter "pt" -Recurse | Select-Object -First 1
+          if ($pt) {
+            New-Item -ItemType Directory -Force -Path "src-tauri/resources/aether/pt" | Out-Null
+            Copy-Item "$($pt.FullName)\\*" "src-tauri/resources/aether/pt" -Recurse -Force
+          }
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust builds
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Windows installers
+        run: npx tauri build --bundles nsis,msi
+
+      - name: Upload Windows installers to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $assets = @()
+          $assets += Get-ChildItem "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -File | ForEach-Object { $_.FullName }
+          $assets += Get-ChildItem "src-tauri/target/release/bundle/msi" -Filter "*.msi" -File | ForEach-Object { $_.FullName }
+          if ($assets.Count -lt 2) { throw "Expected both NSIS and MSI installers, found $($assets.Count)." }
+          gh release upload $env:GITHUB_REF_NAME @assets --clobber
 
   ios:
     name: Build and attach iOS IPA
