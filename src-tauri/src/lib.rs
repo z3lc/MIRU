@@ -1284,7 +1284,9 @@ fn app_pin_verify(pin: String) -> Result<bool, String> {
         return Err("Saved PIN data is invalid.".into());
     }
     let actual = derive_app_pin(&pin, &salt);
-    let valid = ring::constant_time::verify_slices_are_equal(&actual, &expected).is_ok();
+    // Both hashes are validated as 32 bytes above. Compare every byte without early exit.
+    let difference = actual.iter().zip(expected.iter()).fold(0u8, |diff, (a, b)| diff | (a ^ b));
+    let valid = difference == 0;
     if valid {
         clear_app_pin_attempts()?;
     } else {
