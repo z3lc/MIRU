@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: miru-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Build Linux release
