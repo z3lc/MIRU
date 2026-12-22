@@ -116,7 +116,7 @@ export function SecuritySettings() {
                 <div className="pin-dots" aria-hidden="true">
                   {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < pin.length ? "pin-dot filled" : "pin-dot"} />)}
                 </div>
-                <input ref={pinInputRef} id="miru-pin" className="pin-entry-input" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={pin} onChange={event => {
+                <input ref={pinInputRef} id="miru-pin" className="pin-entry-input" type="text" inputMode="numeric" autoComplete="off" enterKeyHint="next" pattern="[0-9]*" maxLength={4} value={pin} onChange={event => {
                   const value = event.target.value.replace(/\D/g, "").slice(0, 4);
                   setPin(value);
                   if (value.length === 4) confirmationInputRef.current?.focus();
@@ -130,7 +130,7 @@ export function SecuritySettings() {
                 <div className="pin-dots" aria-hidden="true">
                   {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < confirmation.length ? "pin-dot filled" : "pin-dot"} />)}
                 </div>
-                <input ref={confirmationInputRef} id="miru-pin-confirm" className="pin-entry-input" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={confirmation} onChange={event => {
+                <input ref={confirmationInputRef} id="miru-pin-confirm" className="pin-entry-input" type="text" inputMode="numeric" autoComplete="off" enterKeyHint="done" pattern="[0-9]*" maxLength={4} value={confirmation} onChange={event => {
                   const value = event.target.value.replace(/\D/g, "").slice(0, 4);
                   setConfirmation(value);
                   if (value.length === 4) confirmationInputRef.current?.blur();
