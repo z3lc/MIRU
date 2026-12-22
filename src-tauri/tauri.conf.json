@@ -28,7 +28,9 @@
     "targets": [
       "deb",
       "rpm",
-      "pacman"
+      "pacman",
+      "msi",
+      "nsis"
     ],
     "externalBin": [
       "binaries/aether"
