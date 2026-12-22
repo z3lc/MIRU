@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import logoUrl from "../assets/logo.png";
 import type { BooruPost } from "./booru";
 import { useBooruSearch } from "./hooks/useBooruSearch";
@@ -44,8 +45,10 @@ import { useLongPress } from "./hooks/useLongPress";
 import { useSearchTabs } from "./hooks/useSearchTabs";
 import { useFollowing, primaryArtist } from "./hooks/useFollowing";
 import { ReverseImageSearchPage } from "./features/reverseSearch/ReverseImageSearchPage";
+import { SecuritySettings } from "./settings/SecuritySettings";
+import { PinGate } from "./components/PinGate";
 
-export default function App() {
+function AppContent() {
   const { downloads, setDownloads, toastDownloads, dismissToast } = useDownloads();
   const [showDownloads, setShowDownloads] = useState(false);
   const [tagInput, setTagInput] = useState("");
@@ -294,7 +297,7 @@ const warpUiMessage =
   <DownloadsPage downloads={downloads} setDownloads={setDownloads} />
 ) : settingsOpen ? (
   <SettingsLayout section={settingsSection} onSectionChange={setSettingsSection}>
-            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "about" && <section className="settings-card about-panel"><img src={logoUrl} alt="MIRU logo" /><p>Made with &lt;3 by Zel</p><a href="https://github.com/z3lc/MIRU" target="_blank" rel="noreferrer">GitHub repository ↗</a></section>}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
+            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <section className="settings-card about-panel"><img src={logoUrl} alt="MIRU logo" /><p>Made with &lt;3 by Zel</p><a href="https://github.com/z3lc/MIRU" target="_blank" rel="noreferrer">GitHub repository ↗</a></section>}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
   <>
     <div className="settings-page-heading">
       <span className="settings-eyebrow">CONNECT YOUR SERVICES</span>
@@ -390,3 +393,44 @@ const warpUiMessage =
 
 
 
+
+
+export default function App() {
+  const [gateState, setGateState] = useState<"checking" | "locked" | "unlocked" | "error">("checking");
+  const [gateError, setGateError] = useState("");
+
+  const checkPin = useCallback(async () => {
+    setGateState("checking");
+    setGateError("");
+    try {
+      const enabled = await invoke<boolean>("app_pin_status");
+      setGateState(enabled ? "locked" : "unlocked");
+    } catch (error) {
+      setGateError(String(error));
+      setGateState("error");
+    }
+  }, []);
+
+  useEffect(() => { void checkPin(); }, [checkPin]);
+
+  if (gateState === "checking") {
+    return <main className="pin-gate"><p>Checking MIRU security…</p></main>;
+  }
+  if (gateState === "error") {
+    return (
+      <main className="pin-gate">
+        <section className="pin-gate-card">
+          <div className="pin-gate-brand">miru<span>.</span></div>
+          <h1>Secure storage unavailable</h1>
+          <p>MIRU couldn't check its saved PIN, so the app has stayed locked.</p>
+          <p className="security-error" role="alert">{gateError}</p>
+          <button className="primary-button pin-gate-submit" onClick={() => void checkPin()}>Try again</button>
+        </section>
+      </main>
+    );
+  }
+  if (gateState === "locked") {
+    return <PinGate onUnlock={() => setGateState("unlocked")} />;
+  }
+  return <AppContent />;
+}
