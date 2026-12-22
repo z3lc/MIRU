@@ -1,0 +1,112 @@
+name: Windows Tester Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Windows installer
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust builds
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Download and verify Windows Aether sidecar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $env:RUNNER_TEMP "aether-windows-x86_64.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "aether-windows"
+
+          Invoke-WebRequest -Uri "https://github.com/CluvexStudio/Aether/releases/download/v2.5.0/aether-windows-x86_64.zip" -OutFile $archive
+
+          $expected = "5e1200abf0c4ad0ed26677d4af8622b08aa4adb8005abd9bd28ed1e03102ed0e"
+          $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) {
+            throw "Aether archive checksum mismatch. Expected $expected, got $actual"
+          }
+
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $aether = Get-ChildItem -Path $extract -Filter "aether.exe" -File -Recurse | Select-Object -First 1
+          if (-not $aether) {
+            throw "The verified Aether archive did not contain aether.exe."
+          }
+
+          $binaryDir = "src-tauri/binaries"
+          New-Item -ItemType Directory -Path $binaryDir -Force | Out-Null
+          Copy-Item $aether.FullName (Join-Path $binaryDir "aether-x86_64-pc-windows-msvc.exe") -Force
+
+          if ((Get-Item (Join-Path $binaryDir "aether-x86_64-pc-windows-msvc.exe")).Length -lt 1MB) {
+            throw "The Aether sidecar appears to be unexpectedly small."
+          }
+
+      - name: Build MIRU Windows NSIS installer
+        run: npm run tauri build -- --bundles nsis
+
+      - name: Collect installer
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -File | Select-Object -First 1
+
+          if (-not $installer) {
+            throw "Tauri completed without producing a Windows NSIS installer."
+          }
+
+          $name = "MIRU-v$version-Windows-Tester.exe"
+          $output = Join-Path $env:RUNNER_TEMP $name
+          Copy-Item $installer.FullName $output -Force
+
+          $hash = (Get-FileHash -Path $output -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name" | Set-Content -Path "$output.sha256" -Encoding ascii
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "installer_name=$name" >> $env:GITHUB_OUTPUT
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+
+      - name: Write build summary
+        shell: pwsh
+        run: |
+          @"
+          # MIRU Windows tester build
+
+          - **Version:** ${{ steps.package.outputs.version }}
+          - **Commit:** $env:GITHUB_SHA
+          - **Installer:** `${{ steps.package.outputs.installer_name }}`
+          - **SHA-256:** `${{ steps.package.outputs.sha256 }}`
+
+          This is a workflow test artifact. It is not published as a GitHub Release.
+          "@ >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload Windows tester installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIRU-v${{ steps.package.outputs.version }}-Windows-Tester
+          path: |
+            ${{ runner.temp }}/${{ steps.package.outputs.installer_name }}
+            ${{ runner.temp }}/${{ steps.package.outputs.installer_name }}.sha256
+          if-no-files-found: error
+          retention-days: 14
