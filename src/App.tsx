@@ -123,9 +123,8 @@ function AppContent() {
 
   useLayoutEffect(() => {
     if (!searchTabs.activeTabId) return;
-    const context = `${searchTabs.activeTabId}:${searchTabs.remoteRevision}`;
-    // A tab switch or remote workspace update must restore first. Never write the
-    // previous tab's in-memory search into the newly selected tab.
+    const context = searchTabs.activeTabId;
+    // Only persist after a local tab/session change. Remote list updates are passive.
     if (restoredTabContext.current !== context) return;
     searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page });
   }, [query, searchTags, tagDraft, source, page, searchTabs.activeTabId]);
