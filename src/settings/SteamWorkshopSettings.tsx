@@ -22,7 +22,7 @@ type SteamAuthEvent = {
 
 type Status = "loading" | "disconnected" | "connecting" | "waiting" | "connected" | "error";
 
-export function SteamWorkshopSettings() {
+export function SteamWorkshopSettings({ compact = false }: { compact?: boolean }) {
   const ios = isIos();
   const [status, setStatus] = useState<Status>("loading");
   const [accountName, setAccountName] = useState<string | null>(null);
@@ -111,7 +111,7 @@ export function SteamWorkshopSettings() {
     status === "error" ? "Connection failed" : "Not connected";
 
   return (
-    <section className="settings-card">
+    <section className={`settings-card steam-workshop-settings${compact ? " compact" : ""}`}>
       <div className="settings-card-heading">
         <div>
           <h2 className="integration-heading"><Gamepad2 aria-hidden="true" /> Steam Workshop</h2>
