@@ -136,7 +136,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       if (key !== "miru-recent-searches") return;
       try {
         const value:unknown=JSON.parse(localStorage.getItem("miru-recent-searches")||"[]");
-        if(Array.isArray(value)) setRecentSearches(value.filter((item):item is string=>typeof item==="string").slice(0,5));
+        if(Array.isArray(value)) setRecentSearches(value.filter((item):item is string=>typeof item==="string").slice(0,50));
       } catch { /* Ignore malformed remote history. */ }
     };
     window.addEventListener("miru-server-storage",onRemoteStorage);
@@ -194,7 +194,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
         if (normalised && normalised !== lastCountedQuery.current) {
           lastCountedQuery.current = normalised;
           setSearchCounts(current => ({ ...current, [normalised]: (current[normalised] || 0) + 1 }));
-          setRecentSearches(current => [normalised, ...current.filter(item => item !== normalised)].slice(0, 5));
+          setRecentSearches(current => [normalised, ...current.filter(item => item !== normalised)].slice(0, 50));
         }
       }
       if (!activeQueries.length || !activeQueries[0] || !selectedSources.length) { processedRevision.current = searchRevision; setLoading(false); navigationLock.current = false; return; }

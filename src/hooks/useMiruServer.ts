@@ -7,6 +7,35 @@ type Health = { ok:boolean; version:string; revision:number; devices:number };
 
 const SETTINGS_KEY="miru-settings";
 const SYNCED_DOCUMENT_KEYS=["miru-recent-searches","miru-search-tabs"] as const;
+
+function mergeDocument(key:string, currentRaw:string|null, incomingRaw:string):string {
+  let current:unknown=null, incoming:unknown=null;
+  try { current=currentRaw?JSON.parse(currentRaw):null; } catch { /* Ignore malformed local data. */ }
+  try { incoming=JSON.parse(incomingRaw); } catch { return currentRaw??incomingRaw; }
+  if(key==="miru-recent-searches") {
+    const local=Array.isArray(current)?current.filter((v):v is string=>typeof v==="string"):[];
+    const remote=Array.isArray(incoming)?incoming.filter((v):v is string=>typeof v==="string"):[];
+    return JSON.stringify([...new Set([...remote,...local])].slice(0,50));
+  }
+  const localDoc=current&&typeof current==="object"?current as {tabs?:unknown[];deletedTabIds?:unknown[];activeTabId?:unknown}: {};
+  const remoteDoc=incoming&&typeof incoming==="object"?incoming as {tabs?:unknown[];deletedTabIds?:unknown[];activeTabId?:unknown}: {};
+  const deleted=new Set([...(Array.isArray(localDoc.deletedTabIds)?localDoc.deletedTabIds:[]),...(Array.isArray(remoteDoc.deletedTabIds)?remoteDoc.deletedTabIds:[])].filter((id):id is string=>typeof id==="string"));
+  const byId=new Map<string,unknown>();
+  const addTab=(tab:unknown)=>{
+    if(!tab||typeof tab!=="object"||typeof (tab as {id?:unknown}).id!=="string") return;
+    const id=(tab as {id:string}).id;
+    const previous=byId.get(id) as {updatedAt?:unknown}|undefined;
+    const incomingTime=Number((tab as {updatedAt?:unknown}).updatedAt)||0;
+    const previousTime=Number(previous?.updatedAt)||0;
+    if(!previous||incomingTime>=previousTime) byId.set(id,tab);
+  };
+  for(const tab of Array.isArray(localDoc.tabs)?localDoc.tabs:[]) addTab(tab);
+  for(const tab of Array.isArray(remoteDoc.tabs)?remoteDoc.tabs:[]) addTab(tab);
+  const tabs=[...byId.entries()].filter(([id])=>!deleted.has(id)).map(([,tab])=>tab);
+  const active=typeof localDoc.activeTabId==="string"&&tabs.some(tab=>(tab as {id:string}).id===localDoc.activeTabId)?localDoc.activeTabId:
+    typeof remoteDoc.activeTabId==="string"&&tabs.some(tab=>(tab as {id:string}).id===remoteDoc.activeTabId)?remoteDoc.activeTabId:null;
+  return JSON.stringify({tabs,deletedTabIds:[...deleted],activeTabId:active});
+}
 const COLLECTIONS=[
   {storage:"miru-favourites",prefix:"miru-favourites/",kind:"ids"},
   {storage:"miru-favourite-posts",prefix:"miru-favourite-posts/",kind:"posts"},
@@ -28,7 +57,14 @@ function snapshot():Record<string,string> {
   if(settings!==null) result[SETTINGS_KEY]=settings;
   for(const key of SYNCED_DOCUMENT_KEYS) {
     const value=localStorage.getItem(key);
-    if(value!==null) result[key]=value;
+    if(value!==null) {
+      if(key==="miru-search-tabs") {
+        try {
+          const parsed=JSON.parse(value) as {tabs?:unknown;deletedTabIds?:unknown};
+          result[key]=JSON.stringify({tabs:Array.isArray(parsed.tabs)?parsed.tabs:[],deletedTabIds:Array.isArray(parsed.deletedTabIds)?parsed.deletedTabIds:[]});
+        } catch { result[key]=value; }
+      } else result[key]=value;
+    }
   }
   for(const collection of COLLECTIONS) {
     for(const item of parseArray(collection.storage)) {
@@ -50,7 +86,7 @@ function applyChange(change:Change) {
         const parsed:unknown=JSON.parse(change.value);
         const valid=key==="miru-recent-searches" ? Array.isArray(parsed) && parsed.every(item=>typeof item==="string") : !!parsed && typeof parsed==="object" && Array.isArray((parsed as {tabs?:unknown}).tabs);
         if(!valid) return;
-        localStorage.setItem(key,change.value);
+        localStorage.setItem(key,mergeDocument(key,localStorage.getItem(key),change.value));
       } catch { return; }
     }
     window.dispatchEvent(new CustomEvent("miru-server-storage",{detail:{key}}));
@@ -133,12 +169,27 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
         const initialUploads=Object.entries(local).filter(([key])=>!seen.has(key)).map(([key,value])=>({namespace:"localstorage",key,value,deleted:false}));
         if(initialUploads.length) {
           const upload=await syncRequest(base,nextCursor,initialUploads);
-          remote=[...upload.changes]; nextCursor=upload.cursor;
+          remote=[...remote,...upload.changes]; nextCursor=upload.cursor;
           for(const change of remote) applyChange(change);
         }
         localStorage.setItem("miru-server-initialised","1");
       }
+      const latestRemote=new Map<string,Change>();
+      for(const change of remote) if(change.namespace==="localstorage" && SYNCED_DOCUMENT_KEYS.includes(change.key as typeof SYNCED_DOCUMENT_KEYS[number])) latestRemote.set(change.key,change);
       local=snapshot();
+      const reconciliations:{namespace:string;key:string;value:string;deleted:boolean}[]=[];
+      for(const key of SYNCED_DOCUMENT_KEYS) {
+        const latest=latestRemote.get(key);
+        if(latest && !latest.deleted && typeof latest.value==="string" && local[key]!==latest.value && local[key]!==undefined) {
+          reconciliations.push({namespace:"localstorage",key,value:local[key],deleted:false});
+        }
+      }
+      if(reconciliations.length) {
+        const mergedUpload=await syncRequest(base,nextCursor,reconciliations);
+        nextCursor=mergedUpload.cursor;
+        for(const change of mergedUpload.changes) applyChange(change);
+        local=snapshot();
+      }
       localStorage.setItem("miru-server-cursor",String(nextCursor));
       localStorage.setItem("miru-server-baseline",JSON.stringify(local));
       setLastSync(Date.now()); setError(""); setPaired(true); setOnline(true); onlineRef.current=true;

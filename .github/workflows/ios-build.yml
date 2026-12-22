@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-ios:
@@ -28,9 +28,9 @@ jobs:
             exit 1
           fi
 
-          ipa_name="MIRU-v${package_version}-iOS-Experimental.ipa"
-          artifact_name="MIRU-v${package_version}-iOS-Build"
-          log_name="MIRU-v${package_version}-iOS-build.log"
+          ipa_name="MIRU-Test-${GITHUB_SHA::7}-iOS-Unsigned.ipa"
+          artifact_name="MIRU-Test-${GITHUB_SHA::7}-iOS-Build"
+          log_name="MIRU-Test-${GITHUB_SHA::7}-iOS-build.log"
 
           {
             echo "version=$package_version"
@@ -121,45 +121,6 @@ jobs:
             ${{ runner.temp }}/${{ steps.meta.outputs.log_name }}
           if-no-files-found: error
           retention-days: 30
-
-      - name: Remove legacy unversioned IPA asset
-        if: success()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          legacy_asset="$(gh release view ios-experimental --json assets --jq '.assets[] | select(.name == "MIRU-iOS.ipa") | .name' || true)"
-          if [[ -n "$legacy_asset" ]]; then
-            gh release delete-asset ios-experimental "$legacy_asset" --yes
-          fi
-
-      - name: Publish standalone iOS IPA release
-        if: success()
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ios-experimental
-          target_commitish: master
-          name: MIRU v${{ steps.meta.outputs.version }}
-          body: |
-            ## MIRU v${{ steps.meta.outputs.version }} · iOS Experimental
-
-            - **Version:** `v${{ steps.meta.outputs.version }}`
-            - **Commit:** `${{ github.sha }}`
-            - **Build:** `aarch64-apple-ios`
-            - **Package:** `${{ steps.meta.outputs.ipa_name }}`
-            - **SHA-256:** `${{ steps.package.outputs.sha256 }}`
-
-            This is an **unsigned IPA**. Sign it with your preferred sideloading method before installing.
-
-            The checksum file is included alongside the IPA so the downloaded package can be verified. The Actions build artefact also includes the IPA and full build log.
-          prerelease: true
-          draft: false
-          overwrite_files: true
-          fail_on_unmatched_files: true
-          files: |
-            ${{ runner.temp }}/${{ steps.meta.outputs.ipa_name }}
-            ${{ runner.temp }}/${{ steps.meta.outputs.ipa_name }}.sha256
 
       - name: Preserve Xcode build results on failure
         if: failure()
