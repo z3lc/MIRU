@@ -338,11 +338,11 @@ jobs:
             fi
           }
 
-          require_pattern '\\.deb$'
-          require_pattern '\\.rpm$'
-          require_pattern '\\.pkg\\.tar\\.zst$'
-          require_pattern '\\.exe$'
-          require_pattern '\\.msi$'
+          require_pattern '\.deb$'
+          require_pattern '\.rpm$'
+          require_pattern '\.pkg\.tar\.zst$'
+          require_pattern '\.exe$'
+          require_pattern '\.msi$'
           require_asset "MIRU-${version}-iOS-Unsigned.ipa"
           require_asset "MIRU-${version}-iOS-Unsigned.ipa.sha256"
 
