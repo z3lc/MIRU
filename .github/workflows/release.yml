@@ -140,26 +140,7 @@ jobs:
 
       - name: Download and verify official Aether Windows binary
         shell: pwsh
-        run: |
-          $archive = Join-Path $env:RUNNER_TEMP "aether-windows-x86_64.zip"
-          $extract = Join-Path $env:RUNNER_TEMP "aether-windows"
-          $url = "https://github.com/CluvexStudio/Aether/releases/download/v2.5.0/aether-windows-x86_64.zip"
-          Invoke-WebRequest -Uri $url -OutFile $archive
-          $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          $expected = "5e1200abf0c4ad0ed26677d4af8622b08aa4adb8005abd9bd28ed1e03102ed0e"
-          if ($actual -ne $expected) { throw "Aether archive checksum mismatch: $actual" }
-          Expand-Archive -Path $archive -DestinationPath $extract -Force
-          $aether = Get-ChildItem -Path $extract -Filter "aether.exe" -File -Recurse | Select-Object -First 1
-          if (-not $aether) { throw "The official Aether archive did not contain aether.exe" }
-          New-Item -ItemType Directory -Force -Path "src-tauri/binaries" | Out-Null
-          Copy-Item $aether.FullName "src-tauri/binaries/aether-x86_64-pc-windows-msvc.exe" -Force
-
-          # Keep Aether's optional pluggable-transport assets with the app resources.
-          $pt = Get-ChildItem -Path $extract -Directory -Filter "pt" -Recurse | Select-Object -First 1
-          if ($pt) {
-            New-Item -ItemType Directory -Force -Path "src-tauri/resources/aether/pt" | Out-Null
-            Copy-Item "$($pt.FullName)\\*" "src-tauri/resources/aether/pt" -Recurse -Force
-          }
+        run: ./src-tauri/binaries/fetch-aether.ps1
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
