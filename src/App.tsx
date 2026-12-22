@@ -66,6 +66,19 @@ function AppContent() {
   const { searchTags, setSearchTags, tagDraft, setTagDraft, searchInputRef, commitSearchTags, commitSearchTag, removeSearchTag, changeQuery } = useSearchTags(setQuery, setPage);
   const searchTabs = useSearchTabs();
   const restoringSearchTab = useRef(false);
+  function handleSubmitSearch(value?: string) {
+    const nextQuery = changeQuery(value ?? query);
+    submitSearch(nextQuery);
+    if (searchTabs.activeTabId) {
+      searchTabs.updateActiveTab({
+        query: nextQuery,
+        searchTags: nextQuery.split(/[\\s,]+/).filter(Boolean),
+        tagDraft: "",
+        source,
+        page: 1,
+      });
+    }
+  }
   const { password: photoPrismPassword, setPassword: setPhotoPrismPassword, status: photoPrismStatus, setStatus: setPhotoPrismStatus, passwordSaved: photoPrismPasswordSaved, setPasswordSaved: setPhotoPrismPasswordSaved, message: photoPrismMessage, setMessage: setPhotoPrismMessage, testConnection: testPhotoPrismConnection, saveConnection: savePhotoPrismConnection } = usePhotoPrism(settings);
   const [searchHistoryOpen, setSearchHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -259,7 +272,7 @@ const warpUiMessage =
 {!settingsOpen && !showDownloads && !showReverseImageSearch && (
     <>
 
-<SearchBar source={source} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} removeRecentSearch={removeRecentSearch} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={submitSearch} />
+<SearchBar source={source} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} removeRecentSearch={removeRecentSearch} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={handleSubmitSearch} />
 
     </>
   )}
