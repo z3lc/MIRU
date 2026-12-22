@@ -3782,3 +3782,103 @@ button:disabled { opacity: .5; }
 .pin-setup-entry .pin-dots {
   gap: 19px;
 }
+
+
+/* PIN setup: calm, consistent form controls and keyboard-friendly focus states. */
+.pin-setup-panel {
+  width: min(100%, 420px);
+  padding: 24px;
+  gap: 0;
+}
+.pin-setup-panel .settings-heading {
+  margin-bottom: 12px;
+}
+.pin-setup-panel .settings-heading button:hover {
+  transform: none;
+  color: var(--text);
+}
+.pin-setup-intro {
+  margin: 0 0 18px;
+  color: var(--muted) !important;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.pin-setup-field {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 15px;
+}
+.pin-setup-field .pin-field-label {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+}
+.pin-setup-entry {
+  min-height: 54px;
+  margin: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 11px;
+  background: var(--surface-input);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.pin-setup-entry:focus-within {
+  border-color: var(--border-bright);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.pin-setup-entry .pin-dots {
+  gap: 18px;
+}
+.pin-setup-entry .pin-dot,
+.pin-setup-entry .pin-dot.filled {
+  width: 8px;
+  height: 8px;
+  transform: none;
+  transition: background-color 120ms ease, opacity 120ms ease;
+}
+.pin-setup-entry .pin-dot {
+  background: var(--muted);
+  opacity: .42;
+}
+.pin-setup-entry .pin-dot.filled {
+  background: var(--accent-bright);
+  opacity: 1;
+}
+.pin-setup-hint {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.pin-setup-panel .warning-actions {
+  margin-top: 8px;
+}
+.pin-setup-panel .warning-actions button {
+  min-height: 38px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.pin-setup-panel .warning-actions button:hover {
+  transform: none;
+  background: var(--surface-hover);
+}
+.pin-setup-panel .warning-actions .confirm {
+  border-color: transparent;
+  background: var(--accent);
+  color: #17121f;
+}
+.pin-setup-panel .warning-actions .confirm:hover {
+  background: var(--accent-bright);
+}
+.pin-setup-panel .warning-actions button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-setup-entry,
+  .pin-setup-entry .pin-dot,
+  .pin-setup-panel .warning-actions button {
+    transition: none;
+  }
+}
