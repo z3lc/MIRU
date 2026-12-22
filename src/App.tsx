@@ -105,10 +105,13 @@ function AppContent() {
   const [showReverseImageSearch, setShowReverseImageSearch] = useState(false);
   const [reversePosts, setReversePosts] = useState<BooruPost[]>([]);
 
+  const restoredTabContext = useRef<string | null>(null);
+
   useEffect(() => {
+    const context = `${searchTabs.activeTabId ?? "home"}:${searchTabs.remoteRevision}`;
     const tab = searchTabs.tabs.find(item => item.id === searchTabs.activeTabId);
+    restoredTabContext.current = context;
     if (!tab) return;
-    restoringSearchTab.current = true;
     restoreSession(tab);
     setSearchTags(tab.searchTags);
     setTagDraft(tab.tagDraft);
@@ -118,13 +121,13 @@ function AppContent() {
   }, [searchTabs.activeTabId, searchTabs.remoteRevision]);
 
   useLayoutEffect(() => {
-    if (restoringSearchTab.current) {
-      restoringSearchTab.current = false;
-      return;
-    }
     if (!searchTabs.activeTabId) return;
+    const context = `${searchTabs.activeTabId}:${searchTabs.remoteRevision}`;
+    // A tab switch or remote workspace update must restore first. Never write the
+    // previous tab's in-memory search into the newly selected tab.
+    if (restoredTabContext.current !== context) return;
     searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page });
-  }, [query, searchTags, tagDraft, source, page, searchTabs.activeTabId]);
+  }, [query, searchTags, tagDraft, source, page, searchTabs.activeTabId, searchTabs.remoteRevision]);
 
 
 const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, rejectAutomaticWallpaper } = useWallpaper(settings, networkInitialised, warpStatus.connected);
