@@ -31,7 +31,7 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
         <div className="pin-gate-brand">miru<span>.</span></div>
         <h1>Welcome back</h1>
         <p>Enter your four-digit PIN to unlock MIRU.</p>
-        <div className="pin-entry">
+        <div className="pin-entry pin-setup-entry">
           <div className="pin-dots" aria-hidden="true">
             {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < pin.length ? "pin-dot filled" : "pin-dot"} />)}
           </div>
