@@ -12,7 +12,10 @@ use uuid::Uuid;
 use base64::Engine;
 use rusqlite::{Connection, OpenFlags};
 use scraper::{Html, Selector};
-#[cfg(not(target_os = "ios"))]
+#[cfg(target_os = "windows")]
+#[path = "warp_windows.rs"]
+mod warp;
+#[cfg(all(not(target_os = "ios"), not(target_os = "windows")))]
 mod warp;
 #[cfg(target_os = "ios")]
 #[path = "warp_ios.rs"]
