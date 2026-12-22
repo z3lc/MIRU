@@ -54,7 +54,7 @@ export function useSearchTabs() {
   function selectTab(id:string){if(stored.tabs.some(tab=>tab.id===id))commit({...stored,activeTabId:id});}
   function createTab(){
     if(stored.tabs.length>=12)return;
-    const nextIndex=stored.tabs.reduce((highest,tab)=>Math.max(highest,Number(tab.name.match(/^Tab (\d+)$/)?.[1]??0)),0)+1;
+    const nextIndex=stored.tabs.length+1;
     const tab=makeTab(nextIndex);
     commit({tabs:[...stored.tabs,tab],activeTabId:tab.id});
   }
@@ -62,7 +62,10 @@ export function useSearchTabs() {
     if(stored.tabs.length<=1)return;
     const index=stored.tabs.findIndex(tab=>tab.id===id);
     if(index<0)return;
-    const nextTabs=stored.tabs.filter(tab=>tab.id!==id);
+    const nextTabs=stored.tabs.filter(tab=>tab.id!==id).map((tab,position)=>({
+      ...tab,
+      name: tab.name.startsWith("Tab ") ? `Tab ${position+1}` : tab.name,
+    }));
     const nextActive=activeTabId===id?nextTabs[Math.max(0,Math.min(index-1,nextTabs.length-1))].id:activeTabId;
     commit({tabs:nextTabs,activeTabId:nextActive});
   }
