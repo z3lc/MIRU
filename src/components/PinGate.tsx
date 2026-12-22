@@ -35,7 +35,7 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
           <div className="pin-dots" aria-hidden="true">
             {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < pin.length ? "pin-dot filled" : "pin-dot"} />)}
           </div>
-          <input className="pin-entry-input" type="password" inputMode="numeric" autoComplete="current-password" pattern="[0-9]{4}" maxLength={4} value={pin} onChange={event => { setPin(event.target.value.replace(/\D/g, "").slice(0, 4)); setError(""); }} aria-label="Four-digit app PIN" autoFocus />
+          <input className="pin-entry-input" type="text" inputMode="numeric" autoComplete="off" enterKeyHint="done" pattern="[0-9]*" maxLength={4} value={pin} onChange={event => { setPin(event.target.value.replace(/\D/g, "").slice(0, 4)); setError(""); }} aria-label="Four-digit app PIN" autoFocus />
         </div>
         {error && <p className="security-error" role="alert">{error}</p>}
         <button className="primary-button pin-gate-submit" type="submit" disabled={busy || pin.length !== 4}>{busy ? "Checking…" : "Unlock MIRU"}</button>
