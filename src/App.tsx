@@ -395,6 +395,44 @@ const warpUiMessage =
 
 
 
+function PinGateScreen({ gateState, gateError, checkPin }: { gateState: "checking" | "locked" | "error"; gateError: string; checkPin: () => void }) {
+  const { settings } = useSettings();
+  const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, false, false);
+  const gateClasses = ["app", `theme-${settings.theme}`, "pin-gate-app"].join(" ");
+  const gateStyle = { "--wallpaper-dim": settings.wallpaperDim / 100, "--glass-blur": `${settings.glassBlur}px` } as React.CSSProperties;
+  const gateBackground = (
+    <>
+      <div className={`wallpaper-layer ${activeWallpaperLayer === "a" ? "active" : ""}`}>
+        {wallpaperLayers.a && <img src={wallpaperLayers.a} alt="" />}
+      </div>
+      <div className={`wallpaper-layer ${activeWallpaperLayer === "b" ? "active" : ""}`}>
+        {wallpaperLayers.b && <img src={wallpaperLayers.b} alt="" />}
+      </div>
+    </>
+  );
+  if (gateState === "checking") {
+    return <main className={gateClasses} data-theme={settings.theme} style={gateStyle}>{gateBackground}<div className="pin-gate"><p>Checking MIRU security…</p></div></main>;
+  }
+  if (gateState === "error") {
+    return (
+      <main className={gateClasses} data-theme={settings.theme}>{gateBackground}<div className="pin-gate">
+        <section className="pin-gate-card">
+          <div className="pin-gate-brand">miru<span>.</span></div>
+          <h1>Secure storage unavailable</h1>
+          <p>MIRU couldn't check its saved PIN, so the app has stayed locked.</p>
+          <p className="security-error" role="alert">{gateError}</p>
+          <button className="primary-button pin-gate-submit" onClick={() => void checkPin()}>Try again</button>
+        </section>
+      </div></main>
+    );
+  }
+  if (gateState === "locked") {
+    return <main className={gateClasses} data-theme={settings.theme} style={gateStyle}>{gateBackground}<PinGate onUnlock={() => setGateState("unlocked")} /></main>;
+  }
+
+  return null;
+}
+
 export default function App() {
   const [gateState, setGateState] = useState<"checking" | "locked" | "unlocked" | "error">("checking");
   const [gateError, setGateError] = useState("");
@@ -413,37 +451,8 @@ export default function App() {
 
   useEffect(() => { void checkPin(); }, [checkPin]);
 
-  const { settings } = useSettings();
-  const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, false, false);
-  const gateClasses = ["app", `theme-${settings.theme}`, "pin-gate-app"].join(" ");
-  const gateBackground = (
-    <>
-      <div className={`wallpaper-layer ${activeWallpaperLayer === "a" ? "active" : ""}`}>
-        {wallpaperLayers.a && <img src={wallpaperLayers.a} alt="" />}
-      </div>
-      <div className={`wallpaper-layer ${activeWallpaperLayer === "b" ? "active" : ""}`}>
-        {wallpaperLayers.b && <img src={wallpaperLayers.b} alt="" />}
-      </div>
-    </>
-  );
-  if (gateState === "checking") {
-    return <main className={gateClasses} data-theme={settings.theme}>{gateBackground}<div className="pin-gate"><p>Checking MIRU security…</p></div></main>;
-  }
-  if (gateState === "error") {
-    return (
-      <main className={gateClasses} data-theme={settings.theme}>{gateBackground}<div className="pin-gate">
-        <section className="pin-gate-card">
-          <div className="pin-gate-brand">miru<span>.</span></div>
-          <h1>Secure storage unavailable</h1>
-          <p>MIRU couldn't check its saved PIN, so the app has stayed locked.</p>
-          <p className="security-error" role="alert">{gateError}</p>
-          <button className="primary-button pin-gate-submit" onClick={() => void checkPin()}>Try again</button>
-        </section>
-      </div></main>
-    );
-  }
-  if (gateState === "locked") {
-    return <main className={gateClasses} data-theme={settings.theme}>{gateBackground}<PinGate onUnlock={() => setGateState("unlocked")} /></main>;
+  if (gateState !== "unlocked") {
+    return <PinGateScreen gateState={gateState} gateError={gateError} checkPin={() => void checkPin()} />;
   }
   return <AppContent />;
 }
