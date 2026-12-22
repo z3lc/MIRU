@@ -126,7 +126,23 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     setPagination(emptyPagination(1));
   }, []);
 
-  useEffect(() => localStorage.setItem("miru-recent-searches", JSON.stringify(recentSearches)), [recentSearches]);
+  useEffect(() => {
+    localStorage.setItem("miru-recent-searches", JSON.stringify(recentSearches));
+    window.dispatchEvent(new Event("miru-server-local-change"));
+  }, [recentSearches]);
+  useEffect(() => {
+    const onRemoteStorage = (event: Event) => {
+      const key = (event as CustomEvent<{key?:string}>).detail?.key;
+      if (key !== "miru-recent-searches") return;
+      try {
+        const value:unknown=JSON.parse(localStorage.getItem("miru-recent-searches")||"[]");
+        if(Array.isArray(value)) setRecentSearches(value.filter((item):item is string=>typeof item==="string").slice(0,5));
+      } catch { /* Ignore malformed remote history. */ }
+    };
+    window.addEventListener("miru-server-storage",onRemoteStorage);
+    return ()=>window.removeEventListener("miru-server-storage",onRemoteStorage);
+  }, []);
+  const removeRecentSearch = useCallback((value:string) => setRecentSearches(current => current.filter(item => item !== value)), []);
   useEffect(() => localStorage.setItem("miru-search-counts", JSON.stringify(searchCounts)), [searchCounts]);
 
   useEffect(() => {
@@ -235,5 +251,5 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, showFollowing, followedArtists.join("\\u0000"), activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
 
   return { query, setQuery, source, setSource, selectSource, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
-    showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage, restoreSession };
+    showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, removeRecentSearch, recommendationQueries, submitSearch, validationMessage, restoreSession };
 }

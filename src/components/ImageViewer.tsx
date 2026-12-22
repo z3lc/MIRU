@@ -14,6 +14,7 @@ type Props = {
   setShowForYou: (value: boolean) => void;
   setShowFavourites: (value: boolean) => void;
   setShowFollowing: (value: boolean) => void;
+  setShowReverseImageSearch: (value: boolean) => void;
   toggleFavourite: (post: BooruPost) => void;
   favourites: string[];
   saveImage: (post: BooruPost) => Promise<void>;
@@ -40,7 +41,7 @@ function formatDate(value?: string | number) {
 
 export function ImageViewer({
   selected, imageFor, closeViewer, moveViewer, changeQuery, submitSearch,
-  setShowForYou, setShowFavourites, setShowFollowing, toggleFavourite, favourites,
+  setShowForYou, setShowFavourites, setShowFollowing, setShowReverseImageSearch, toggleFavourite, favourites,
   saveImage, addToPhotoPrism, openPostActions, isFollowingArtist, toggleFollowArtist,
 }: Props) {
   useLayoutEffect(() => {
@@ -56,6 +57,7 @@ export function ImageViewer({
     setShowForYou(false);
     setShowFavourites(false);
     setShowFollowing(false);
+    setShowReverseImageSearch(false);
     closeViewer();
     submitSearch(nextQuery);
   };

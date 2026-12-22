@@ -1,5 +1,6 @@
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import logoUrl from "../assets/logo.png";
 import type { BooruPost } from "./booru";
 import { useBooruSearch } from "./hooks/useBooruSearch";
@@ -43,8 +44,11 @@ import { DeveloperSettings } from "./settings/DeveloperSettings";
 import { useLongPress } from "./hooks/useLongPress";
 import { useSearchTabs } from "./hooks/useSearchTabs";
 import { useFollowing, primaryArtist } from "./hooks/useFollowing";
+import { ReverseImageSearchPage } from "./features/reverseSearch/ReverseImageSearchPage";
+import { SecuritySettings } from "./settings/SecuritySettings";
+import { PinGate } from "./components/PinGate";
 
-export default function App() {
+function AppContent() {
   const { downloads, setDownloads, toastDownloads, dismissToast } = useDownloads();
   const [showDownloads, setShowDownloads] = useState(false);
   const [tagInput, setTagInput] = useState("");
@@ -58,10 +62,22 @@ export default function App() {
   const following = useFollowing();
   const search = useBooruSearch(settings, networkInitialised, warpStatus.connected, following.followedArtists, clearSelectionForSearch);
   const { query, setQuery, source, selectSource, posts, setPosts, errors, loading, page, setPage,
-    showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, recommendationQueries, submitSearch, validationMessage, restoreSession } = search;
+    showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, removeRecentSearch, recommendationQueries, submitSearch, validationMessage, restoreSession } = search;
   const { searchTags, setSearchTags, tagDraft, setTagDraft, searchInputRef, commitSearchTags, commitSearchTag, removeSearchTag, changeQuery } = useSearchTags(setQuery, setPage);
   const searchTabs = useSearchTabs();
-  const restoringSearchTab = useRef(false);
+  function handleSubmitSearch(value?: string) {
+    const nextQuery = changeQuery(value ?? query);
+    submitSearch(nextQuery);
+    if (searchTabs.activeTabId) {
+      searchTabs.updateActiveTab({
+        query: nextQuery,
+        searchTags: nextQuery.split(/[\s,]+/).filter(Boolean),
+        tagDraft: "",
+        source,
+        page: 1,
+      });
+    }
+  }
   const { password: photoPrismPassword, setPassword: setPhotoPrismPassword, status: photoPrismStatus, setStatus: setPhotoPrismStatus, passwordSaved: photoPrismPasswordSaved, setPasswordSaved: setPhotoPrismPasswordSaved, message: photoPrismMessage, setMessage: setPhotoPrismMessage, testConnection: testPhotoPrismConnection, saveConnection: savePhotoPrismConnection } = usePhotoPrism(settings);
   const [searchHistoryOpen, setSearchHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -85,27 +101,32 @@ export default function App() {
   }, [saved, toggleSaved, settings.autoFavouriteSaved, markSuccessfulMedia]);
 
   const [showFavourites, setShowFavourites] = useState(false);
+  const [showReverseImageSearch, setShowReverseImageSearch] = useState(false);
+  const [reversePosts, setReversePosts] = useState<BooruPost[]>([]);
+
+  const restoredTabContext = useRef<string | null>(null);
 
   useEffect(() => {
+    const context = `${searchTabs.activeTabId ?? "home"}:${searchTabs.remoteRevision}`;
     const tab = searchTabs.tabs.find(item => item.id === searchTabs.activeTabId);
+    restoredTabContext.current = context;
     if (!tab) return;
-    restoringSearchTab.current = true;
     restoreSession(tab);
     setSearchTags(tab.searchTags);
     setTagDraft(tab.tagDraft);
     setShowFavourites(false);
     setShowForYou(false);
     setSelected(null);
-  }, [searchTabs.activeTabId]);
+  }, [searchTabs.activeTabId, searchTabs.remoteRevision]);
 
-  useEffect(() => {
-    if (restoringSearchTab.current) {
-      restoringSearchTab.current = false;
-      return;
-    }
+  useLayoutEffect(() => {
     if (!searchTabs.activeTabId) return;
+    const context = `${searchTabs.activeTabId}:${searchTabs.remoteRevision}`;
+    // A tab switch or remote workspace update must restore first. Never write the
+    // previous tab's in-memory search into the newly selected tab.
+    if (restoredTabContext.current !== context) return;
     searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page });
-  }, [query, searchTags, tagDraft, source, page, searchTabs.activeTabId]);
+  }, [query, searchTags, tagDraft, source, page, searchTabs.activeTabId, searchTabs.remoteRevision]);
 
 
 const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, rejectAutomaticWallpaper } = useWallpaper(settings, networkInitialised, warpStatus.connected);
@@ -116,7 +137,9 @@ const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, reject
   const isWallpaperTarget = (event: React.PointerEvent<HTMLElement>) => event.target === event.currentTarget || (event.target instanceof Element && event.target.closest(".wallpaper-layer") !== null);
 
 const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ posts, favouritePosts, favourites, showFavourites, showForYou, settings });
-  const { contextMenu, setContextMenu, openContextMenu, openContextMenuAt, hidePost, closeViewer, moveViewer } = useGalleryController(visiblePosts, setPosts, selected, setSelected);
+  const activeGalleryPosts = showReverseImageSearch ? reversePosts : visiblePosts;
+  const setActiveGalleryPosts = showReverseImageSearch ? setReversePosts : setPosts;
+  const { contextMenu, setContextMenu, openContextMenu, openContextMenuAt, hidePost, closeViewer, moveViewer } = useGalleryController(activeGalleryPosts, setActiveGalleryPosts, selected, setSelected);
   const { addToPhotoPrism, saveImage } = useMediaActions(settings, setDownloads, () => setSelected(null), markSuccessfulMedia);
   const { addBlacklistedTag, removeBlacklistedTag, toggleSource } = useSettingsActions(settings, updateSettings, setSettings, tagInput, setTagInput);
 
@@ -127,7 +150,7 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
   }
 
   function goHome() {
-    restoringSearchTab.current = true;
+    setShowReverseImageSearch(false);
     searchTabs.selectHome();
     setSelected(null);
     setSettingsOpen(false);
@@ -247,10 +270,10 @@ const warpUiMessage =
     miru<span>.</span>
   </button>
 
-{!settingsOpen && !showDownloads && (
+{!settingsOpen && !showDownloads && !showReverseImageSearch && (
     <>
 
-<SearchBar source={source} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={submitSearch} />
+<SearchBar source={source} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} removeRecentSearch={removeRecentSearch} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={handleSubmitSearch} />
 
     </>
   )}
@@ -261,7 +284,8 @@ const warpUiMessage =
   open={menuOpen}
   downloadsCount={downloads.length}
   favouritesCount={favourites.length}
-  homeActive={!settingsOpen && !showDownloads && !showFavourites && !showForYou && !showFollowing && !searchTabs.activeTabId}
+  homeActive={!settingsOpen && !showDownloads && !showFavourites && !showForYou && !showFollowing && !showReverseImageSearch && !searchTabs.activeTabId}
+  reverseSearchActive={showReverseImageSearch}
   forYouActive={showForYou}
   followingActive={showFollowing}
   followingCount={following.followedArtists.length}
@@ -270,15 +294,16 @@ const warpUiMessage =
   settingsActive={settingsOpen}
   onClose={() => setMenuOpen(false)}
   onHome={goHome}
-  onForYou={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}
-  onFollowing={() => { setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
-  onFavourites={() => { setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFollowing(false); setShowFavourites(true); setMenuOpen(false); }}
-  onDownloads={() => { setShowDownloads(true); setSettingsOpen(false); setShowFollowing(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
-  onSettings={() => { setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
+  onReverseSearch={() => { searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectHome(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setShowReverseImageSearch(true); setSelected(null); setMenuOpen(false); }}
+  onForYou={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}
+  onFollowing={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
+  onFavourites={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFollowing(false); setShowFavourites(true); setMenuOpen(false); }}
+  onDownloads={() => { setShowReverseImageSearch(false); setShowDownloads(true); setSettingsOpen(false); setShowFollowing(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
+  onSettings={() => { setShowReverseImageSearch(false); setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
   tabs={searchTabs.tabs}
   activeTabId={searchTabs.activeTabId}
-  onSelectTab={id => { searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
-  onCreateTab={() => { searchTabs.createTab(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
+  onSelectTab={id => { setShowReverseImageSearch(false); searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
+  onCreateTab={() => { setShowReverseImageSearch(false); searchTabs.createTab(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
   onCloseTab={searchTabs.closeTab}
 />
 
@@ -286,7 +311,7 @@ const warpUiMessage =
   <DownloadsPage downloads={downloads} setDownloads={setDownloads} />
 ) : settingsOpen ? (
   <SettingsLayout section={settingsSection} onSectionChange={setSettingsSection}>
-            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "about" && <section className="settings-card about-panel"><img src={logoUrl} alt="MIRU logo" /><p>Made with &lt;3 by Zel</p><a href="https://github.com/z3lc/MIRU" target="_blank" rel="noreferrer">GitHub repository ↗</a></section>}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
+            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <section className="settings-card about-panel"><img src={logoUrl} alt="MIRU logo" /><p>Made with &lt;3 by Zel</p><a href="https://github.com/z3lc/MIRU" target="_blank" rel="noreferrer">GitHub repository ↗</a></section>}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
   <>
     <div className="settings-page-heading">
       <span className="settings-eyebrow">CONNECT YOUR SERVICES</span>
@@ -299,6 +324,8 @@ const warpUiMessage =
   </>
 )}
   </SettingsLayout>
+      ) : showReverseImageSearch ? (
+        <ReverseImageSearchPage settings={settings} posts={reversePosts} setPosts={setReversePosts} favourites={favourites} saved={saved} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} />
       ) : (
         <>
           <GalleryPage validationMessage={validationMessage} source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} showFollowing={showFollowing} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} />
@@ -307,11 +334,12 @@ const warpUiMessage =
 
       <ImageViewer
         selected={selected}
+        setShowReverseImageSearch={setShowReverseImageSearch}
         imageFor={imageFor}
         closeViewer={closeViewer}
         moveViewer={moveViewer}
         changeQuery={changeQuery}
-        submitSearch={submitSearch}
+        submitSearch={handleSubmitSearch}
         setShowForYou={setShowForYou}
         setShowFavourites={setShowFavourites}
         setShowFollowing={setShowFollowing}
@@ -379,3 +407,69 @@ const warpUiMessage =
 
 
 
+
+
+function PinGateScreen({ gateState, gateError, checkPin, onUnlock }: { gateState: "checking" | "locked" | "error"; gateError: string; checkPin: () => void; onUnlock: () => void }) {
+  const { settings, updateSettings } = useSettings();
+  const { warpStatus, warpInitialised } = useWarp(settings, updateSettings);
+  const wireguard = useWireGuard(settings, updateSettings);
+  const networkInitialised = warpInitialised && wireguard.initialised;
+  const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, networkInitialised, warpStatus.connected);
+  const gateClasses = ["app", `theme-${settings.theme}`, "pin-gate-app"].join(" ");
+  const gateStyle = { "--wallpaper-dim": settings.wallpaperDim / 100, "--glass-blur": `${settings.glassBlur}px` } as React.CSSProperties;
+  const gateBackground = (
+    <>
+      <div className={`wallpaper-layer ${activeWallpaperLayer === "a" ? "active" : ""}`}>
+        {wallpaperLayers.a && <img src={wallpaperLayers.a} alt="" />}
+      </div>
+      <div className={`wallpaper-layer ${activeWallpaperLayer === "b" ? "active" : ""}`}>
+        {wallpaperLayers.b && <img src={wallpaperLayers.b} alt="" />}
+      </div>
+    </>
+  );
+  if (gateState === "checking") {
+    return <main className={gateClasses} data-theme={settings.theme} style={gateStyle}>{gateBackground}<div className="pin-gate"><p>Checking MIRU security…</p></div></main>;
+  }
+  if (gateState === "error") {
+    return (
+      <main className={gateClasses} data-theme={settings.theme} style={gateStyle}>{gateBackground}<div className="pin-gate">
+        <section className="pin-gate-card">
+          <div className="pin-gate-brand">miru<span>.</span></div>
+          <h1>Secure storage unavailable</h1>
+          <p>MIRU couldn't check its saved PIN, so the app has stayed locked.</p>
+          <p className="security-error" role="alert">{gateError}</p>
+          <button className="primary-button pin-gate-submit" onClick={() => void checkPin()}>Try again</button>
+        </section>
+      </div></main>
+    );
+  }
+  if (gateState === "locked") {
+    return <main className={gateClasses} data-theme={settings.theme} style={gateStyle}>{gateBackground}<PinGate onUnlock={onUnlock} /></main>;
+  }
+
+  return null;
+}
+
+export default function App() {
+  const [gateState, setGateState] = useState<"checking" | "locked" | "unlocked" | "error">("checking");
+  const [gateError, setGateError] = useState("");
+
+  const checkPin = useCallback(async () => {
+    setGateState("checking");
+    setGateError("");
+    try {
+      const enabled = await invoke<boolean>("app_pin_status");
+      setGateState(enabled ? "locked" : "unlocked");
+    } catch (error) {
+      setGateError(String(error));
+      setGateState("error");
+    }
+  }, []);
+
+  useEffect(() => { void checkPin(); }, [checkPin]);
+
+  if (gateState !== "unlocked") {
+    return <PinGateScreen gateState={gateState} gateError={gateError} checkPin={() => void checkPin()} onUnlock={() => setGateState("unlocked")} />;
+  }
+  return <AppContent />;
+}

@@ -1,4 +1,4 @@
-import { Download, Heart, Home, Settings, Sparkles, X, Plus, PanelsTopLeft, UserRound } from "lucide-react";
+import { Download, Heart, Home, Settings, Sparkles, X, Plus, PanelsTopLeft, UserRound, Image } from "lucide-react";
 import { version } from "../../package.json";
 import type { SearchTab } from "../hooks/useSearchTabs";
 
@@ -7,6 +7,7 @@ type Props = {
   downloadsCount: number;
   favouritesCount: number;
   homeActive: boolean;
+  reverseSearchActive: boolean;
   forYouActive: boolean;
   followingActive: boolean;
   followingCount: number;
@@ -17,6 +18,7 @@ type Props = {
   activeTabId: string | null;
   onClose: () => void;
   onHome: () => void;
+  onReverseSearch: () => void;
   onForYou: () => void;
   onFollowing: () => void;
   onFavourites: () => void;
@@ -28,9 +30,9 @@ type Props = {
 };
 
 export function NavigationDrawer({
-  open, downloadsCount, favouritesCount, homeActive, forYouActive, favouritesActive,
+  open, downloadsCount, favouritesCount, homeActive, reverseSearchActive, forYouActive, favouritesActive,
   downloadsActive, settingsActive, followingActive, followingCount, tabs, activeTabId, onClose, onHome, onForYou, onFollowing,
-  onFavourites, onDownloads, onSettings, onSelectTab, onCreateTab, onCloseTab,
+  onFavourites, onDownloads, onSettings, onSelectTab, onCreateTab, onCloseTab, onReverseSearch,
 }: Props) {
   if (!open) return null;
   return (
@@ -42,6 +44,7 @@ export function NavigationDrawer({
         </div>
         <div className="navigation-label">LIBRARY</div>
         <button className={`navigation-item ${homeActive ? "active" : ""}`} onClick={onHome}><Home aria-hidden="true" />Home</button>
+        <button className={`navigation-item ${reverseSearchActive ? "active" : ""}`} onClick={onReverseSearch}><Image aria-hidden="true" />Reverse Image Search</button>
         <div className="navigation-tabs-heading">
           <span className="navigation-label">TABS</span>
           <button className="navigation-add-tab" onClick={onCreateTab} disabled={tabs.length >= 12} aria-label="New tab" title={tabs.length >= 12 ? "Maximum 12 tabs" : "New tab"}><Plus aria-hidden="true" /></button>

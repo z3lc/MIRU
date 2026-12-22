@@ -28,6 +28,7 @@ function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, 
     <button className="post-image" onClick={() => setSelected(post)}>
       <GalleryMedia post={post} src={imageFor(post)} alt={post.tags.slice(0, 5).join(", ")} />
       <div className="post-badges">
+        {post.similarity != null && <span className="post-badge similarity-badge">{Math.round(post.similarity * 100)}% match</span>}
         {getResolution(post) && <span className={`post-badge resolution-${getResolution(post)?.toLowerCase()}`}>{getResolution(post)}</span>}
         {saved.includes(identity) && <span className="post-badge saved-badge">Downloaded</span>}
         <span className="post-badge media-badge">{getMediaBadge(post)}</span>

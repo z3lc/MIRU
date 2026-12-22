@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: miru-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Build Linux release
@@ -72,7 +76,11 @@ jobs:
           releaseBody: |
             ## MIRU v__VERSION__
 
-            Cross-platform release for Linux and iOS.
+            Cross-platform release for Windows, Linux and iOS.
+
+            ### Windows
+
+            - Windows 10/11 x64: Download the `.exe` NSIS installer or `.msi` package.
 
             ### Linux
 
@@ -82,9 +90,9 @@ jobs:
 
             ### iOS
 
-            Download `MIRU-v__VERSION__-iOS.ipa` and its `.sha256` checksum file.
+            Download `MIRU-__VERSION__-iOS-Unsigned.ipa` and its `.sha256` checksum file.
 
-            The IPA is **unsigned** and must be signed using your preferred sideloading method before installation. It is not an App Store package.
+            The IPA is **unsigned** and cannot be installed directly. Sign and install it with a sideloading tool such as [SideStore](https://sidestore.io/), [AltStore](https://altstore.io/) or [Sideloadly](https://sideloadly.io/), using your own Apple ID or signing certificate. Follow the tool's instructions to trust the signing profile and refresh the app when required. The checksum file lets you verify the download. MIRU is not distributed through the Apple App Store.
 
             ### Third-party software
 
@@ -108,6 +116,62 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "$GITHUB_REF_NAME" src-tauri/target/release/bundle/pacman/*.pkg.tar.zst --clobber
+
+  windows:
+    name: Build Windows x64 release
+    runs-on: windows-2022
+    needs: release
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Validate release version
+        shell: pwsh
+        run: |
+          $package = (Get-Content package.json | ConvertFrom-Json).version
+          $tauri = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          $cargo = [regex]::Match((Get-Content src-tauri/Cargo.toml -Raw), '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+          if ($package -ne $tauri -or $package -ne $cargo -or "v$package" -ne $env:GITHUB_REF_NAME) {
+            throw "Version mismatch: package=$package tauri=$tauri cargo=$cargo tag=$env:GITHUB_REF_NAME"
+          }
+
+      - name: Download and verify official Aether Windows binary
+        shell: pwsh
+        run: ./src-tauri/binaries/fetch-aether.ps1
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust builds
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Windows installers
+        run: npx tauri build --bundles nsis,msi
+
+      - name: Upload Windows installers to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $assets = @()
+          $assets += Get-ChildItem "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -File | ForEach-Object { $_.FullName }
+          $assets += Get-ChildItem "src-tauri/target/release/bundle/msi" -Filter "*.msi" -File | ForEach-Object { $_.FullName }
+          if ($assets.Count -lt 2) { throw "Expected both NSIS and MSI installers, found $($assets.Count)." }
+          gh release upload $env:GITHUB_REF_NAME @assets --clobber
 
   ios:
     name: Build and attach iOS IPA
@@ -133,9 +197,9 @@ jobs:
             exit 1
           fi
 
-          ipa_name="MIRU-v${package_version}-iOS.ipa"
-          artifact_name="MIRU-v${package_version}-iOS-Build"
-          log_name="MIRU-v${package_version}-iOS-build.log"
+          ipa_name="MIRU-${package_version}-iOS-Unsigned.ipa"
+          artifact_name="MIRU-${package_version}-iOS-Build"
+          log_name="MIRU-${package_version}-iOS-build.log"
 
           {
             echo "version=$package_version"
@@ -209,7 +273,7 @@ jobs:
             echo "- **IPA:** `${{ steps.meta.outputs.ipa_name }}`"
             echo "- **SHA-256:** `${{ steps.package.outputs.sha256 }}`"
             echo
-            echo "The IPA and checksum are attached to the matching versioned draft GitHub release."
+            echo "The IPA and checksum are attached to the matching versioned GitHub release before it is published."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload versioned iOS build artefacts
@@ -244,3 +308,52 @@ jobs:
             src-tauri/gen/apple
           if-no-files-found: warn
           retention-days: 30
+
+  publish:
+    name: Verify assets and publish stable release
+    runs-on: ubuntu-22.04
+    needs: [release, windows, ios]
+
+    steps:
+      - name: Verify every platform asset is attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          assets="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')"
+
+          require_asset() {
+            if ! grep -Fxq "$1" <<< "$assets"; then
+              echo "Missing required release asset: $1" >&2
+              echo "Assets currently attached:" >&2
+              printf '%s\n' "$assets" >&2
+              exit 1
+            fi
+          }
+
+          require_pattern() {
+            if ! grep -Eq "$1" <<< "$assets"; then
+              echo "Missing required release asset matching: $1" >&2
+              echo "Assets currently attached:" >&2
+              printf '%s\n' "$assets" >&2
+              exit 1
+            fi
+          }
+
+          require_pattern '\.deb$'
+          require_pattern '\.rpm$'
+          require_pattern '\.pkg\.tar\.zst$'
+          require_pattern '\.exe$'
+          require_pattern '\.msi$'
+          require_asset "MIRU-${version}-iOS-Unsigned.ipa"
+          require_asset "MIRU-${version}-iOS-Unsigned.ipa.sha256"
+
+          echo "All required Linux, Windows and iOS release assets are present:"
+          printf '%s\n' "$assets"
+
+      - name: Publish complete stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --prerelease=false

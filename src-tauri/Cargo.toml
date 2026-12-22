@@ -1,6 +1,6 @@
 [package]
 name = "miru"
-version = "1.0.9"
+version = "2.0.0"
 description = "A Tauri client for discovering, browsing, and saving artwork from booru image sources."
 authors = ["Zel / z3lc"]
 license = "PolyForm-Noncommercial-1.0.0"
@@ -35,5 +35,6 @@ futures-util = "0.3"
 reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream", "multipart", "socks"] }
 url = "2"
 quick-xml = "0.42"
+scraper = "0.22"
 tauri-plugin-dialog = "2"
 rusqlite = { version = "0.32", features = ["bundled"] }
