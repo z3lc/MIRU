@@ -3671,7 +3671,7 @@ button:disabled { opacity: .5; }
   display: grid;
   place-items: center;
   padding: 24px;
-  background: var(--background, #100d18);
+  background: transparent;
   color: var(--text, #fff);
 }
 .pin-gate-card {
@@ -3881,4 +3881,31 @@ button:disabled { opacity: .5; }
   .pin-setup-panel .warning-actions button {
     transition: none;
   }
+}
+
+
+/* Keep the startup PIN screen on the same themed wallpaper canvas as the app. */
+.pin-gate-app {
+  min-height: 100vh;
+  isolation: isolate;
+}
+.pin-gate-app .wallpaper-layer {
+  z-index: -2;
+}
+.pin-gate-app::after {
+  z-index: -1;
+  background: rgba(12, 10, 17, .38);
+}
+.pin-gate-app[data-theme="light"]::after {
+  background: rgba(247, 245, 250, .76);
+}
+.pin-gate-app[data-theme="oled"]::after {
+  background: #000;
+}
+.pin-gate-app .pin-gate-card {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  backdrop-filter: blur(var(--glass-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 0px));
 }
