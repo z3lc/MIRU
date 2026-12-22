@@ -413,12 +413,25 @@ export default function App() {
 
   useEffect(() => { void checkPin(); }, [checkPin]);
 
+  const { settings } = useSettings();
+  const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, false, false);
+  const gateClasses = ["app", `theme-${settings.theme}`, "pin-gate-app"].join(" ");
+  const gateBackground = (
+    <>
+      <div className={`wallpaper-layer ${activeWallpaperLayer === "a" ? "active" : ""}`}>
+        {wallpaperLayers.a && <img src={wallpaperLayers.a} alt="" />}
+      </div>
+      <div className={`wallpaper-layer ${activeWallpaperLayer === "b" ? "active" : ""}`}>
+        {wallpaperLayers.b && <img src={wallpaperLayers.b} alt="" />}
+      </div>
+    </>
+  );
   if (gateState === "checking") {
-    return <main className="pin-gate"><p>Checking MIRU security…</p></main>;
+    return <main className={gateClasses} data-theme={settings.theme}>{gateBackground}<div className="pin-gate"><p>Checking MIRU security…</p></div></main>;
   }
   if (gateState === "error") {
     return (
-      <main className="pin-gate">
+      <main className={gateClasses} data-theme={settings.theme}>{gateBackground}<div className="pin-gate">
         <section className="pin-gate-card">
           <div className="pin-gate-brand">miru<span>.</span></div>
           <h1>Secure storage unavailable</h1>
@@ -426,11 +439,11 @@ export default function App() {
           <p className="security-error" role="alert">{gateError}</p>
           <button className="primary-button pin-gate-submit" onClick={() => void checkPin()}>Try again</button>
         </section>
-      </main>
+      </div></main>
     );
   }
   if (gateState === "locked") {
-    return <PinGate onUnlock={() => setGateState("unlocked")} />;
+    return <main className={gateClasses} data-theme={settings.theme}>{gateBackground}<PinGate onUnlock={() => setGateState("unlocked")} /></main>;
   }
   return <AppContent />;
 }
