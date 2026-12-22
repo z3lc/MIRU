@@ -63,7 +63,7 @@ MIRU brings a whole constellation of image boards into one fast, native-feeling 
 - Native desktop app powered by Tauri, with a Rust backend and a React interface.
 - Local-first storage for your collections and preferences.
 - Provider credentials and private tunnel configurations are kept in secure device storage where supported.
-- Linux x86_64 releases and Windows 10/11 x64 builds, with an experimental iOS build available for testing.
+- Linux x86_64, Windows 10/11 x64 and iOS builds. iOS releases are distributed as unsigned IPAs that you sign with your preferred sideloading tool.
 
 ## Screenshots
 
@@ -116,6 +116,16 @@ npm run tauri -- build --bundles nsis,msi
 
 The Aether fetch script verifies the upstream release archive's SHA-256 before installing the sidecar used by MIRU.
 
+## iOS
+
+MIRU is available for iPhone and iPad as an unsigned IPA in each stable GitHub release.
+
+1. Download the `MIRU-<version>-iOS-Unsigned.ipa` file from the [GitHub Releases](https://github.com/z3lc/MIRU/releases) page.
+2. Sign and install it using a sideloading tool such as [SideStore](https://sidestore.io/), [AltStore](https://altstore.io/) or [Sideloadly](https://sideloadly.io/). The IPA is not signed by MIRU and cannot be installed directly.
+3. Follow your sideloading tool's instructions to trust the signing profile and refresh the app when required.
+
+The matching `.sha256` file is provided so you can verify the downloaded IPA. MIRU is not distributed through the Apple App Store.
+
 ## Privacy
 
 - No MIRU account or central server required.
@@ -131,7 +141,7 @@ Planned improvements and features for MIRU.
 - [ ] **Cloud sync**: Synchronise favourites, saved posts and settings between devices.
 - [ ] **Search performance**: Backend improvements to make searches faster and more efficient.
 - [ ] **Windows support**: Complete Windows 10/11 x64 testing and polish.
-- [ ] **iOS support**: Improve the existing iOS build and prepare device releases.
+- [ ] **iOS polish**: Continue improving the iPhone and iPad experience, compatibility and installation guidance.
 - [ ] **Android support**: Develop an Android version.
 - [ ] **Additional providers**: Add support for more image sources.
 - [ ] **Bug fixes**: Ongoing stability, compatibility and performance improvements.
