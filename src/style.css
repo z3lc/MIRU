@@ -3911,3 +3911,45 @@ button:disabled { opacity: .5; }
   backdrop-filter: blur(var(--glass-blur, 0px));
   -webkit-backdrop-filter: blur(var(--glass-blur, 0px));
 }
+
+
+/* Keep the mobile tag search compact; long tag lists scroll horizontally. */
+@media (max-width: 700px) {
+  .tag-search {
+    box-sizing: border-box;
+    height: 46px;
+    min-height: 46px;
+    max-height: 46px;
+    align-items: center;
+  }
+
+  .search-tag-container {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .search-tag-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .search-tag {
+    flex: 0 0 auto;
+  }
+
+  .search-tag-container input {
+    flex: 0 0 110px;
+  }
+}
+
+/* Removing a tag should be immediate and visually quiet. */
+.search-tag-remove,
+.search-tag-remove:hover,
+.search-tag-remove:focus-visible {
+  animation: none;
+  transition: none;
+  transform: none;
+}
