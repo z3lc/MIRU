@@ -133,7 +133,7 @@ jobs:
         run: |
           $package = (Get-Content package.json | ConvertFrom-Json).version
           $tauri = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
-          $cargo = [regex]::Match((Get-Content src-tauri/Cargo.toml -Raw), '(?m)^version\\s*=\\s*"([^"]+)"').Groups[1].Value
+          $cargo = [regex]::Match((Get-Content src-tauri/Cargo.toml -Raw), '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
           if ($package -ne $tauri -or $package -ne $cargo -or "v$package" -ne $env:GITHUB_REF_NAME) {
             throw "Version mismatch: package=$package tauri=$tauri cargo=$cargo tag=$env:GITHUB_REF_NAME"
           }
