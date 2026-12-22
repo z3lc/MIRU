@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 export function SecuritySettings() {
@@ -8,6 +8,8 @@ export function SecuritySettings() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const pinInputRef = useRef<HTMLInputElement>(null);
+  const confirmationInputRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
     try {
@@ -107,20 +109,36 @@ export function SecuritySettings() {
               </div>
               <button type="button" className="icon-button" onClick={() => setDialogOpen(false)} aria-label="Close">×</button>
             </div>
-            <p>Choose a four-digit PIN. You'll be asked for it whenever MIRU is opened.</p>
-            <label className="pin-field-label" htmlFor="miru-pin">New PIN</label>
-            <div className="pin-entry pin-setup-entry">
-              <div className="pin-dots" aria-hidden="true">
-                {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < pin.length ? "pin-dot filled" : "pin-dot"} />)}
+            <p className="pin-setup-intro">Set a four-digit PIN to protect this device. You'll enter it whenever MIRU starts.</p>
+            <div className="pin-setup-field">
+              <label className="pin-field-label" htmlFor="miru-pin">New PIN</label>
+              <div className="pin-entry pin-setup-entry">
+                <div className="pin-dots" aria-hidden="true">
+                  {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < pin.length ? "pin-dot filled" : "pin-dot"} />)}
+                </div>
+                <input ref={pinInputRef} id="miru-pin" className="pin-entry-input" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={pin} onChange={event => {
+                  const value = event.target.value.replace(/\D/g, "").slice(0, 4);
+                  setPin(value);
+                  if (value.length === 4) confirmationInputRef.current?.focus();
+                }} aria-label="Enter new four-digit PIN" autoFocus />
               </div>
-              <input id="miru-pin" className="pin-entry-input" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Enter new four-digit PIN" autoFocus />
+              <span className="pin-setup-hint">Enter any four digits.</span>
             </div>
-            <label className="pin-field-label" htmlFor="miru-pin-confirm">Confirm PIN</label>
-            <div className="pin-entry pin-setup-entry">
-              <div className="pin-dots" aria-hidden="true">
-                {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < confirmation.length ? "pin-dot filled" : "pin-dot"} />)}
+            <div className="pin-setup-field">
+              <label className="pin-field-label" htmlFor="miru-pin-confirm">Confirm PIN</label>
+              <div className="pin-entry pin-setup-entry">
+                <div className="pin-dots" aria-hidden="true">
+                  {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < confirmation.length ? "pin-dot filled" : "pin-dot"} />)}
+                </div>
+                <input ref={confirmationInputRef} id="miru-pin-confirm" className="pin-entry-input" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={confirmation} onChange={event => {
+                  const value = event.target.value.replace(/\D/g, "").slice(0, 4);
+                  setConfirmation(value);
+                  if (value.length === 4) confirmationInputRef.current?.blur();
+                }} onKeyDown={event => {
+                  if (event.key === "Backspace" && confirmation.length === 0) pinInputRef.current?.focus();
+                }} aria-label="Confirm four-digit PIN" />
               </div>
-              <input id="miru-pin-confirm" className="pin-entry-input" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={confirmation} onChange={event => setConfirmation(event.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Confirm four-digit PIN" />
+              <span className="pin-setup-hint">Re-enter your PIN to confirm it.</span>
             </div>
             {error && <p className="security-error" role="alert">{error}</p>}
             <div className="warning-actions">
