@@ -395,7 +395,7 @@ const warpUiMessage =
 
 
 
-function PinGateScreen({ gateState, gateError, checkPin }: { gateState: "checking" | "locked" | "error"; gateError: string; checkPin: () => void }) {
+function PinGateScreen({ gateState, gateError, checkPin, onUnlock }: { gateState: "checking" | "locked" | "error"; gateError: string; checkPin: () => void; onUnlock: () => void }) {
   const { settings } = useSettings();
   const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, false, false);
   const gateClasses = ["app", `theme-${settings.theme}`, "pin-gate-app"].join(" ");
@@ -415,7 +415,7 @@ function PinGateScreen({ gateState, gateError, checkPin }: { gateState: "checkin
   }
   if (gateState === "error") {
     return (
-      <main className={gateClasses} data-theme={settings.theme}>{gateBackground}<div className="pin-gate">
+      <main className={gateClasses} data-theme={settings.theme} style={gateStyle}>{gateBackground}<div className="pin-gate">
         <section className="pin-gate-card">
           <div className="pin-gate-brand">miru<span>.</span></div>
           <h1>Secure storage unavailable</h1>
@@ -427,7 +427,7 @@ function PinGateScreen({ gateState, gateError, checkPin }: { gateState: "checkin
     );
   }
   if (gateState === "locked") {
-    return <main className={gateClasses} data-theme={settings.theme} style={gateStyle}>{gateBackground}<PinGate onUnlock={() => setGateState("unlocked")} /></main>;
+    return <main className={gateClasses} data-theme={settings.theme} style={gateStyle}>{gateBackground}<PinGate onUnlock={onUnlock} /></main>;
   }
 
   return null;
@@ -452,7 +452,7 @@ export default function App() {
   useEffect(() => { void checkPin(); }, [checkPin]);
 
   if (gateState !== "unlocked") {
-    return <PinGateScreen gateState={gateState} gateError={gateError} checkPin={() => void checkPin()} />;
+    return <PinGateScreen gateState={gateState} gateError={gateError} checkPin={() => void checkPin()} onUnlock={() => setGateState("unlocked")} />;
   }
   return <AppContent />;
 }
