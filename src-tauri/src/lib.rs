@@ -1171,6 +1171,49 @@ fn app_pin_entry() -> Result<Entry, String> {
     credential_entry("app-pin").map_err(|error| format!("Secure PIN storage unavailable: {error}"))
 }
 
+fn app_pin_attempts_entry() -> Result<Entry, String> {
+    credential_entry("app-pin-attempts").map_err(|error| format!("Secure PIN attempt storage unavailable: {error}"))
+}
+
+fn app_pin_attempts() -> Result<(u32, u64), String> {
+    match app_pin_attempts_entry()?.get_password() {
+        Ok(value) => {
+            let mut parts = value.split(':');
+            let failures = parts.next().and_then(|value| value.parse::<u32>().ok())
+                .ok_or("Saved PIN attempt data is invalid.")?;
+            let lockout_until = parts.next().and_then(|value| value.parse::<u64>().ok())
+                .ok_or("Saved PIN lockout data is invalid.")?;
+            if parts.next().is_some() { return Err("Saved PIN attempt data is invalid.".into()); }
+            Ok((failures, lockout_until))
+        }
+        Err(keyring::Error::NoEntry) => Ok((0, 0)),
+        Err(error) => Err(format!("Could not read PIN attempt data: {error}")),
+    }
+}
+
+fn clear_app_pin_attempts() -> Result<(), String> {
+    match app_pin_attempts_entry()?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(format!("Could not reset PIN attempt data: {error}")),
+    }
+}
+
+fn record_failed_app_pin_attempt() -> Result<(), String> {
+    let (failures, _) = app_pin_attempts()?;
+    let failures = failures.saturating_add(1);
+    let lockout_until = if failures >= 5 {
+        let exponent = (failures - 5).min(5);
+        let delay = (30u64.saturating_mul(1u64 << exponent)).min(900);
+        SystemTime::now().duration_since(UNIX_EPOCH)
+            .unwrap_or_default().as_secs().saturating_add(delay)
+    } else {
+        0
+    };
+    app_pin_attempts_entry()?.set_password(&format!("{failures}:{lockout_until}"))
+        .map_err(|error| format!("Could not update PIN attempt protection: {error}"))?;
+    Ok(())
+}
+
 fn validate_app_pin(pin: &str) -> Result<(), String> {
     if pin.len() != 4 || !pin.bytes().all(|byte| byte.is_ascii_digit()) {
         return Err("PIN must contain exactly four digits.".into());
@@ -1213,12 +1256,18 @@ fn app_pin_set(pin: String) -> Result<(), String> {
     );
     app_pin_entry()?.set_password(&encoded)
         .map_err(|error| format!("Could not save PIN securely: {error}"))?;
+    clear_app_pin_attempts()?;
     Ok(())
 }
 
 #[tauri::command]
 fn app_pin_verify(pin: String) -> Result<bool, String> {
     validate_app_pin(&pin)?;
+    let (failures, lockout_until) = app_pin_attempts()?;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+    if lockout_until > now {
+        return Err(format!("Too many incorrect PIN attempts. Try again in {} seconds.", lockout_until - now));
+    }
     let stored = app_pin_entry()?.get_password()
         .map_err(|error| format!("Could not retrieve saved PIN: {error}"))?;
     let mut parts = stored.split(':');
@@ -1235,13 +1284,19 @@ fn app_pin_verify(pin: String) -> Result<bool, String> {
         return Err("Saved PIN data is invalid.".into());
     }
     let actual = derive_app_pin(&pin, &salt);
-    Ok(ring::constant_time::verify_slices_are_equal(&actual, &expected).is_ok())
+    let valid = ring::constant_time::verify_slices_are_equal(&actual, &expected).is_ok();
+    if valid {
+        clear_app_pin_attempts()?;
+    } else {
+        record_failed_app_pin_attempt()?;
+    }
+    Ok(valid)
 }
 
 #[tauri::command]
 fn app_pin_remove() -> Result<(), String> {
     match app_pin_entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Ok(()) | Err(keyring::Error::NoEntry) => clear_app_pin_attempts(),
         Err(error) => Err(format!("Could not remove saved PIN: {error}")),
     }
 }
