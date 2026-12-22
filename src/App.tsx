@@ -396,8 +396,11 @@ const warpUiMessage =
 
 
 function PinGateScreen({ gateState, gateError, checkPin, onUnlock }: { gateState: "checking" | "locked" | "error"; gateError: string; checkPin: () => void; onUnlock: () => void }) {
-  const { settings } = useSettings();
-  const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, false, false);
+  const { settings, updateSettings } = useSettings();
+  const { warpStatus, warpInitialised } = useWarp(settings, updateSettings);
+  const wireguard = useWireGuard(settings, updateSettings);
+  const networkInitialised = warpInitialised && wireguard.initialised;
+  const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, networkInitialised, warpStatus.connected);
   const gateClasses = ["app", `theme-${settings.theme}`, "pin-gate-app"].join(" ");
   const gateStyle = { "--wallpaper-dim": settings.wallpaperDim / 100, "--glass-blur": `${settings.glassBlur}px` } as React.CSSProperties;
   const gateBackground = (
