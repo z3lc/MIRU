@@ -109,9 +109,19 @@ export function SecuritySettings() {
             </div>
             <p>Choose a four-digit PIN. You'll be asked for it whenever MIRU is opened.</p>
             <label className="pin-field-label" htmlFor="miru-pin">New PIN</label>
-            <input id="miru-pin" className="pin-field" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="••••" autoFocus />
+            <div className="pin-entry pin-setup-entry">
+              <div className="pin-dots" aria-hidden="true">
+                {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < pin.length ? "pin-dot filled" : "pin-dot"} />)}
+              </div>
+              <input id="miru-pin" className="pin-entry-input" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Enter new four-digit PIN" autoFocus />
+            </div>
             <label className="pin-field-label" htmlFor="miru-pin-confirm">Confirm PIN</label>
-            <input id="miru-pin-confirm" className="pin-field" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={confirmation} onChange={event => setConfirmation(event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="••••" />
+            <div className="pin-entry pin-setup-entry">
+              <div className="pin-dots" aria-hidden="true">
+                {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < confirmation.length ? "pin-dot filled" : "pin-dot"} />)}
+              </div>
+              <input id="miru-pin-confirm" className="pin-entry-input" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} value={confirmation} onChange={event => setConfirmation(event.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Confirm four-digit PIN" />
+            </div>
             {error && <p className="security-error" role="alert">{error}</p>}
             <div className="warning-actions">
               <button type="button" onClick={() => setDialogOpen(false)} disabled={busy}>Cancel</button>
