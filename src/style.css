@@ -3890,7 +3890,7 @@ button:disabled { opacity: .5; }
   isolation: isolate;
 }
 .pin-gate-app .wallpaper-layer {
-  z-index: -2;
+  z-index: -1;
 }
 .pin-gate-app::after {
   z-index: -1;
