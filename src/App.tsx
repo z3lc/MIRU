@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import logoUrl from "../assets/logo.png";
 import type { BooruPost } from "./booru";
@@ -104,7 +104,7 @@ function AppContent() {
     setSelected(null);
   }, [searchTabs.activeTabId, searchTabs.remoteRevision]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (restoringSearchTab.current) {
       restoringSearchTab.current = false;
       return;
