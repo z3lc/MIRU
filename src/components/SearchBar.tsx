@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { getTagSuggestions, getUserSuggestions, type TagSuggestion } from "../booru";
-import { Hash, UserRound } from "lucide-react";
+import { Hash, UserRound, X } from "lucide-react";
 
 type Props = {
   source: string;
@@ -18,6 +18,7 @@ type Props = {
   historyOpen: boolean;
   setHistoryOpen: (open: boolean) => void;
   recentSearches: string[];
+  removeRecentSearch: (value: string) => void;
   changeQuery: (value: string) => string;
   setShowForYou: (value: boolean) => void;
   setShowFavourites: (value: boolean) => void;
@@ -42,7 +43,7 @@ function categoryLabel(category?: string | null) {
 export function SearchBar({
   source, searchTags, tagDraft, setTagDraft, inputRef, commitSearchTags,
   commitSearchTag, removeSearchTag, setSearchTags, setQuery, setPage,
-  historyOpen, setHistoryOpen, recentSearches, changeQuery, setShowForYou,
+  historyOpen, setHistoryOpen, recentSearches, removeRecentSearch, changeQuery, setShowForYou,
   setShowFavourites, setShowFollowing, submitSearch,
 }: Props) {
   const searchRef = useRef<HTMLDivElement>(null);
@@ -294,22 +295,17 @@ export function SearchBar({
           <div className="search-panel-heading">RECENT SEARCHES</div>
           <div className="search-history-chips">
             {recentSearches.map(search => (
-              <button
-                className="recent-search-chip"
-                key={search}
-                title={search}
-                onMouseDown={event => event.preventDefault()}
-                onClick={() => {
+              <div className="recent-search-item" key={search}>
+                <button className="recent-search-chip" title={search} onMouseDown={event => event.preventDefault()} onClick={() => {
                   const nextQuery = changeQuery(search);
-                  setShowForYou(false);
-                  setShowFavourites(false);
-                  setHistoryOpen(false);
-                  submitSearch(nextQuery);
-                }}
-              >
-                <span aria-hidden="true">↺</span>
-                {search}
-              </button>
+                  setShowForYou(false); setShowFavourites(false); setHistoryOpen(false); submitSearch(nextQuery);
+                }}>
+                  <span aria-hidden="true">↺</span>{search}
+                </button>
+                <button type="button" className="recent-search-remove" aria-label={`Remove ${search} from search history`} title="Remove from history" onMouseDown={event => event.preventDefault()} onClick={event => {
+                  event.stopPropagation(); removeRecentSearch(search);
+                }}><X size={12} aria-hidden="true" /></button>
+              </div>
             ))}
           </div>
         </section>
