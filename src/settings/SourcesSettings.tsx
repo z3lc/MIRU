@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Settings } from "../types/settings";
 import { SOURCES, SOURCE_INFO } from "../booru";
+import { SteamWorkshopSettings } from "./SteamWorkshopSettings";
 
 type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) => void; toggleSource: (name:string)=>void; };
 type ProviderStatus = "verified" | "partial" | "not-working";
@@ -36,7 +37,7 @@ function SourceConfig({ name, settings, updateSettings }: { name: string; settin
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => { invoke<boolean>("source_credentials_present", { source: name }).then(setSaved).catch(() => setStatus("Error: Secure credential storage is unavailable.")); }, [name]);
-  if (name === "Wallpaper Engine") return <div className="source-config-ready">Search and previews are public. Connect your Steam account under Settings → Integrations to download original videos. Wallpaper Engine does not need to be installed.</div>;
+  if (name === "Wallpaper Engine") return <div className="source-config"><SteamWorkshopSettings compact /></div>;
   if (!fields.length && name !== "Wallhaven") return <div className="source-config-ready">Ready to search. No account credentials are needed.</div>;
   const options = settings.sourceOptions[name] ?? {};
   const setOption = (key: string, value: string) => updateSettings({ sourceOptions: { ...settings.sourceOptions, [name]: { ...options, [key]: value } } });
