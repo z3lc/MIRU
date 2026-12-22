@@ -1160,6 +1160,91 @@ async fn fetch_source(
     })
 }
 
+
+const APP_PIN_ITERATIONS: std::num::NonZeroU32 = match std::num::NonZeroU32::new(600_000) {
+    Some(value) => value,
+    None => unreachable!(),
+};
+
+fn app_pin_entry() -> Result<Entry, String> {
+    credential_entry("app-pin").map_err(|error| format!("Secure PIN storage unavailable: {error}"))
+}
+
+fn validate_app_pin(pin: &str) -> Result<(), String> {
+    if pin.len() != 4 || !pin.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err("PIN must contain exactly four digits.".into());
+    }
+    Ok(())
+}
+
+fn derive_app_pin(pin: &str, salt: &[u8]) -> [u8; 32] {
+    let mut hash = [0u8; 32];
+    ring::pbkdf2::derive(
+        ring::pbkdf2::PBKDF2_HMAC_SHA256,
+        APP_PIN_ITERATIONS,
+        salt,
+        pin.as_bytes(),
+        &mut hash,
+    );
+    hash
+}
+
+#[tauri::command]
+fn app_pin_status() -> Result<bool, String> {
+    match app_pin_entry()?.get_password() {
+        Ok(_) => Ok(true),
+        Err(keyring::Error::NoEntry) => Ok(false),
+        Err(error) => Err(format!("Could not check app PIN: {error}")),
+    }
+}
+
+#[tauri::command]
+fn app_pin_set(pin: String) -> Result<(), String> {
+    validate_app_pin(&pin)?;
+    let mut salt = [0u8; 16];
+    ring::rand::SystemRandom::new().fill(&mut salt)
+        .map_err(|_| "Could not generate secure PIN salt.".to_string())?;
+    let hash = derive_app_pin(&pin, &salt);
+    let encoded = format!(
+        "v1:{}:{}",
+        base64::engine::general_purpose::STANDARD_NO_PAD.encode(salt),
+        base64::engine::general_purpose::STANDARD_NO_PAD.encode(hash),
+    );
+    app_pin_entry()?.set_password(&encoded)
+        .map_err(|error| format!("Could not save PIN securely: {error}"))?;
+    Ok(())
+}
+
+#[tauri::command]
+fn app_pin_verify(pin: String) -> Result<bool, String> {
+    validate_app_pin(&pin)?;
+    let stored = app_pin_entry()?.get_password()
+        .map_err(|error| format!("Could not retrieve saved PIN: {error}"))?;
+    let mut parts = stored.split(':');
+    if parts.next() != Some("v1") {
+        return Err("Saved PIN data is invalid. Remove and configure the PIN again.".into());
+    }
+    let salt = base64::engine::general_purpose::STANDARD_NO_PAD.decode(
+        parts.next().ok_or("Saved PIN data is incomplete.")?
+    ).map_err(|_| "Saved PIN salt is invalid.".to_string())?;
+    let expected = base64::engine::general_purpose::STANDARD_NO_PAD.decode(
+        parts.next().ok_or("Saved PIN data is incomplete.")?
+    ).map_err(|_| "Saved PIN hash is invalid.".to_string())?;
+    if parts.next().is_some() || salt.len() != 16 || expected.len() != 32 {
+        return Err("Saved PIN data is invalid.".into());
+    }
+    let actual = derive_app_pin(&pin, &salt);
+    Ok(ring::constant_time::verify_slices_are_equal(&actual, &expected).is_ok())
+}
+
+#[tauri::command]
+fn app_pin_remove() -> Result<(), String> {
+    match app_pin_entry()?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(format!("Could not remove saved PIN: {error}")),
+    }
+}
+
 fn source_keyring(source: &str) -> Result<Entry, String> {
     credential_entry(&format!("source-{source}" )).map_err(|e| format!("Secure credential storage unavailable: {e}"))
 }
@@ -2053,6 +2138,10 @@ pub fn run() {
             iqdb_search_file,
             autocomplete_tags,
             autocomplete_users,
+            app_pin_status,
+            app_pin_set,
+            app_pin_verify,
+            app_pin_remove,
             source_credentials_store,
             source_credentials_clear,
             source_credentials_present,
