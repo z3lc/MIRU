@@ -1263,7 +1263,7 @@ fn app_pin_set(pin: String) -> Result<(), String> {
 #[tauri::command]
 fn app_pin_verify(pin: String) -> Result<bool, String> {
     validate_app_pin(&pin)?;
-    let (failures, lockout_until) = app_pin_attempts()?;
+    let (_, lockout_until) = app_pin_attempts()?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
     if lockout_until > now {
         return Err(format!("Too many incorrect PIN attempts. Try again in {} seconds.", lockout_until - now));
