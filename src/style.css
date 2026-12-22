@@ -3766,3 +3766,19 @@ button:disabled { opacity: .5; }
 }
   width: 100%;
 }
+
+.pin-setup-entry {
+  min-height: 58px;
+  margin: 0 0 5px;
+  border-color: var(--border-soft);
+  border-radius: 13px;
+  background: rgba(13, 11, 20, .48);
+}
+.pin-setup-entry:focus-within {
+  border-color: var(--border-bright);
+  background: rgba(13, 11, 20, .68);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.pin-setup-entry .pin-dots {
+  gap: 19px;
+}
