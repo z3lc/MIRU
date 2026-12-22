@@ -6,6 +6,7 @@ type SyncResult = { changes:Change[]; cursor:number; hasMore:boolean };
 type Health = { ok:boolean; version:string; revision:number; devices:number };
 
 const SETTINGS_KEY="miru-settings";
+const SYNCED_DOCUMENT_KEYS=["miru-recent-searches","miru-search-tabs"] as const;
 const COLLECTIONS=[
   {storage:"miru-favourites",prefix:"miru-favourites/",kind:"ids"},
   {storage:"miru-favourite-posts",prefix:"miru-favourite-posts/",kind:"posts"},
@@ -25,6 +26,10 @@ function snapshot():Record<string,string> {
   const result:Record<string,string>={};
   const settings=localStorage.getItem(SETTINGS_KEY);
   if(settings!==null) result[SETTINGS_KEY]=settings;
+  for(const key of SYNCED_DOCUMENT_KEYS) {
+    const value=localStorage.getItem(key);
+    if(value!==null) result[key]=value;
+  }
   for(const collection of COLLECTIONS) {
     for(const item of parseArray(collection.storage)) {
       const id=collection.kind==="ids" ? (typeof item==="string"?item:"") : postId(item);
@@ -37,10 +42,18 @@ function snapshot():Record<string,string> {
 }
 function applyChange(change:Change) {
   if(change.namespace!=="localstorage") return;
-  if(change.key===SETTINGS_KEY) {
-    if(change.deleted || typeof change.value!=="string") localStorage.removeItem(SETTINGS_KEY);
-    else localStorage.setItem(SETTINGS_KEY,change.value);
-    window.dispatchEvent(new CustomEvent("miru-server-storage",{detail:{key:SETTINGS_KEY}}));
+  if(change.key===SETTINGS_KEY || (SYNCED_DOCUMENT_KEYS as readonly string[]).includes(change.key)) {
+    const key=change.key;
+    if(change.deleted || typeof change.value!=="string") localStorage.removeItem(key);
+    else {
+      try {
+        const parsed:unknown=JSON.parse(change.value);
+        const valid=key==="miru-recent-searches" ? Array.isArray(parsed) && parsed.every(item=>typeof item==="string") : !!parsed && typeof parsed==="object" && Array.isArray((parsed as {tabs?:unknown}).tabs);
+        if(!valid) return;
+        localStorage.setItem(key,change.value);
+      } catch { return; }
+    }
+    window.dispatchEvent(new CustomEvent("miru-server-storage",{detail:{key}}));
     return;
   }
   const collection=COLLECTIONS.find(item=>change.key.startsWith(item.prefix));
