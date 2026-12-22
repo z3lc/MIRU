@@ -65,14 +65,13 @@ function AppContent() {
     showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, removeRecentSearch, recommendationQueries, submitSearch, validationMessage, restoreSession } = search;
   const { searchTags, setSearchTags, tagDraft, setTagDraft, searchInputRef, commitSearchTags, commitSearchTag, removeSearchTag, changeQuery } = useSearchTags(setQuery, setPage);
   const searchTabs = useSearchTabs();
-  const restoringSearchTab = useRef(false);
   function handleSubmitSearch(value?: string) {
     const nextQuery = changeQuery(value ?? query);
     submitSearch(nextQuery);
     if (searchTabs.activeTabId) {
       searchTabs.updateActiveTab({
         query: nextQuery,
-        searchTags: nextQuery.split(/[\\s,]+/).filter(Boolean),
+        searchTags: nextQuery.split(/[\s,]+/).filter(Boolean),
         tagDraft: "",
         source,
         page: 1,
@@ -151,7 +150,6 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
   }
 
   function goHome() {
-    restoringSearchTab.current = true;
     setShowReverseImageSearch(false);
     searchTabs.selectHome();
     setSelected(null);
