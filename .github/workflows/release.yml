@@ -109,7 +109,7 @@ jobs:
 
       - name: Build Arch package
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work/src-tauri/target/release/bundle/pacman archlinux:latest bash -lc "pacman -Syu --noconfirm --needed base-devel shadow && useradd --create-home builder && chown -R builder:builder . && su builder -c 'makepkg --nodeps --noconfirm'"
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work/src-tauri/target/release/bundle/pacman archlinux:latest bash -lc "pacman -Syu --noconfirm --needed base-devel shadow && useradd --create-home builder && chown -R builder:builder . && su builder -c 'makepkg --nodeps --noconfirm --force'"
 
       - name: Upload Arch package
         env:
