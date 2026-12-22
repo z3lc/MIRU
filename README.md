@@ -63,7 +63,7 @@ MIRU brings a whole constellation of image boards into one fast, native-feeling 
 - Native desktop app powered by Tauri, with a Rust backend and a React interface.
 - Local-first storage for your collections and preferences.
 - Provider credentials and private tunnel configurations are kept in secure device storage where supported.
-- Linux x86_64 releases, with an experimental iOS build available for testing.
+- Linux x86_64 releases and Windows 10/11 x64 builds, with an experimental iOS build available for testing.
 
 ## Screenshots
 
@@ -92,6 +92,30 @@ Build:
 npm run tauri -- build
 ```
 
+## Windows
+
+MIRU's Windows x64 build is being prepared for Windows 10 and 11. It bundles the official Aether Windows executable for the optional Cloudflare WARP connection.
+
+### Build from source
+
+**Requirements:** Windows 10/11 x64, Node.js 20.19+ or 22.12+, npm, Rust with the MSVC toolchain, Visual Studio Build Tools with the C++ workload, and the Microsoft Edge WebView2 Runtime.
+
+Run these commands from the repository root in PowerShell:
+
+```powershell
+./src-tauri/binaries/fetch-aether.ps1
+npm ci
+npm run tauri -- dev
+```
+
+Build both Windows installer formats:
+
+```powershell
+npm run tauri -- build --bundles nsis,msi
+```
+
+The Aether fetch script verifies the upstream release archive's SHA-256 before installing the sidecar used by MIRU.
+
 ## Privacy
 
 - No MIRU account or central server required.
@@ -106,7 +130,7 @@ Planned improvements and features for MIRU.
 
 - [ ] **Cloud sync**: Synchronise favourites, saved posts and settings between devices.
 - [ ] **Search performance**: Backend improvements to make searches faster and more efficient.
-- [ ] **Windows support**: Build and test Windows desktop releases.
+- [ ] **Windows support**: Complete Windows 10/11 x64 testing and polish.
 - [ ] **iOS support**: Improve the existing iOS build and prepare device releases.
 - [ ] **Android support**: Develop an Android version.
 - [ ] **Additional providers**: Add support for more image sources.
