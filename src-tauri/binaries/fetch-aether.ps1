@@ -7,7 +7,7 @@ $url = "https://github.com/CluvexStudio/Aether/releases/download/$version/$archi
 $expectedSha256 = "5e1200abf0c4ad0ed26677d4af8622b08aa4adb8005abd9bd28ed1e03102ed0e"
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$binaryDirectory = Join-Path $PSScriptRoot ""
+$binaryDirectory = $PSScriptRoot
 $archive = Join-Path $env:TEMP $archiveName
 $extract = Join-Path $env:TEMP "MIRU-Aether-$version"
 
