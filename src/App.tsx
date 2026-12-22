@@ -102,7 +102,7 @@ function AppContent() {
     setShowFavourites(false);
     setShowForYou(false);
     setSelected(null);
-  }, [searchTabs.activeTabId]);
+  }, [searchTabs.activeTabId, searchTabs.remoteRevision]);
 
   useEffect(() => {
     if (restoringSearchTab.current) {
