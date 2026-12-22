@@ -6,6 +6,7 @@ use std::hash::{Hash, Hasher};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 use keyring::Entry;
+use ring::rand::SecureRandom;
 use reqwest::multipart::{Form, Part};
 use uuid::Uuid;
 use base64::Engine;
