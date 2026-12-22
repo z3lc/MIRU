@@ -297,6 +297,38 @@ fn value_u64(value: &Value) -> u64 {
         .unwrap_or(0)
 }
 
+/// Steam's Workshop preview URLs commonly request a small, letterboxed CDN
+/// rendition. Remove only those image-transformation parameters so the gallery
+/// receives the original uploaded preview instead of Steam's tiny thumbnail.
+fn original_steam_preview_url(value: &str) -> String {
+    let Ok(mut url) = Url::parse(value) else {
+        return value.to_string();
+    };
+    let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
+    if host != "images.steamusercontent.com"
+        && host != "steamuserimages-a.akamaihd.net"
+        && host != "steamuserimages.akamaihd.net"
+    {
+        return value.to_string();
+    }
+
+    let retained = url
+        .query_pairs()
+        .filter(|(key, _)| {
+            !matches!(
+                key.to_ascii_lowercase().as_str(),
+                "imw" | "imh" | "ima" | "impolicy" | "imcolor" | "letterbox"
+            )
+        })
+        .map(|(key, value)| (key.into_owned(), value.into_owned()))
+        .collect::<Vec<_>>();
+    url.set_query(None);
+    if !retained.is_empty() {
+        url.query_pairs_mut().extend_pairs(retained);
+    }
+    url.to_string()
+}
+
 fn parse_resolution(tags: &[String]) -> (u32, u32) {
     for tag in tags {
         let lower = tag.to_lowercase();
@@ -348,6 +380,7 @@ fn post_from_details(listing: &WorkshopListing, detail: &Value) -> Option<BooruP
     } else {
         preview_url
     };
+    let preview_url = original_steam_preview_url(&preview_url);
     if preview_url.is_empty() {
         return None;
     }
@@ -572,7 +605,7 @@ fn read_steam_credentials() -> Result<Option<SteamCredentials>, String> {
     match entry.get_password() {
         Ok(value) => serde_json::from_str(&value)
             .map(Some)
-            .map_err(|_| "Saved Steam credentials could not be read. Reconnect Steam in Settings → Integrations.".into()),
+            .map_err(|_| "Saved Steam credentials could not be read. Reconnect Steam in Sources → Wallpaper Engine.".into()),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(error) => Err(format!("Could not read saved Steam credentials: {error}")),
     }
@@ -823,7 +856,7 @@ mod desktop {
             .parse::<u64>()
             .map_err(|_| "This Steam Workshop item has an invalid ID.".to_string())?;
         let credentials = read_steam_credentials()?.ok_or_else(|| {
-            "Connect Steam in Settings → Integrations before downloading Workshop videos."
+            "Connect Steam in Sources → Wallpaper Engine before downloading Workshop videos."
                 .to_string()
         })?;
 
@@ -832,7 +865,7 @@ mod desktop {
             .with_refresh_token(credentials.account_name, credentials.refresh_token)
             .login()
             .await
-            .map_err(|error| format!("Steam authentication failed. Reconnect in Settings → Integrations if needed. ({error})"))?;
+            .map_err(|error| format!("Steam authentication failed. Reconnect in Sources → Wallpaper Engine if needed. ({error})"))?;
 
         let request = CPublishedFileGetDetailsRequest {
             publishedfileids: vec![item_id],
@@ -1095,6 +1128,19 @@ pub(super) async fn download_steam_workshop_item(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn removes_steam_cdn_thumbnail_scaling_parameters() {
+        let url = original_steam_preview_url(
+            "https://images.steamusercontent.com/ugc/example/?imw=300&imh=300&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false&token=keep",
+        );
+        assert_eq!(
+            url,
+            "https://images.steamusercontent.com/ugc/example/?token=keep"
+        );
+        let unrelated = "https://example.com/image.jpg?imw=300";
+        assert_eq!(original_steam_preview_url(unrelated), unrelated);
+    }
 
     #[test]
     fn parses_duplicate_workshop_links_into_unique_items() {
