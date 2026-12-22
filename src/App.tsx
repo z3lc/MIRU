@@ -109,7 +109,7 @@ function AppContent() {
   // Remote tab-list updates must not restore a session or change the current page.
   // The active tab is device-local, so only a local tab selection triggers this.
   useEffect(() => {
-    const context = `${searchTabs.activeTabId ?? "home"}:${searchTabs.remoteRevision}`;
+    const context = searchTabs.activeTabId ?? "home";
     const tab = searchTabs.tabs.find(item => item.id === searchTabs.activeTabId);
     restoredTabContext.current = context;
     if (!tab) return;
@@ -128,7 +128,7 @@ function AppContent() {
     // previous tab's in-memory search into the newly selected tab.
     if (restoredTabContext.current !== context) return;
     searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page });
-  }, [query, searchTags, tagDraft, source, page, searchTabs.activeTabId, searchTabs.remoteRevision]);
+  }, [query, searchTags, tagDraft, source, page, searchTabs.activeTabId]);
 
 
 const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, rejectAutomaticWallpaper } = useWallpaper(settings, networkInitialised, warpStatus.connected);
