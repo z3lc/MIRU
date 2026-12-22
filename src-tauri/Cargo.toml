@@ -1,6 +1,6 @@
 [package]
 name = "miru"
-version = "1.0.9"
+version = "2.0.0"
 description = "A Tauri client for discovering, browsing, and saving artwork from booru image sources."
 authors = ["Zel / z3lc"]
 license = "PolyForm-Noncommercial-1.0.0"
