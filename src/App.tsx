@@ -36,7 +36,6 @@ import { AppearanceSettings } from "./settings/AppearanceSettings";
 import { SourcesSettings } from "./settings/SourcesSettings";
 import { ContentSettings } from "./settings/ContentSettings";
 import { PhotoPrismSettings } from "./settings/PhotoPrismSettings";
-import { SteamWorkshopSettings } from "./settings/SteamWorkshopSettings";
 import { WarpSettings } from "./settings/WarpSettings";
 import { WireGuardSettings } from "./settings/WireGuardSettings";
 import { SettingsLayout } from "./settings/SettingsLayout";
@@ -321,7 +320,6 @@ const warpUiMessage =
       <p>Connect MIRU to the services you already use.</p>
     </div>
     <PhotoPrismSettings settings={settings} status={photoPrismStatus} password={photoPrismPassword} passwordSaved={photoPrismPasswordSaved} message={photoPrismMessage} updateSettings={updateSettings} setPassword={setPhotoPrismPassword} setStatus={setPhotoPrismStatus} setPasswordSaved={setPhotoPrismPasswordSaved} setMessage={setPhotoPrismMessage} testConnection={testPhotoPrismConnection} saveConnection={savePhotoPrismConnection} />
-    <SteamWorkshopSettings />
     <WarpSettings settings={settings} status={warpStatus} uiStatus={warpUiStatus} uiLabel={warpUiLabel} uiMessage={warpUiMessage} initialised={warpInitialised} busy={warpBusy} testing={warpTesting} lastTest={warpLastTest} changeEnabled={changeWarpEnabled} testConnection={testWarpConnection} />
     <WireGuardSettings settings={settings} status={wireguard.status} busy={wireguard.busy} importConfig={wireguard.importConfig} connect={wireguard.connect} disconnect={wireguard.disconnect} testConnection={wireguard.testConnection} forgetConfig={wireguard.forgetConfig} />
   </>
