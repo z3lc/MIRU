@@ -4102,3 +4102,23 @@ button:disabled { opacity: .5; }
   opacity: 1;
   transform: none;
 }
+
+
+/* Keep the Steam account panel native to the Wallpaper Engine source accordion. */
+.steam-workshop-settings.compact {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.steam-workshop-settings.compact .steam-workshop-explainer {
+  margin-bottom: .7rem;
+  font-size: 11px;
+}
+.steam-workshop-settings.compact .settings-card-heading p {
+  font-size: 11px;
+}
+.steam-workshop-settings.compact .steam-workshop-qr-panel {
+  padding: .75rem;
+}
