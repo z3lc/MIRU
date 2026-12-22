@@ -117,7 +117,9 @@ function AppContent() {
     setShowFavourites(false);
     setShowForYou(false);
     setSelected(null);
-  }, [searchTabs.activeTabId, searchTabs.remoteRevision]);
+  }, // Remote tab-list updates must not restore a session or change the current page.
+  // The active tab is device-local, so only a local tab selection triggers this.
+  [searchTabs.activeTabId]);
 
   useLayoutEffect(() => {
     if (!searchTabs.activeTabId) return;
