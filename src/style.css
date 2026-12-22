@@ -3913,17 +3913,29 @@ button:disabled { opacity: .5; }
 }
 
 
-/* Keep the mobile tag search compact; long tag lists scroll horizontally. */
+/* Keep mobile tag search inside the viewport without widening the page. */
 @media (max-width: 700px) {
   .tag-search {
     box-sizing: border-box;
-    height: 46px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     min-height: 46px;
-    max-height: 46px;
-    align-items: center;
+    height: auto;
+    padding: 7px 9px;
+    column-gap: 7px;
+    row-gap: 8px;
   }
 
-  .search-tag-container {
+  .tag-search > .search-icon {
+    flex: 0 0 auto;
+  }
+
+  .tag-search > .search-tag-container {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
@@ -3932,16 +3944,46 @@ button:disabled { opacity: .5; }
     scrollbar-width: none;
   }
 
-  .search-tag-container::-webkit-scrollbar {
+  .tag-search > .search-tag-container::-webkit-scrollbar {
     display: none;
   }
 
-  .search-tag {
+  .tag-search .search-tag {
     flex: 0 0 auto;
+    min-width: 0;
+    max-width: min(68vw, 250px);
   }
 
-  .search-tag-container input {
-    flex: 0 0 110px;
+  .tag-search .search-tag-name {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tag-search .search-tag-container input {
+    flex: 1 0 72px;
+    width: 72px;
+    min-width: 72px;
+    max-width: 100%;
+  }
+
+  .tag-search > .clear-search {
+    flex: 0 0 24px;
+    width: 24px;
+    min-width: 24px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .tag-search > .search-panel-section,
+  .tag-search > .tag-autocomplete-status {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
 }
 
