@@ -25,6 +25,7 @@ function readTabs(): StoredTabs {
 }
 export function useSearchTabs() {
   const [stored,setStored]=useState<StoredTabs>(readTabs);
+  const [remoteRevision,setRemoteRevision]=useState(0);
   const {tabs,activeTabId}=stored;
   function commit(next:StoredTabs) {
     try {
@@ -34,9 +35,13 @@ export function useSearchTabs() {
     setStored(next);
   }
   useEffect(()=>{
+    if(!localStorage.getItem(STORAGE_KEY)) {
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(stored));
+      window.dispatchEvent(new Event("miru-server-local-change"));
+    }
     const onRemoteStorage=(event:Event)=>{
       const key=(event as CustomEvent<{key?:string}>).detail?.key;
-      if(key===STORAGE_KEY) setStored(readTabs());
+      if(key===STORAGE_KEY) { setStored(readTabs()); setRemoteRevision(value=>value+1); }
     };
     window.addEventListener("miru-server-storage",onRemoteStorage);
     return ()=>window.removeEventListener("miru-server-storage",onRemoteStorage);
@@ -61,5 +66,5 @@ export function useSearchTabs() {
     const nextActive=activeTabId===id?nextTabs[Math.max(0,Math.min(index-1,nextTabs.length-1))].id:activeTabId;
     commit({tabs:nextTabs,activeTabId:nextActive});
   }
-  return {tabs,activeTabId,updateActiveTab,selectHome,selectTab,createTab,closeTab};
+  return {tabs,activeTabId,remoteRevision,updateActiveTab,selectHome,selectTab,createTab,closeTab};
 }
