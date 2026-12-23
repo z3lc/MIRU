@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { getTagSuggestions, getUserSuggestions, type TagSuggestion } from "../booru";
-import { Hash, UserRound, X } from "lucide-react";
 
 type Props = {
   source: string;
