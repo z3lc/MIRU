@@ -29,7 +29,7 @@ pub(crate) struct BooruConfig {
     pub auth: String,
     #[serde(default = "default_page_size")]
     pub page_size: u32,
-    #[serde(default)]
+    #[serde(default = "default_rate_limit_ms")]
     pub rate_limit_ms: u64,
     #[serde(default)]
     pub referer: bool,
@@ -37,6 +37,7 @@ pub(crate) struct BooruConfig {
 
 fn default_auth() -> String { "none".into() }
 fn default_page_size() -> u32 { 10 }
+fn default_rate_limit_ms() -> u64 { 500 }
 
 const BUILT_INS: &[&str] = &[
     include_str!("../../src/boorus/danbooru.conf"),
