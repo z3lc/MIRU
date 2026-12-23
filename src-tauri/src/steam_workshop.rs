@@ -154,17 +154,24 @@ fn workshop_video_file_type(tags: &[String], filename: &str, file_url: &str) -> 
         return None;
     }
 
-    let extension_source = if filename.trim().is_empty() {
-        file_url
-    } else {
-        filename
+    let extension = |value: &str| {
+        let path = value.split('?').next().unwrap_or(value);
+        let name = path.rsplit('/').next().unwrap_or(path);
+        name.rsplit_once('.').map(|(_, extension)| extension.trim().to_ascii_lowercase())
     };
-    let path = extension_source.split('?').next().unwrap_or(extension_source);
-    let extension = path.rsplit('/').next().unwrap_or(path)
-        .rsplit('.').next().unwrap_or("")
-        .trim().to_ascii_lowercase();
+    let filename_extension = extension(filename);
+    let url_extension = extension(file_url);
+    let known_extension = |value: &str| matches!(
+        value,
+        "mp4" | "m4v" | "webm" | "pkg" | "html" | "htm" | "jpg" | "jpeg" | "png" | "webp" | "gif"
+    );
+    let extension = filename_extension
+        .as_deref()
+        .filter(|value| known_extension(value))
+        .or_else(|| url_extension.as_deref())
+        .unwrap_or("");
 
-    match extension.as_str() {
+    match extension {
         "mp4" | "m4v" => Some("MP4".into()),
         "webm" => Some("WEBM".into()),
         "" => Some("VIDEO".into()),
@@ -1252,6 +1259,7 @@ mod tests {
         assert_eq!(workshop_video_file_type(&tags, "", ""), Some("VIDEO".into()));
         assert_eq!(workshop_video_file_type(&tags, "wallpaper.mp4", ""), Some("MP4".into()));
         assert_eq!(workshop_video_file_type(&tags, "", "https://cdn.example/video.webm?x=1"), Some("WEBM".into()));
+        assert_eq!(workshop_video_file_type(&tags, "workshop-item", "https://cdn.example/video.webm"), Some("WEBM".into()));
         assert_eq!(workshop_video_file_type(&tags, "scene.pkg", ""), None);
         assert_eq!(workshop_video_file_type(&tags, "wallpaper.html", ""), None);
         assert_eq!(workshop_video_file_type(&tags, "still.jpg", ""), None);
