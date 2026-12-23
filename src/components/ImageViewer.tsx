@@ -100,6 +100,8 @@ export function ImageViewer({
 }: Props) {
   const [steamPreview, setSteamPreview] = useState<{ postId: string; path: string; url: string } | null>(null);
   const [steamPreviewState, setSteamPreviewState] = useState<"idle" | "loading" | "error">("idle");
+  const [steamPlaybackError, setSteamPlaybackError] = useState(false);
+  const [steamPlaybackRetry, setSteamPlaybackRetry] = useState(0);
 
   useLayoutEffect(() => {
     if (selected) deactivateGalleryMediaPreviews();
@@ -117,6 +119,7 @@ export function ImageViewer({
     const preview = acquireSteamPreview(postId);
     setSteamPreview(null);
     setSteamPreviewState("loading");
+    setSteamPlaybackError(false);
 
     void preview.promise
       .then(path => {
@@ -173,11 +176,31 @@ export function ImageViewer({
           <div className="viewer-media-column">
             <div className="viewer-media-frame">
               {isWallpaperEngine ? (
-                mediaUrl ? (
-                  <video src={mediaUrl} controls autoPlay playsInline />
+                mediaUrl && !steamPlaybackError ? (
+                  <video
+                    key={`${mediaUrl}-${steamPlaybackRetry}`}
+                    controls
+                    autoPlay
+                    loop
+                    playsInline
+                    preload="auto"
+                    poster={selected.previewUrl}
+                    onError={() => setSteamPlaybackError(true)}
+                  >
+                    <source
+                      src={mediaUrl}
+                      type={selected.fileType === "WEBM" ? "video/webm" : selected.fileType === "MP4" ? "video/mp4" : undefined}
+                    />
+                  </video>
+                ) : steamPlaybackError ? (
+                  <div className="viewer-media-loading viewer-media-error">
+                    <img src={selected.previewUrl} alt="" />
+                    <p>This video couldn't be played by the system's media player.</p>
+                    <button type="button" onClick={() => { setSteamPlaybackError(false); setSteamPlaybackRetry(value => value + 1); }}>Retry playback</button>
+                  </div>
                 ) : (
                   <div className="viewer-media-loading" role="status">
-                    {steamPreviewState === "error" ? "Couldn't load this Workshop video." : "Downloading wallpaper for preview…"}
+                    {steamPreviewState === "error" ? "Couldn't download this Workshop video." : "Downloading wallpaper…"}
                   </div>
                 )
               ) : selected.mediaKind === "video" ? (
@@ -210,7 +233,6 @@ export function ImageViewer({
             <section className="viewer-section">
               <div className="viewer-section-heading"><h3>Description</h3></div>
               <p className="viewer-description">{selected.description || (selected.source === "Wallpaper Engine" ? "This Workshop item has no description." : "This provider doesn't supply a separate post description.")}</p>
-              {isWallpaperEngine && <p className="viewer-description">The original Workshop video is downloaded temporarily for this preview and removed when you close it.</p>}
             </section>
 
             <section className="viewer-section viewer-tag-section">
