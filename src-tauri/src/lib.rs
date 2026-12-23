@@ -843,6 +843,9 @@ async fn autocomplete_tags(
     let client = manager.build_booru_client(&wireguard)?;
     let mut suggestions = Vec::new();
     pace_provider(&source, config.rate_limit_ms).await;
+    static AUTOCOMPLETE_REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
+    let permits = AUTOCOMPLETE_REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
+    let _permit = permits.acquire().await.map_err(|_| "Autocomplete request queue is unavailable.".to_string())?;
 
     if source == "Wallpaper Engine" {
         return steam_workshop::autocomplete_tags(&client, &query).await;
