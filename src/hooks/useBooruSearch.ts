@@ -94,7 +94,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       setValidationMessage("Danbooru only supports searches with 2 or fewer tags.");
       return;
     }
-    lastSubmission.current = `${value}\u0000${clean}`;
+    lastSubmission.current = `${nextSource}\u0000${clean}`;
     setSearchRevision(revision => revision + 1);
   }, [showForYou, submittedQuery, source, settings.sources]);
 
