@@ -393,10 +393,15 @@ fn post_from_details(listing: &WorkshopListing, detail: &Value) -> Option<BooruP
         file_url.as_str()
     };
     let detected_type = super::media_extension(extension_source);
+    // Wallpaper Engine's Video tag is the authoritative type filter. Never
+    // surface Scene (.pkg) or Web (.html) wallpapers in this source.
+    if !display_tags.iter().any(|tag| tag.eq_ignore_ascii_case("Video")) {
+        return None;
+    }
     let file_type = if matches!(detected_type.as_str(), "MP4" | "WEBM") {
         detected_type
     } else {
-        "VIDEO".to_string()
+        return None;
     };
 
     let rating = if tags.iter().any(|tag| tag == "mature") {
@@ -1059,6 +1064,42 @@ mod desktop {
         );
         Ok(destination.to_string_lossy().into_owned())
     }
+
+    pub(super) async fn preview_steam_workshop_item_impl(
+        app: AppHandle,
+        published_file_id: String,
+    ) -> Result<String, String> {
+        let cache_root = app.path().app_cache_dir()
+            .map_err(|error| format!("Could not locate the temporary preview cache: {error}"))?
+            .join("steam-workshop-preview");
+        std::fs::create_dir_all(&cache_root)
+            .map_err(|error| format!("Could not prepare the preview cache: {error}"))?;
+        let destination = cache_root.join(format!("{}-{}.mp4", published_file_id, Uuid::new_v4()));
+        download_steam_workshop_item_impl(
+            app,
+            published_file_id,
+            destination.to_string_lossy().into_owned(),
+        ).await
+    }
+
+    pub(super) fn cleanup_steam_workshop_preview_impl(
+        app: AppHandle,
+        path: String,
+    ) -> Result<(), String> {
+        let cache_root = app.path().app_cache_dir()
+            .map_err(|error| format!("Could not locate the temporary preview cache: {error}"))?
+            .join("steam-workshop-preview");
+        let path = PathBuf::from(path);
+        if !path.starts_with(&cache_root) {
+            return Err("Refusing to remove a file outside MIRU's temporary preview cache.".into());
+        }
+        match std::fs::remove_file(&path) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(format!("Could not remove the temporary Workshop preview: {error}")),
+        }
+    }
+
 }
 
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
@@ -1092,6 +1133,30 @@ pub(super) async fn download_steam_workshop_item(
     path: String,
 ) -> Result<String, String> {
     desktop::download_steam_workshop_item_impl(app, published_file_id, path).await
+}
+
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+#[tauri::command]
+pub(super) async fn steam_workshop_preview(app: AppHandle, published_file_id: String) -> Result<String, String> {
+    desktop::preview_steam_workshop_item_impl(app, published_file_id).await
+}
+
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+#[tauri::command]
+pub(super) fn steam_workshop_preview_cleanup(app: AppHandle, path: String) -> Result<(), String> {
+    desktop::cleanup_steam_workshop_preview_impl(app, path)
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+#[tauri::command]
+pub(super) async fn steam_workshop_preview(_app: AppHandle, _published_file_id: String) -> Result<String, String> {
+    Err("Steam Workshop previews are currently available in MIRU desktop builds.".into())
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+#[tauri::command]
+pub(super) fn steam_workshop_preview_cleanup(_app: AppHandle, _path: String) -> Result<(), String> {
+    Ok(())
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
