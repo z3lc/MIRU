@@ -163,7 +163,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
 
   useEffect(() => {
     if (appliedIdentity.current === identity) return;
-    viewCache.current.set(appliedIdentity.current, { page, posts, errors, pagination, knownPages });
+    setBounded(viewCache.current, appliedIdentity.current, { page, posts, errors, pagination, knownPages }, MAX_CACHED_SEARCH_VIEWS);
     appliedIdentity.current = identity;
     navigationLock.current = false;
     const cachedView = viewCache.current.get(identity);
@@ -253,7 +253,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
         setPosts(found); setErrors(resultErrors); setPagination(nextPagination);
         if (found.length) setKnownPages(current => current.includes(page) ? current : [...current, page].sort((a, b) => a - b));
         const bucket = pageCache.current.get(identity) ?? new Map();
-        bucket.set(page, { posts: found, errors: resultErrors, pagination: nextPagination }); pageCache.current.set(identity, bucket);
+        setBounded(bucket, page, { posts: found, errors: resultErrors, pagination: nextPagination }, MAX_CACHED_SEARCH_PAGES); setBounded(pageCache.current, identity, bucket, MAX_CACHED_SEARCH_VIEWS);
       } catch (error) {
         if (!cancelled) { processedRevision.current = searchRevision; console.error("MIRU search failed:", error); setErrors(["Search failed. Check the app console for details."]); setPagination(emptyPagination(page)); }
       } finally {
