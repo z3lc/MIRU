@@ -183,7 +183,6 @@ export function ImageViewer({
                     controls
                     autoPlay
                     muted
-                    loop
                     playsInline
                     preload="auto"
                     poster={imageFor(selected)}
