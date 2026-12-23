@@ -1352,50 +1352,99 @@ fn source_credentials_present(source: String) -> Result<bool, String> {
 
 #[tauri::command]
 async fn source_test_connection(app: AppHandle, source: String, credentials: Value) -> Result<String, String> {
+    let config_dir = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
+    let config = booru_config::load(&source, config_dir.as_deref())?;
+    if matches!(config.adapter.as_str(), "bing" | "steam") {
+        return Ok("This source uses a specialised feed and does not need account testing.".into());
+    }
+
     let saved = load_source_credentials(&source).unwrap_or_else(|_| serde_json::json!({}));
     let mut credentials = credentials;
     if let (Some(saved), Some(provided)) = (saved.as_object(), credentials.as_object_mut()) {
-        for (key, value) in saved { if provided.get(key).is_none_or(|v| v.as_str().unwrap_or("").is_empty()) { provided.insert(key.clone(), value.clone()); } }
+        for (key, value) in saved {
+            if provided.get(key).is_none_or(|value| value.as_str().unwrap_or("").is_empty()) {
+                provided.insert(key.clone(), value.clone());
+            }
+        }
     }
-    let (base, endpoint) = match source.as_str() {
-        "Danbooru" => ("https://danbooru.donmai.us", "/posts.json"),
-        "Gelbooru" | "TBIB" => (if source == "Gelbooru" { "https://gelbooru.com" } else { "https://tbib.org" }, "/index.php"),
-        "Rule34" => ("https://api.rule34.xxx", "/index.php"),
-        "e621" => ("https://e621.net", "/posts.json"), "e926" => ("https://e926.net", "/posts.json"),
-        "Wallhaven" => ("https://wallhaven.cc", "/api/v1/search"),
-        "Yande.re" => ("https://yande.re", "/post.json"), "Konachan" => ("https://konachan.com", "/post.json"),
-        "Safebooru" => ("https://safebooru.org", "/index.php"),
-        "Sakugabooru" => ("https://www.sakugabooru.com", "/post.json"), _ => return Err("Unknown source.".into()),
-    };
-    if source == "Rule34" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) { return Err("Rule34 requires a User ID and API key.".into()); }
-    if source == "Gelbooru" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) { return Err("Gelbooru requires a User ID and API key.".into()); }
+    for field in &config.required_credentials {
+        if credentials.get(field).and_then(Value::as_str).unwrap_or("").is_empty() {
+            return Err(format!("{} requires {}.", source, field));
+        }
+    }
+
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(15))?;
-    let mut request = client.get(format!("{base}{endpoint}"));
-    match source.as_str() {
-        "Danbooru" => { request = request.query(&[("limit", "1")]); if let (Some(user), Some(key)) = (credentials["username"].as_str(), credentials["apiKey"].as_str()) { let value = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{key}")); request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {value}")); } },
-        "Gelbooru" | "Rule34" | "TBIB" | "Safebooru" => { request = request.query(&[("page", "dapi"), ("s", "post"), ("q", "index"), ("json", "1"), ("limit", "1")]);
-            if let Some(uid) = credentials["userId"].as_str() { request = request.query(&[("user_id", uid)]); }
-            if let Some(key) = credentials["apiKey"].as_str() { request = request.query(&[("api_key", key)]); }
-        },
-        "e621" => { request = request.query(&[("limit", "1")]); if let (Some(user), Some(key)) = (credentials["username"].as_str(), credentials["apiKey"].as_str()) { let v = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{key}")); request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {v}")); } },
-        "Wallhaven" => { request = request.query(&[("per_page", "1"), ("purity", "100")]); if let Some(key) = credentials["apiKey"].as_str() { request = request.query(&[("apikey", key)]); } },
-        _ => { request = request.query(&[("limit", "1")]); }
+    let client = manager.build_booru_client(&wireguard)?;
+    let mut request = client.get(format!("{}{}", config.base_url, config.posts_path));
+
+    match config.adapter.as_str() {
+        "gelbooru" => {
+            request = request.query(&[
+                ("page", "dapi"), ("s", "post"), ("q", "index"),
+                ("json", "1"), ("limit", "1"), ("pid", "0"),
+            ]);
+        }
+        "wallhaven" => {
+            request = request.query(&[("per_page", "1"), ("purity", "100")]);
+        }
+        _ => {
+            request = request.query(&[("limit", "1"), ("page", "1")]);
+        }
     }
-    let response = request.send().await.map_err(|_| "Network request failed. Check your connection.".to_string())?;
+
+    if config.auth == "basic" {
+        let username = credentials["username"].as_str().unwrap_or("");
+        let secret = credentials["password"].as_str().filter(|value| !value.is_empty())
+            .unwrap_or_else(|| credentials["apiKey"].as_str().unwrap_or(""));
+        if !username.is_empty() && !secret.is_empty() {
+            let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{secret}"));
+            request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {encoded}"));
+        }
+    } else if config.auth == "query" && config.adapter != "wallhaven" {
+        let user_id = credentials["userId"].as_str().unwrap_or("");
+        let api_key = credentials["apiKey"].as_str().unwrap_or("");
+        if !user_id.is_empty() { request = request.query(&[("user_id", user_id)]); }
+        if !api_key.is_empty() { request = request.query(&[("api_key", api_key)]); }
+    }
+    if config.adapter == "wallhaven" {
+        let api_key = credentials["apiKey"].as_str().unwrap_or("");
+        if !api_key.is_empty() { request = request.query(&[("apikey", api_key)]); }
+    }
+    if config.referer {
+        request = request.header(reqwest::header::REFERER, format!("{}/", config.base_url));
+    }
+
+    let response = request.send().await
+        .map_err(|_| "Network request failed. Check your connection.".to_string())?;
     let status = response.status();
-    if status.is_success() {
-        let bytes = response.bytes().await.map_err(|_| "Could not read the API response.".to_string())?;
-        let value: Value = serde_json::from_slice(&bytes).map_err(|_| "Provider returned an invalid API response.".to_string())?;
-        if let Some(message) = value.as_str() { if message.to_lowercase().contains("auth") || message.to_lowercase().contains("key") { return Err("Authentication failed. Check the credentials and account permissions.".into()); } return Err("Provider returned an API error instead of post data.".into()); }
-        if value.get("success").and_then(Value::as_bool) == Some(false) { return Err("Provider reported an API error.".into()); }
-        Ok("Connection successful.".into())
+    if status.as_u16() == 401 || status.as_u16() == 403 {
+        return Err("Authentication failed or access was denied. Check the credentials and account permissions.".into());
     }
-    else if status.as_u16() == 401 || status.as_u16() == 403 { Err("Authentication failed or access was denied. Check the credentials and account permissions.".into()) }
-    else if status.as_u16() == 429 || status.as_u16() == 503 { Err("Provider rate limit reached or service temporarily unavailable.".into()) }
-    else if status.is_server_error() { Err(format!("Provider service error (HTTP {status}).")) }
-    else { Err(format!("Provider rejected the connection test (HTTP {status}).")) }
+    if status.as_u16() == 429 || status.as_u16() == 503 {
+        return Err("Provider rate limit reached or service temporarily unavailable.".into());
+    }
+    if !status.is_success() {
+        return Err(format!("Provider rejected the connection test (HTTP {status})."));
+    }
+
+    let body = response.text().await
+        .map_err(|_| "Could not read the API response.".to_string())?;
+    if body.trim().is_empty() {
+        return Ok("Connection successful. The provider returned an empty result.".into());
+    }
+    let value: Value = serde_json::from_str(&body)
+        .map_err(|_| "Provider returned an invalid API response.".to_string())?;
+    if let Some(message) = value.as_str() {
+        if message.to_lowercase().contains("auth") || message.to_lowercase().contains("key") {
+            return Err("Authentication failed. Check the credentials and account permissions.".into());
+        }
+        return Err("Provider returned an API error instead of post data.".into());
+    }
+    if value.get("success").and_then(Value::as_bool) == Some(false) {
+        return Err("Provider reported an API error.".into());
+    }
+    Ok("Connection successful.".into())
 }
 
 fn cache_filename(source: &str, tags: &str, page: u32, source_options: &std::collections::HashMap<String, std::collections::HashMap<String, String>>, nsfw: bool) -> String {
