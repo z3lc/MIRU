@@ -98,7 +98,7 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     }
     let url = reqwest::Url::parse(&config.base_url)
         .map_err(|_| format!("{} has an invalid base_url.", config.name))?;
-    if !matches!(url.scheme(), "https" | "http") || url.host_str().is_none() || url.username() != "" || url.password().is_some() {
+    if url.scheme() != "https" || url.host_str().is_none() || url.username() != "" || url.password().is_some() || url.port_or_known_default() != Some(443) {
         return Err(format!("{} must use an HTTP(S) base_url without embedded credentials.", config.name));
     }
     if !config.posts_path.starts_with('/') || config.posts_path.starts_with("//") {
