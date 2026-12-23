@@ -39,7 +39,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
             <div className="context-divider" />
 
             {contextMenu.post.source !== "Wallpaper Engine" && contextMenu.post.artist && contextMenu.post.artist !== "unknown" && <button type="button" onClick={() => { toggleFollowArtist(contextMenu.post); setContextMenu(null); }}>
-              <UserRound aria-hidden="true" />
+              <span className="miru-symbol" aria-hidden="true">person</span>
               {isFollowingArtist(contextMenu.post.artist) ? "Unfollow artist" : "Follow artist"}
             </button>}
 
@@ -49,7 +49,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <Check aria-hidden="true" />
+              <span className="miru-symbol" aria-hidden="true">check</span>
               {saved.includes(postKey(contextMenu.post)) ? "Remove saved status" : "Mark as Saved"}
             </button>
 
@@ -59,7 +59,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <Download aria-hidden="true" />
+              <span className="miru-symbol" aria-hidden="true">download</span>
               {contextMenu.post.source === "Wallpaper Engine" ? "Download video" : "Save image"}
               <small>Download</small>
             </button>
@@ -70,7 +70,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
     setContextMenu(null);
   }}
 >
-  <CloudUpload aria-hidden="true" />
+  <span className="miru-symbol" aria-hidden="true">cloud_upload</span>
   Add to PhotoPrism
   <small>Upload original</small>
 </button>}
@@ -81,7 +81,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <Heart aria-hidden="true" />
+              <span className="miru-symbol" aria-hidden="true">favorite</span>
               {favourites.includes(postKey(contextMenu.post))
                 ? "Remove favourite"
                 : "Add to favourites"}
@@ -97,7 +97,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <ExternalLink aria-hidden="true" />
+              <span className="miru-symbol" aria-hidden="true">open_in_new</span>
               {contextMenu.post.source === "Wallpaper Engine" ? "Open thumbnail" : "Open full image"}
             </button>
 
@@ -111,7 +111,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <FileText aria-hidden="true" />
+              <span className="miru-symbol" aria-hidden="true">description</span>
               View original post
             </button>
 
@@ -121,7 +121,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <Copy aria-hidden="true" />
+              <span className="miru-symbol" aria-hidden="true">content_copy</span>
               Copy image URL
             </button>
 
@@ -131,7 +131,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
               className="context-danger"
               onClick={() => hidePost(contextMenu.post)}
             >
-              <EyeOff aria-hidden="true" />
+              <span className="miru-symbol" aria-hidden="true">visibility_off</span>
               Hide this post
             </button>
           </div>
