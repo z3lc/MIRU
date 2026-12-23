@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { displayMediaUrl, imageReferrerPolicy } from "../lib/media";
 import type { Download } from "../types/download";
 export type { Download } from "../types/download";
 
@@ -30,16 +29,31 @@ function DownloadToastItem({ download, onOpen, onDismiss }: { download: Download
   }, [complete, failed, download.path, onDismiss]);
 
   const progress = download.totalBytes ? Math.min(100, (download.downloadedBytes / download.totalBytes) * 100) : 0;
+  const openOnKey = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onOpen();
+    }
+  };
   return (
-    <article className={`download-toast ${exiting ? "exiting" : ""}`}>
-      <img src={displayMediaUrl(download.previewUrl, download.source)} referrerPolicy={imageReferrerPolicy(displayMediaUrl(download.previewUrl, download.source))} alt="" />
+    <article
+      className={`download-toast ${exiting ? "exiting" : ""}`}
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={openOnKey}
+      aria-label={`Open downloads: ${download.name}`}
+    >
+      <span className={`download-toast-icon ${complete ? "complete" : failed ? "failed" : ""}`}>
+        <span className="miru-symbol" aria-hidden="true">{complete ? "check_circle" : failed ? "error" : "download"}</span>
+      </span>
       <div className="download-toast-info">
         <strong>{download.name}</strong>
         <span>{uploaded ? "Added to PhotoPrism" : complete ? "Download complete" : failed ? download.destination === "PhotoPrism" ? "PhotoPrism upload failed" : "Download failed" : uploading ? "Uploading to PhotoPrism..." : download.totalBytes ? `${Math.round(progress)}% downloaded` : "Downloading..."}</span>
         <div className="download-toast-progress"><div className={complete ? "complete" : failed ? "failed" : ""} style={{ width: complete ? "100%" : `${progress}%` }} /></div>
       </div>
-      <button className="download-toast-action" onClick={() => { if (complete || failed) onDismiss(download.path); else onOpen(); }} title={complete || failed ? "Dismiss" : "Open downloads"}>
-        {complete ? "✓" : failed ? "×" : "↗"}
+      <button className="download-toast-action" onClick={event => { event.stopPropagation(); onDismiss(download.path); }} title="Dismiss notification" aria-label="Dismiss notification">
+        <span className="miru-symbol" aria-hidden="true">close</span>
       </button>
     </article>
   );
