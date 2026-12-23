@@ -31,7 +31,17 @@ export function GalleryPage({availableSources,validationMessage,source,settings,
   return (
     <>
 <div className="gallery-toolbar">
-<nav className="source-bar">
+<nav
+  className="source-bar"
+  aria-label="Booru sources"
+  onWheel={(event) => {
+    const bar = event.currentTarget;
+    if (bar.scrollWidth > bar.clientWidth && Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      event.preventDefault();
+      bar.scrollLeft += event.deltaY;
+    }
+  }}
+>
             <button
               className={allSelected ? "source active" : "source"}
               onClick={() => changeSource("All")}
