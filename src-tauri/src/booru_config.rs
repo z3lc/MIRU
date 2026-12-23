@@ -78,7 +78,13 @@ fn normalize_config(config: &mut BooruConfig) {
         }
     }
     if config.authenticated && config.auth == "none" {
-        config.auth = if config.pass_needed || (config.api_key_needed && matches!(config.adapter.as_str(), "danbooru" | "e621")) { "basic".into() } else { "query".into() };
+        config.auth = if config.adapter == "moebooru" && config.api_key_needed {
+            "moebooru".into()
+        } else if config.pass_needed || (config.api_key_needed && matches!(config.adapter.as_str(), "danbooru" | "e621")) {
+            "basic".into()
+        } else {
+            "query".into()
+        };
     }
 }
 
@@ -113,7 +119,7 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
             return Err(format!("{} has an invalid media host: {host}", config.name));
         }
     }
-    if !matches!(config.auth.as_str(), "none" | "basic" | "query") {
+    if !matches!(config.auth.as_str(), "none" | "basic" | "query" | "moebooru") {
         return Err(format!("{} uses an unsupported auth mode.", config.name));
     }
     for field in config.credentials.iter().chain(config.required_credentials.iter()) {
@@ -131,6 +137,9 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     }
     if config.auth == "query" && !config.credentials.contains(&"apiKey".into()) {
         return Err(format!("{} query auth needs an API key field.", config.name));
+    }
+    if config.auth == "moebooru" && (!config.credentials.contains(&"username".into()) || !config.credentials.contains(&"apiKey".into())) {
+        return Err(format!("{} Moebooru auth needs a username and password hash (stored in the API key field).", config.name));
     }
     Ok(())
 }
