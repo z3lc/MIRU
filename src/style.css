@@ -1317,7 +1317,7 @@ a { color: inherit; }
 }
 .night-mode .gallery-image,
 .night-mode .gallery-video {
-  filter: brightness(calc(1 - var(--night-dim, 45%) / 100));
+  filter: brightness(var(--night-brightness, .55));
 }
 .compact-gallery .gallery {
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
