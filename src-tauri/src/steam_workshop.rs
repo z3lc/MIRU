@@ -329,6 +329,11 @@ fn original_steam_preview_url(value: &str) -> String {
     url.to_string()
 }
 
+fn is_supported_video_wallpaper(tags: &[String], file_type: &str) -> bool {
+    tags.iter().any(|tag| tag.eq_ignore_ascii_case("Video"))
+        && matches!(file_type, "MP4" | "WEBM")
+}
+
 fn parse_resolution(tags: &[String]) -> (u32, u32) {
     for tag in tags {
         let lower = tag.to_lowercase();
@@ -393,16 +398,12 @@ fn post_from_details(listing: &WorkshopListing, detail: &Value) -> Option<BooruP
         file_url.as_str()
     };
     let detected_type = super::media_extension(extension_source);
-    // Wallpaper Engine's Video tag is the authoritative type filter. Never
-    // surface Scene (.pkg) or Web (.html) wallpapers in this source.
-    if !display_tags.iter().any(|tag| tag.eq_ignore_ascii_case("Video")) {
+    // Wallpaper Engine's Video tag and actual file extension must both agree.
+    // This excludes Scene (.pkg) and Web (.html) wallpapers.
+    if !is_supported_video_wallpaper(&display_tags, &detected_type) {
         return None;
     }
-    let file_type = if matches!(detected_type.as_str(), "MP4" | "WEBM") {
-        detected_type
-    } else {
-        return None;
-    };
+    let file_type = detected_type;
 
     let rating = if tags.iter().any(|tag| tag == "mature") {
         "explicit"
@@ -1211,6 +1212,20 @@ mod tests {
         );
         let unrelated = "https://example.com/image.jpg?imw=300";
         assert_eq!(original_steam_preview_url(unrelated), unrelated);
+    }
+
+    #[test]
+    fn only_accepts_video_tagged_mp4_and_webm_wallpapers() {
+        let video_tags = vec!["Wallpaper".into(), "Video".into()];
+        let scene_tags = vec!["Wallpaper".into(), "Scene".into()];
+        let web_tags = vec!["Wallpaper".into(), "Web".into()];
+
+        assert!(is_supported_video_wallpaper(&video_tags, "MP4"));
+        assert!(is_supported_video_wallpaper(&video_tags, "WEBM"));
+        assert!(!is_supported_video_wallpaper(&video_tags, "PKG"));
+        assert!(!is_supported_video_wallpaper(&video_tags, "HTML"));
+        assert!(!is_supported_video_wallpaper(&scene_tags, "MP4"));
+        assert!(!is_supported_video_wallpaper(&web_tags, "WEBM"));
     }
 
     #[test]
