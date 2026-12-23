@@ -61,7 +61,7 @@ gallery source selector after the next app restart.
 ## Fields
 
 - `name`: unique source name shown in MIRU.
-- `url` (or `base_url`): site origin, without credentials.
+- `url` (or `base_url`): HTTPS site origin, without credentials or a non-standard port.
 - `posts_path`: API path beginning with `/`.
 - `adapter`: one of the supported adapters above.
 - `description`, `limitation`: source information shown in Settings.
