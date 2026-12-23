@@ -59,6 +59,7 @@ gallery source selector after the next app restart.
 - `philomena`: Philomena v1 image search and tag search APIs (for example Derpibooru and Ponybooru).
 - `booru_on_rails`: Booru-on-Rails v3 post and tag search APIs (for example Twibooru).
 - `anime_pictures`: Anime-Pictures v3 post search and result counts; gallery media currently uses generated previews and prefix autocomplete is not available.
+- `sankaku`: Sankaku API v2 keyset search and tag lookup with per-tag post counts.
 - `bing` and `steam`: reserved for MIRU's built-in special integrations.
 
 ## Fields
