@@ -11,7 +11,7 @@ const LEGACY_SOURCES = ["Danbooru", "Yande.re", "Konachan", "Safebooru"];
 const VERIFIED_SOURCES = new Set(["Danbooru", "Yande.re", "Konachan", "Safebooru", "TBIB", "Genboard", "Sakugabooru", "Xbooru"]);
 const NOT_WORKING_SOURCES = new Set<string>([]);
 const PROVIDER_GROUPS = [
-  { title: "Anime", description: "Anime illustrations, characters, series and general booru archives.", sources: ["Danbooru", "Yande.re", "Konachan", "Konachan.net", "Anime-Pictures.net", "Sankaku Complex", "Idol Complex", "Safebooru", "Safebooru.donmai.us", "IIBooru", "Gelbooru", "Rule34", "TBIB", "Xbooru", "Genboard", "HypnoHub"] },
+  { title: "Anime", description: "Anime illustrations, characters, series and general booru archives.", sources: ["Danbooru", "Yande.re", "Konachan", "Anime-Pictures.net", "Sankaku Complex", "Idol Complex", "Safebooru", "IIBooru", "Gelbooru", "Rule34", "TBIB", "Xbooru", "Genboard", "HypnoHub"] },
   { title: "Furry", description: "Furry-focused artwork and detailed character tagging.", sources: ["e621", "e926"] },
   { title: "Ponies", description: "Pony-focused art archives with detailed community tagging.", sources: ["Derpibooru", "Ponybooru", "Twibooru"] },
   { title: "Video & animation", description: "Animation-focused archives and moving-image sources.", sources: ["Sakugabooru"] },
