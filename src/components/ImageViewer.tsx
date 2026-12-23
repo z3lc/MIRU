@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { CloudUpload, ExternalLink, Heart } from "lucide-react";
+import { CloudUpload, ExternalLink, Heart, X } from "lucide-react";
 import type { BooruPost } from "../booru";
 import { imageReferrerPolicy, postKey } from "../lib/media";
 import { deactivateGalleryMediaPreviews } from "./GalleryMedia";
@@ -99,6 +99,15 @@ export function ImageViewer({
   }, [selected]);
 
   useEffect(() => {
+    if (!selected) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeViewer();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selected, closeViewer]);
+
+  useEffect(() => {
     if (!selected || selected.source !== "Wallpaper Engine") {
       setSteamPreview(null);
       setSteamPreviewState("idle");
@@ -151,6 +160,9 @@ export function ImageViewer({
 
   return (
     <div className="viewer" onClick={closeViewer}>
+      <button className="viewer-dismiss" type="button" onClick={closeViewer} aria-label="Close preview" title="Close preview (Esc)">
+        <X aria-hidden="true" />
+      </button>
       <section
         className="viewer-panel"
         role="dialog"
