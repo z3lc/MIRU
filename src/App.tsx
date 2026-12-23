@@ -235,7 +235,7 @@ const warpUiMessage =
       data-theme={settings.theme}
       
       style={{
-        "--night-dim": `${settings.nightDim}%`,
+        "--night-brightness": 1 - settings.nightDim / 100,
         "--wallpaper-dim": settings.wallpaperDim / 100,
         "--glass-blur": `${settings.glassBlur}px`,
       } as React.CSSProperties}
