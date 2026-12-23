@@ -449,8 +449,8 @@ fn post_from_details(listing: &WorkshopListing, detail: &Value) -> Option<BooruP
         width,
         height,
         file_type,
-        // Steam exposes a still Workshop thumbnail, not the actual video preview.
-        // The original MP4/WebM is retrieved only when the user downloads it.
+        // Keep the still Workshop image in the gallery; the real video is
+        // fetched only when the user opens the fullscreen viewer.
         media_kind: "image".into(),
         tag_categories: None,
         md5: None,
@@ -1090,7 +1090,13 @@ mod desktop {
             .map_err(|error| format!("Could not locate the temporary preview cache: {error}"))?
             .join("steam-workshop-preview");
         let path = PathBuf::from(path);
-        if !path.starts_with(&cache_root) {
+        let canonical_root = std::fs::canonicalize(&cache_root)
+            .map_err(|error| format!("Could not verify the temporary preview cache: {error}"))?;
+        let parent = path.parent()
+            .ok_or_else(|| "The temporary preview path is invalid.".to_string())?;
+        let canonical_parent = std::fs::canonicalize(parent)
+            .map_err(|error| format!("Could not verify the temporary preview path: {error}"))?;
+        if canonical_parent != canonical_root {
             return Err("Refusing to remove a file outside MIRU's temporary preview cache.".into());
         }
         match std::fs::remove_file(&path) {
