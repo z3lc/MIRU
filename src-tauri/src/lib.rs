@@ -607,7 +607,7 @@ fn normalize_tag_query(input: &str) -> String {
 
 
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct TagSuggestion {
     name: String,
@@ -791,6 +791,18 @@ async fn autocomplete_tags(
         return Ok(Vec::new());
     }
 
+    static TAG_AUTOCOMPLETE_CACHE: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, Vec<TagSuggestion>)>>> = std::sync::OnceLock::new();
+    let tag_cache = TAG_AUTOCOMPLETE_CACHE.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let cache_key = format!("{}:{}:{}", source, query, context_tags.join("\u{1f}"));
+    {
+        let cache = tag_cache.lock().await;
+        if let Some((created, suggestions)) = cache.get(&cache_key) {
+            if created.elapsed() < std::time::Duration::from_secs(120) {
+                return Ok(suggestions.clone());
+            }
+        }
+    }
+
     let config_dir = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
     let config = match booru_config::load(&source, config_dir.as_deref()) {
         Ok(config) => config,
@@ -960,6 +972,7 @@ async fn autocomplete_tags(
         }
     }
     }
+    tag_cache.lock().await.insert(cache_key, (std::time::Instant::now(), suggestions.clone()));
     Ok(suggestions)
 }
 
