@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Settings } from "../types/settings";
-import { SOURCES, SOURCE_INFO } from "../booru";
+import { SOURCES, SOURCE_INFO, type BooruDefinition } from "../booru";
 import { SteamWorkshopSettings } from "./SteamWorkshopSettings";
 
-type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) => void; toggleSource: (name:string)=>void; };
+type Props = { availableSources: string[]; booruConfigs: BooruDefinition[]; settings: Settings; updateSettings: (patch: Partial<Settings>) => void; toggleSource: (name:string)=>void; };
 type ProviderStatus = "verified" | "partial" | "not-working";
 const LABELS: Record<string, string> = { userId: "User ID", username: "Username", apiKey: "API key" };
 const LEGACY_SOURCES = ["Danbooru", "Yande.re", "Konachan", "Safebooru"];
@@ -29,8 +29,8 @@ function StatusBadge({ status }: { status: ProviderStatus }) {
   return <span className="provider-status partial"><span className="provider-status-symbol">−</span>Partial</span>;
 }
 
-function SourceConfig({ name, settings, updateSettings }: { name: string; settings: Settings; updateSettings: Props["updateSettings"] }) {
-  const fields = SOURCE_INFO[name]?.credentials ?? [];
+function SourceConfig({ name, settings, updateSettings, info }: { name: string; settings: Settings; updateSettings: Props["updateSettings"]; info?: { credentials?: string[] } }) {
+  const fields = info?.credentials ?? SOURCE_INFO[name]?.credentials ?? [];
   const [values, setValues] = useState<Record<string,string>>({});
   const [shown, setShown] = useState<Record<string,boolean>>({});
   const [saved, setSaved] = useState(false);
@@ -74,12 +74,12 @@ function SourceConfig({ name, settings, updateSettings }: { name: string; settin
   </div>;
 }
 
-export function SourcesSettings({ settings, updateSettings, toggleSource }: Props) {
+export function SourcesSettings({ availableSources, booruConfigs, settings, updateSettings, toggleSource }: Props) {
   const configClips = useRef<Record<string, HTMLDivElement | null>>({});
-  useEffect(() => { for (const name of SOURCES) configClips.current[name]?.toggleAttribute("inert", !(settings.sources[name] ?? LEGACY_SOURCES.includes(name))); }, [settings.sources]);
+  useEffect(() => { for (const name of availableSources) configClips.current[name]?.toggleAttribute("inert", !(settings.sources[name] ?? LEGACY_SOURCES.includes(name))); }, [settings.sources, availableSources]);
   const renderSource = (name: string) => {
     const enabled = settings.sources[name] ?? LEGACY_SOURCES.includes(name);
-    const info = SOURCE_INFO[name];
+    const info = booruConfigs.find(config => config.name === name) ?? SOURCE_INFO[name] ?? { description: "Custom provider loaded from your booru configuration folder." };
     const status = getProviderStatus(name);
     return <article className={`source-entry source-provider-card ${enabled ? "is-enabled" : ""}`} key={name}>
       <div className="source-provider-top">
@@ -88,21 +88,25 @@ export function SourcesSettings({ settings, updateSettings, toggleSource }: Prop
       </div>
       <p className="source-description">{info.description}</p>
       {info.limitation && <p className="source-limitation">{info.limitation}</p>}
-      <div className="source-config-clip" ref={element => { configClips.current[name] = element; }} aria-hidden={!enabled}><div className="source-config-inner"><SourceConfig name={name} settings={settings} updateSettings={updateSettings} /></div></div>
+      <div className="source-config-clip" ref={element => { configClips.current[name] = element; }} aria-hidden={!enabled}><div className="source-config-inner"><SourceConfig name={name} settings={settings} updateSettings={updateSettings} info={info} /></div></div>
     </article>;
   };
   return <>
     <div className="settings-page-heading"><span className="settings-eyebrow">YOUR BOORUS</span><h1>Sources</h1><p>Browse providers by category, manage which ones MIRU searches, and keep track of what you've tested.</p></div>
     <section className="settings-card source-manager-card">
       <div className="source-actions"><h2>Connected sources</h2><div>
-        <button onClick={() => updateSettings({ sources: Object.fromEntries(SOURCES.map(s => [s, true])) })}>Enable all</button>
-        <button onClick={() => updateSettings({ sources: Object.fromEntries(SOURCES.map(s => [s, false])) })}>Disable all</button>
+        <button onClick={() => updateSettings({ sources: Object.fromEntries(availableSources.map(s => [s, true])) })}>Enable all</button>
+        <button onClick={() => updateSettings({ sources: Object.fromEntries(availableSources.map(s => [s, false])) })}>Disable all</button>
       </div></div>
       <div className="provider-status-legend"><StatusBadge status="verified" /><span>Autocomplete and tags tested and working</span><StatusBadge status="partial" /><span>Basic provider works; some features may be incomplete</span><StatusBadge status="not-working" /><span>Currently failing tests</span></div>
       {PROVIDER_GROUPS.map(group => <section className="provider-group" key={group.title}>
         <header className="provider-group-heading"><div><h2>{group.title}</h2><p>{group.description}</p></div><span>{group.sources.length} providers</span></header>
-        <div className="provider-grid">{group.sources.filter(name => SOURCES.includes(name)).map(renderSource)}</div>
+        <div className="provider-grid">{group.sources.filter(name => availableSources.includes(name)).map(renderSource)}</div>
       </section>)}
+      {availableSources.filter(name => !PROVIDER_GROUPS.some(group => group.sources.includes(name))).length > 0 && <section className="provider-group">
+        <header className="provider-group-heading"><div><h2>Custom</h2><p>Providers loaded from your local booru configuration folder.</p></div><span>{availableSources.filter(name => !PROVIDER_GROUPS.some(group => group.sources.includes(name))).length} providers</span></header>
+        <div className="provider-grid">{availableSources.filter(name => !PROVIDER_GROUPS.some(group => group.sources.includes(name))).map(renderSource)}</div>
+      </section>}
     </section>
   </>;
 }
