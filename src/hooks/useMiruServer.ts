@@ -161,6 +161,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
       let baseline=readBaseline();
       const firstSync=!localStorage.getItem("miru-server-initialised");
       let local=snapshot();
+      const localAtSyncStart={...local};
       const pending:{namespace:string;key:string;value:string;deleted:boolean}[]=[];
       if(!firstSync) {
         const keys=new Set([...Object.keys(baseline),...Object.keys(local)]);
@@ -197,8 +198,16 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
         for(const change of mergedUpload.changes) applyChange(change);
         local=snapshot();
       }
+      const latestLocal=snapshot();
+      const nextBaseline={...localAtSyncStart};
+      for(const change of remote) {
+        if(change.namespace!=="localstorage") continue;
+        const currentValue=latestLocal[change.key];
+        if(typeof change.value==="string" && currentValue===change.value) nextBaseline[change.key]=currentValue;
+        else if(change.deleted && currentValue===undefined) delete nextBaseline[change.key];
+      }
       localStorage.setItem("miru-server-cursor",String(nextCursor));
-      localStorage.setItem("miru-server-baseline",JSON.stringify(local));
+      localStorage.setItem("miru-server-baseline",JSON.stringify(nextBaseline));
       setLastSync(Date.now()); setError(""); setPaired(true); setOnline(true); onlineRef.current=true;
     } catch(reason) {
       const message=String(reason);
