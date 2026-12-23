@@ -4,6 +4,7 @@ import { getTagSuggestions, getUserSuggestions, type TagSuggestion } from "../bo
 
 type Props = {
   source: string;
+  autocompleteSources: string[];
   searchTags: string[];
   tagDraft: string;
   setTagDraft: (value: string) => void;
@@ -38,7 +39,7 @@ function categoryLabel(category?: string | null) {
 }
 
 export function SearchBar({
-  source, searchTags, tagDraft, setTagDraft, inputRef, commitSearchTags,
+  source, autocompleteSources, searchTags, tagDraft, setTagDraft, inputRef, commitSearchTags,
   commitSearchTag, removeSearchTag, setSearchTags, setQuery, setPage,
   historyOpen, setHistoryOpen, recentSearches, removeRecentSearch, changeQuery, setShowForYou,
   setShowFavourites, setShowFollowing, submitSearch,
@@ -51,8 +52,8 @@ export function SearchBar({
   const requestSequence = useRef(0);
   const draftParts = tagDraft.trim().split(/\s+/).filter(Boolean);
   const currentToken = draftParts[draftParts.length - 1] ?? "";
-  const selectedSourceNames = source === "All" ? ["All"] : source.split("|");
-  const autocompleteSource = selectedSourceNames.length > 1 ? source : selectedSourceNames[0];
+  const selectedSourceNames = source === "All" ? autocompleteSources : source.split("|");
+  const autocompleteSource = selectedSourceNames.length > 1 ? selectedSourceNames.join("|") : selectedSourceNames[0] ?? "";
   const userMode = /^(?:user|profile):/i.test(currentToken);
   const userPrefix = currentToken.toLowerCase().startsWith("profile:") ? "profile:" : "user:";
   const autocompleteQuery = userMode ? currentToken.slice(userPrefix.length) : currentToken;
