@@ -790,19 +790,16 @@ async fn autocomplete_tags(
         return Ok(Vec::new());
     }
 
-    let (base, is_danbooru, is_safebooru, is_xbooru) = match source.as_str() {
-        "Danbooru" => ("https://danbooru.donmai.us", true, false, false),
-        "Safebooru.donmai.us" => ("https://safebooru.donmai.us", true, false, false),
-        "IIBooru" => ("https://iibooru.org", false, false, false),
-        "Yande.re" => ("https://yande.re", false, false, false),
-        "Konachan" => ("https://konachan.net", false, false, false),
-        "Sakugabooru" => ("https://www.sakugabooru.com", false, false, false),
-        "Genboard" => ("https://img.genshiken-itb.org", false, false, false),
-        "Safebooru" => ("https://safebooru.org", false, true, false),
-        "Xbooru" => ("https://xbooru.com", false, false, true),
-        "Wallpaper Engine" => ("https://steamcommunity.com", false, false, false),
-        _ => return Ok(Vec::new()),
+    let config_dir = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
+    let config = match booru_config::load(&source, config_dir.as_deref()) {
+        Ok(config) => config,
+        Err(_) => return Ok(Vec::new()),
     };
+    let base = config.base_url.as_str();
+    let is_danbooru = config.adapter == "danbooru";
+    let is_safebooru = config.adapter == "gelbooru" && source != "Xbooru";
+    let is_xbooru = source == "Xbooru";
+
 
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
