@@ -29,8 +29,9 @@ function StatusBadge({ status }: { status: ProviderStatus }) {
   return <span className="provider-status partial"><span className="provider-status-symbol">−</span>Partial</span>;
 }
 
-function SourceConfig({ name, settings, updateSettings, info }: { name: string; settings: Settings; updateSettings: Props["updateSettings"]; info?: { credentials?: string[] } }) {
+function SourceConfig({ name, settings, updateSettings, info }: { name: string; settings: Settings; updateSettings: Props["updateSettings"]; info?: { credentials?: string[]; required_credentials?: string[] } }) {
   const fields = info?.credentials ?? SOURCE_INFO[name]?.credentials ?? [];
+  const requiredFields = info?.required_credentials ?? [];
   const [values, setValues] = useState<Record<string,string>>({});
   const [shown, setShown] = useState<Record<string,boolean>>({});
   const [saved, setSaved] = useState(false);
@@ -65,7 +66,7 @@ function SourceConfig({ name, settings, updateSettings, info }: { name: string; 
       <label>Sort by<select value={options.sorting ?? "date_added"} onChange={event => setOption("sorting", event.target.value)}><option value="date_added">Recently added</option><option value="relevance">Relevance</option><option value="random">Random</option><option value="views">Views</option><option value="favorites">Favorites</option></select></label>
       <label>Colour filter<input value={options.colors ?? ""} placeholder="Optional hex colour, e.g. 660000" onChange={event => setOption("colors", event.target.value.replace(/[^0-9a-f]/gi, "").slice(0, 6))} /></label>
     </div>}
-    <div className="source-config-fields">{fields.map(field => <label key={field}>{LABELS[field] ?? field}
+    <div className="source-config-fields">{fields.map(field => <label key={field}>{LABELS[field] ?? field}{requiredFields.includes(field) && <small>Required</small>}
       <span className="source-secret-input"><input type={(field === "apiKey" || field === "password") && !shown[field] ? "password" : "text"} autoComplete="off" value={values[field] ?? ""} onChange={event => setValues(current => ({ ...current, [field]: event.target.value }))} placeholder={saved ? "Saved securely · enter to replace" : `Enter ${LABELS[field] ?? field}`} />
       {(field === "apiKey" || field === "password") && <button type="button" onClick={() => setShown(current => ({ ...current, [field]: !current[field] }))}>{shown[field] ? "Hide" : "Show"}</button>}</span>
     </label>)}</div>
