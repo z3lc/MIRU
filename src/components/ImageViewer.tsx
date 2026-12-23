@@ -16,11 +16,7 @@ const steamPreviewRequests = new Map<string, SteamPreviewRequest>();
 function acquireSteamPreview(postId: string) {
   let request = steamPreviewRequests.get(postId);
   if (!request) {
-    request = {
-      promise: Promise.resolve(""),
-      consumers: 0,
-      path: null,
-    };
+    request = { promise: Promise.resolve(""), consumers: 0, path: null };
     const current = request;
     current.promise = invoke<string>("steam_workshop_preview", { publishedFileId: postId })
       .then(path => {
@@ -79,9 +75,18 @@ type Props = {
 };
 
 export function ImageViewer({
-  selected, imageFor, closeViewer, moveViewer, changeQuery, submitSearch,
-  setShowForYou, setShowFavourites, setShowFollowing, setShowReverseImageSearch, toggleFavourite, favourites,
-  saveImage, addToPhotoPrism, openPostActions, isFollowingArtist, toggleFollowArtist,
+  selected,
+  imageFor,
+  closeViewer,
+  changeQuery,
+  submitSearch,
+  setShowForYou,
+  setShowFavourites,
+  setShowFollowing,
+  setShowReverseImageSearch,
+  toggleFavourite,
+  favourites,
+  addToPhotoPrism,
 }: Props) {
   const [steamPreview, setSteamPreview] = useState<{ postId: string; path: string; url: string } | null>(null);
   const [steamPreviewState, setSteamPreviewState] = useState<"idle" | "loading" | "error">("idle");
@@ -120,9 +125,39 @@ export function ImageViewer({
         }
       });
 
-    return (
+    return () => {
+      active = false;
+      preview.release();
+    };
+  }, [selected?.source, selected?.sourceId, selected?.id, steamPreviewRetry]);
+
+  if (!selected) return null;
+
+  const favourite = favourites.includes(postKey(selected));
+  const isWallpaperEngine = selected.source === "Wallpaper Engine";
+  const mediaUrl = isWallpaperEngine
+    ? (steamPreview?.postId === (selected.sourceId || String(selected.id)) ? steamPreview.url : "")
+    : imageFor(selected);
+
+  const searchFor = (tag: string) => {
+    const nextQuery = changeQuery(tag);
+    setShowForYou(false);
+    setShowFavourites(false);
+    setShowFollowing(false);
+    setShowReverseImageSearch(false);
+    closeViewer();
+    submitSearch(nextQuery);
+  };
+
+  return (
     <div className="viewer" onClick={closeViewer}>
-      <section className="viewer-panel" role="dialog" aria-modal="true" aria-label={`Post ${selected.id} from ${selected.source}`} onClick={event => event.stopPropagation()}>
+      <section
+        className="viewer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Post ${selected.id} from ${selected.source}`}
+        onClick={event => event.stopPropagation()}
+      >
         <div className="viewer-media-column">
           <div className="viewer-media-frame">
             {isWallpaperEngine ? (
@@ -161,22 +196,32 @@ export function ImageViewer({
             ) : selected.mediaKind === "video" ? (
               <video src={mediaUrl} controls autoPlay playsInline />
             ) : (
-              <img src={mediaUrl} referrerPolicy={imageReferrerPolicy(mediaUrl)} alt={selected.title || selected.tags.join(", ")} />
+              <img
+                src={mediaUrl}
+                referrerPolicy={imageReferrerPolicy(mediaUrl)}
+                alt={selected.title || selected.tags.join(", ")}
+              />
             )}
           </div>
         </div>
 
         <div className="viewer-quick-actions">
-          <button className={`viewer-action-favourite ${favourite ? "saved" : ""}`} onClick={() => toggleFavourite(selected)}>
-            <Heart aria-hidden="true" />{favourite ? "Favourited" : "Favourite"}
+          <button
+            className={`viewer-action-favourite ${favourite ? "saved" : ""}`}
+            onClick={() => toggleFavourite(selected)}
+          >
+            <Heart aria-hidden="true" />
+            {favourite ? "Favourited" : "Favourite"}
           </button>
           {selected.source !== "Wallpaper Engine" && (
             <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}>
-              <CloudUpload aria-hidden="true" />Save to PhotoPrism
+              <CloudUpload aria-hidden="true" />
+              Save to PhotoPrism
             </button>
           )}
           <a className="viewer-source-link" href={selected.postUrl} target="_blank" rel="noreferrer">
-            <ExternalLink aria-hidden="true" />View source
+            <ExternalLink aria-hidden="true" />
+            View source
           </a>
         </div>
 
