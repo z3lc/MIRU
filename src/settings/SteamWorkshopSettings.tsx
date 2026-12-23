@@ -1,7 +1,3 @@
-import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { Gamepad2, LogOut, QrCode, ShieldCheck } from "lucide-react";
 import { isIos } from "../lib/platform";
 
 type SteamAuthStatus = {
@@ -114,7 +110,7 @@ export function SteamWorkshopSettings({ compact = false }: { compact?: boolean }
     <section className={`settings-card steam-workshop-settings${compact ? " compact" : ""}`}>
       <div className="settings-card-heading">
         <div>
-          <h2 className="integration-heading"><Gamepad2 aria-hidden="true" /> Steam Workshop</h2>
+          <h2 className="integration-heading"><span className="miru-symbol" aria-hidden="true">sports_esports</span> Steam Workshop</h2>
           <p>Download original MP4 and WebM wallpapers from the Wallpaper Engine Workshop.</p>
         </div>
         <span className={`photoprism-status ${status === "connected" ? "connected" : status === "error" ? "error" : status === "waiting" || status === "connecting" ? "testing" : "idle"}`}>
@@ -132,7 +128,7 @@ export function SteamWorkshopSettings({ compact = false }: { compact?: boolean }
 
       {status === "connected" && (
         <div className="steam-workshop-connected">
-          <ShieldCheck aria-hidden="true" />
+          <span className="miru-symbol" aria-hidden="true">verified_user</span>
           <span>Connected{accountName ? ` as ${accountName}` : ""}. Your session is stored securely in the system keyring.</span>
         </div>
       )}
@@ -154,9 +150,9 @@ export function SteamWorkshopSettings({ compact = false }: { compact?: boolean }
         <small>{status === "connected" ? "Steam refresh token is kept in your OS keyring, never in MIRU settings or source code." : "No login is needed to search. Downloads will ask you to connect Steam if required."}</small>
         <div>
           {status === "connected" ? (
-            <button onClick={() => void disconnect()}><LogOut size={14} /> Disconnect</button>
+            <button onClick={() => void disconnect()}><span className="miru-symbol" style={{ fontSize: 14 }} aria-hidden="true">logout</span> Disconnect</button>
           ) : (
-            <button onClick={() => void connect()} disabled={status === "loading" || status === "connecting" || status === "waiting"}><QrCode size={14} /> {status === "waiting" ? "Waiting for Steam…" : "Connect with Steam QR"}</button>
+            <button onClick={() => void connect()} disabled={status === "loading" || status === "connecting" || status === "waiting"}><span className="miru-symbol" style={{ fontSize: 14 }} aria-hidden="true">qr_code_2</span> {status === "waiting" ? "Waiting for Steam…" : "Connect with Steam QR"}</button>
           )}
         </div>
       </div>}
