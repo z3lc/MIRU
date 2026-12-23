@@ -72,7 +72,7 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
                     {settings.blacklistedTags.map(tag => (
                       <span className="blacklist-tag" key={tag}>
                         {tag}
-                        <button onClick={() => removeBlacklistedTag(tag)}>
+                        <button type="button" aria-label={`Remove ${tag} from blacklist`} title="Remove tag" onClick={() => removeBlacklistedTag(tag)}>
                           ×
                         </button>
                       </span>
