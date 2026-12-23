@@ -608,7 +608,8 @@ struct TagSuggestion {
 
 async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u64> {
     let base = match source {
-        "Danbooru" | "Safebooru.donmai.us" => "https://safebooru.donmai.us",
+        "Danbooru" => "https://danbooru.donmai.us",
+        "Safebooru.donmai.us" => "https://safebooru.donmai.us",
         "IIBooru" => "https://iibooru.org",
         "Yande.re" => "https://yande.re",
         "Konachan" => "https://konachan.net",
@@ -981,7 +982,7 @@ async fn fetch_source(
     let url = format!("{base}{endpoint}");
     // Danbooru namespaces artist tags. Most Gelbooru/Moebooru/e621-style
     // APIs search artist tags by their plain tag name instead.
-    let provider_tags = if source == "Danbooru" {
+    let provider_tags = if api_type == "danbooru" {
         tags.to_string()
     } else {
         tags.split_whitespace().map(|tag| {
