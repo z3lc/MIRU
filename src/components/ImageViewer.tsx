@@ -100,6 +100,7 @@ export function ImageViewer({
 }: Props) {
   const [steamPreview, setSteamPreview] = useState<{ postId: string; path: string; url: string } | null>(null);
   const [steamPreviewState, setSteamPreviewState] = useState<"idle" | "loading" | "error">("idle");
+  const [steamPreviewRetry, setSteamPreviewRetry] = useState(0);
   const [steamPlaybackError, setSteamPlaybackError] = useState(false);
   const [steamPlaybackRetry, setSteamPlaybackRetry] = useState(0);
 
@@ -138,7 +139,7 @@ export function ImageViewer({
       active = false;
       preview.release();
     };
-  }, [selected?.source, selected?.sourceId, selected?.id]);
+  }, [selected?.source, selected?.sourceId, selected?.id, steamPreviewRetry]);
 
   if (!selected) return null;
 
@@ -200,7 +201,12 @@ export function ImageViewer({
                   </div>
                 ) : (
                   <div className="viewer-media-loading" role="status">
-                    {steamPreviewState === "error" ? "Couldn't download this Workshop video." : "Downloading wallpaper…"}
+                    {steamPreviewState === "error" ? (
+                      <>
+                        <p>Couldn't download this Workshop video.</p>
+                        <button type="button" onClick={() => setSteamPreviewRetry(value => value + 1)}>Retry download</button>
+                      </>
+                    ) : "Downloading wallpaper…"}
                   </div>
                 )
               ) : selected.mediaKind === "video" ? (
