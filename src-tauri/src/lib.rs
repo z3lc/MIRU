@@ -640,20 +640,17 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         }
     }
 
-    // Keep count requests to one per second per provider. Danbooru explicitly
-    // recommends around this sustained rate for API clients.
-    static COUNT_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
-    let last_requests = COUNT_LAST.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
-    {
-        let mut last_requests = last_requests.lock().await;
-        if let Some(last) = last_requests.get(source) {
-            let elapsed = last.elapsed();
-            if elapsed < std::time::Duration::from_secs(1) {
-                tokio::time::sleep(std::time::Duration::from_secs(1) - elapsed).await;
-            }
-        }
-        last_requests.insert(source.to_string(), std::time::Instant::now());
-    }
+    // Count endpoints are paced separately and cached; never hold the shared lock while waiting.
+    static COUNT_NEXT: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
+    let next_requests = COUNT_NEXT.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let delay = {
+        let mut next_requests = next_requests.lock().await;
+        let now = std::time::Instant::now();
+        let start_at = next_requests.get(source).copied().unwrap_or(now).max(now);
+        next_requests.insert(source.to_string(), start_at + std::time::Duration::from_secs(1));
+        start_at.saturating_duration_since(now)
+    };
+    if !delay.is_zero() { tokio::time::sleep(delay).await; }
 
     let response = if source == "Danbooru" || source == "Safebooru.donmai.us" {
         client.get(format!("{base}/counts/posts.json"))
