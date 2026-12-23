@@ -120,7 +120,7 @@ pub async fn fetch_original_uncached<R: Runtime>(
     app: tauri::AppHandle<R>,
     url: &reqwest::Url,
 ) -> Result<(Vec<u8>, String), String> {
-    if !permitted_url(url) {
+    if !permitted_url_for_app(&app, url) {
         return Err("Media URL is not permitted.".into());
     }
     let uri = format!("miru-media://localhost/{}", encode_component(url.as_str()));
@@ -407,6 +407,10 @@ mod tests {
         assert!(permitted_url(&reqwest::Url::parse("https://files.yande.re/image/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://assets.yande.re/image/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://cdn.donmai.us/original/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://iibooru.org/data/image/test.jpg").unwrap()));
+        let custom_hosts = vec!["media.custom-booru.example".to_string()];
+        assert!(permitted_url_with_hosts(&reqwest::Url::parse("https://media.custom-booru.example/image.jpg").unwrap(), &custom_hosts));
+        assert!(!permitted_url_with_hosts(&reqwest::Url::parse("http://media.custom-booru.example/image.jpg").unwrap(), &custom_hosts));
         assert!(permitted_url(&reqwest::Url::parse("https://wimg.rule34.xxx/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://img.genshiken-itb.org/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://img3.gelbooru.com/images/1/abc.jpg").unwrap()));
