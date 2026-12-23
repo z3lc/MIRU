@@ -38,7 +38,7 @@ export type SearchPagination = {
   endReached: boolean;
 };
 
-type BooruDefinition = { name: string; base_url: string; posts_path: string; adapter: string; description: string; limitation?: string; credentials: string[]; auth: string; rate_limit_ms?: number; referer?: boolean };
+export type BooruDefinition = { name: string; base_url: string; posts_path: string; adapter: string; description: string; limitation?: string; credentials: string[]; auth: string; rate_limit_ms?: number; referer?: boolean };
 const booruConfigFiles = import.meta.glob("./boorus/*.conf", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
 export const BOORU_CONFIGS: BooruDefinition[] = Object.values(booruConfigFiles).map(raw => JSON.parse(raw) as BooruDefinition);
 export const SOURCES = BOORU_CONFIGS.map(config => config.name);
