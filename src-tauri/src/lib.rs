@@ -1054,9 +1054,10 @@ async fn fetch_source(
     }
     if config.auth == "basic" {
         let username = credentials["username"].as_str().unwrap_or("");
-        let key = credentials["apiKey"].as_str().unwrap_or("");
-        if !username.is_empty() && !key.is_empty() {
-            let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{key}"));
+        let secret = credentials["password"].as_str().filter(|value| !value.is_empty())
+            .unwrap_or_else(|| credentials["apiKey"].as_str().unwrap_or(""));
+        if !username.is_empty() && !secret.is_empty() {
+            let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{secret}"));
             request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {encoded}"));
         }
     }
