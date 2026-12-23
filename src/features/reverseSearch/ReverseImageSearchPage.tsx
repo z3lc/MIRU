@@ -1,7 +1,3 @@
-import { useCallback, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
-import { Image, Loader2, Search, Upload } from "lucide-react";
 import type { BooruPost } from "../../booru";
 import { Gallery } from "../../components/Gallery";
 import type { Settings } from "../../types/settings";
@@ -92,24 +88,24 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
         onDrop={onDrop}>
         {loading ? (
           <div className="reverse-search-prompt">
-            <Loader2 className="reverse-search-spinner" aria-hidden="true" />
+            <span className="miru-symbol" aria-hidden="true">progress_activity</span>
             <h1>Searching IQDB</h1>
             <p>Finding matches and loading their original posts…</p>
             {filename && <span>{filename}</span>}
           </div>
         ) : (
           <div className="reverse-search-prompt">
-            <span className="reverse-search-icon"><Image aria-hidden="true" /></span>
+            <span className="reverse-search-icon"><span className="miru-symbol" aria-hidden="true">image</span></span>
             <h1>{posts.length ? "Search another image" : "Reverse Image Search"}</h1>
             <p>Drag a file or click <button className="reverse-search-inline-upload" onClick={() => void pickFile()}>here</button> to upload a file.</p>
             {filename && <span>{filename}</span>}
             <small>JPEG, PNG, GIF or WebP · up to 25 MB</small>
-            <button className="reverse-search-upload-button" onClick={() => void pickFile()}><Upload size={16} aria-hidden="true" /> Choose image</button>
+            <button className="reverse-search-upload-button" onClick={() => void pickFile()}><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">upload</span> Choose image</button>
           </div>
         )}
       </div>
       <div className="reverse-search-disclosure">
-        <Search size={14} aria-hidden="true" />
+        <span className="miru-symbol" style={{ fontSize: 14 }} aria-hidden="true">search</span>
         <span>Your image is uploaded to public IQDB for matching. IQDB does not index every MIRU provider, so coverage is limited to the sources in its catalogue. MIRU loads supported matches from their original booru so post details, tags and media work normally.</span>
       </div>
       {errors.length > 0 && <div className="reverse-search-errors" role="status">{errors.map((error, index) => <p key={index}>{error}</p>)}</div>}
