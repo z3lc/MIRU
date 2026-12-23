@@ -2196,6 +2196,16 @@ async fn iqdb_search_file(app: AppHandle, path: String, nsfw: bool) -> Result<Iq
     iqdb_search_bytes(app, image, filename, nsfw).await
 }
 
+#[tauri::command]
+fn list_booru_configs(app: AppHandle) -> Result<Vec<booru_config::BooruConfig>, String> {
+    let directory = app.path().app_config_dir()
+        .map_err(|error| format!("Could not locate MIRU's configuration directory: {error}"))?
+        .join("boorus");
+    std::fs::create_dir_all(&directory)
+        .map_err(|error| format!("Could not prepare the custom booru directory: {error}"))?;
+    booru_config::list(Some(&directory))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -2208,6 +2218,7 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
             search_boorus,
+            list_booru_configs,
             iqdb_search_image,
             iqdb_search_file,
             autocomplete_tags,
