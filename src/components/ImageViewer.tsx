@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { Hash } from "lucide-react";
+import { Hash, Download, CloudUpload, Heart, MoreHorizontal, X } from "lucide-react";
 import type { BooruPost } from "../booru";
 import { imageReferrerPolicy, postKey } from "../lib/media";
 import { deactivateGalleryMediaPreviews } from "./GalleryMedia";
@@ -163,18 +163,21 @@ export function ImageViewer({
       <section className="viewer-panel" role="dialog" aria-modal="true" aria-label={`Post ${selected.id} from ${selected.source}`} onClick={event => event.stopPropagation()}>
         <header className="viewer-header">
           <div className="viewer-heading">
-            <span className="viewer-eyebrow">POST</span>
-            {mediaUrl.startsWith("miru-favourite://") && <span className="viewer-offline-eyebrow">OFFLINE COPY</span>}
-            <div><h2>{selected.title || `#${selected.id}`}</h2><span>{selected.source}{selected.title ? ` · #${selected.id}` : ""}</span></div>
+            <div>
+              <h2>{selected.tags[0]?.replace(/_/g, " ") || selected.title || `#${selected.id}`}</h2>
+              <span>{selected.source}</span>
+            </div>
           </div>
           <div className="viewer-header-actions">
-            <a href={selected.postUrl} target="_blank" rel="noreferrer" className="viewer-original-link">Original post ↗</a>
-            <button className="viewer-close" onClick={closeViewer} aria-label="Close post">×</button>
+            <button className="viewer-close" onClick={closeViewer} aria-label="Close post" title="Close">
+              <X size={17} strokeWidth={1.8} aria-hidden="true" />
+            </button>
           </div>
         </header>
 
         <div className="viewer-layout">
           <div className="viewer-media-column">
+            <img className="viewer-media-ambient" src={imageFor(selected)} alt="" aria-hidden="true" />
             <div className="viewer-media-frame">
               {isWallpaperEngine ? (
                 mediaUrl && !steamPlaybackError ? (
@@ -249,10 +252,10 @@ export function ImageViewer({
             </section>
 
             <section className="viewer-actions">
-              <button className="viewer-action-primary" onClick={() => void saveImage(selected)}><span>↓</span><strong>Download</strong></button>
-              {selected.source !== "Wallpaper Engine" && <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}><span>☁</span><strong>Add to PhotoPrism</strong></button>}
-              <button className={`viewer-action-favourite ${favourite ? "saved" : ""}`} onClick={() => toggleFavourite(selected)}><span>{favourite ? "♥" : "♡"}</span>{favourite ? "Favourited" : "Add to favourites"}</button>
-              <button className="viewer-action-more" onClick={() => openPostActions(selected)}>More actions ···</button>
+              <button className="viewer-action-primary" onClick={() => void saveImage(selected)}><Download aria-hidden="true" /><strong>Download</strong></button>
+              {selected.source !== "Wallpaper Engine" && <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}><CloudUpload aria-hidden="true" /><strong>Add to PhotoPrism</strong></button>}
+              <button className={`viewer-action-favourite ${favourite ? "saved" : ""}`} onClick={() => toggleFavourite(selected)}><Heart aria-hidden="true" />{favourite ? "Favourited" : "Add to favourites"}</button>
+              <button className="viewer-action-more" onClick={() => openPostActions(selected)}><MoreHorizontal aria-hidden="true" />More actions</button>
             </section>
           </aside>
         </div>
