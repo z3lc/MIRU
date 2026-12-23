@@ -679,6 +679,11 @@ async fn count_tag_query(client: &Client, config: &booru_config::BooruConfig, so
             .header("client-type", "non-premium")
             .header("platform", "web-app");
     }
+    if config.adapter == "sankaku" {
+        request = request.header("api-version", "2")
+            .header("client-type", "non-premium")
+            .header("platform", "web-app");
+    }
     if config.adapter == "gelbooru" && config.auth == "query" {
         // Counts use the same secure credentials as ordinary DAPI searches.
         if let Ok(credentials) = load_source_credentials(source) {
