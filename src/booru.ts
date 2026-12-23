@@ -86,8 +86,9 @@ const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru",
 export type UserSuggestion = { name: string };
 
 export async function getUserSuggestions(source: string, query: string) {
-  if (source !== "All" && source !== "Danbooru") return [];
-  return invoke<UserSuggestion[]>("autocomplete_users", { source, query });
+  const providers = source === "All" ? ["Danbooru"] : source.split("|");
+  if (!providers.includes("Danbooru")) return [];
+  return invoke<UserSuggestion[]>("autocomplete_users", { source: "Danbooru", query });
 }
 
 export async function getTagSuggestions(source: string, query: string, contextTags: string[] = []) {
