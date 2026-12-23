@@ -16,8 +16,24 @@ export function useSettings() {
   useEffect(() => {
     const onRemote = (event: Event) => {
       if ((event as CustomEvent<{key:string}>).detail?.key !== "miru-settings") return;
-      try { const remote = JSON.parse(localStorage.getItem("miru-settings") || "{}"); setSettings(current => ({ ...current, ...remote })); }
-      catch { /* Ignore malformed remote preferences. */ }
+      try {
+        const remote:unknown = JSON.parse(localStorage.getItem("miru-settings") || "{}");
+        if (!remote || typeof remote !== "object" || Array.isArray(remote)) return;
+        const preferences = remote as Partial<Settings>;
+        setSettings(current => ({
+          ...current,
+          ...preferences,
+          sources: preferences.sources && typeof preferences.sources === "object"
+            ? { ...current.sources, ...preferences.sources }
+            : current.sources,
+          sourceOptions: preferences.sourceOptions && typeof preferences.sourceOptions === "object"
+            ? { ...current.sourceOptions, ...preferences.sourceOptions }
+            : current.sourceOptions,
+          blacklistedTags: Array.isArray(preferences.blacklistedTags)
+            ? preferences.blacklistedTags
+            : current.blacklistedTags,
+        }));
+      } catch { /* Ignore malformed remote preferences. */ }
     };
     window.addEventListener("miru-server-storage", onRemote);
     return () => window.removeEventListener("miru-server-storage", onRemote);
