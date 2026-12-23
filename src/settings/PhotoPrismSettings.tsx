@@ -6,7 +6,7 @@ export function PhotoPrismSettings({settings,status,password,passwordSaved,messa
     <section className="settings-card">
       <div className="settings-card-heading">
         <div>
-          <h2 className="integration-heading"><span className="miru-symbol" aria-hidden="true">images</span> PhotoPrism</h2>
+          <h2 className="integration-heading"><span className="miru-symbol" aria-hidden="true">photo_library</span> PhotoPrism</h2>
           <p>
             Send your favourite discoveries straight to your personal
             PhotoPrism library.
