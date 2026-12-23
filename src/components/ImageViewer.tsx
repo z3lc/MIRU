@@ -78,21 +78,6 @@ type Props = {
   toggleFollowArtist: (post: BooruPost) => void;
 };
 
-function formatFileSize(bytes?: number) {
-  if (!bytes || bytes <= 0) return "Unknown";
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function formatDate(value?: string | number) {
-  if (!value) return "Unknown";
-  const date = typeof value === "number"
-    ? new Date(value < 1e12 ? value * 1000 : value)
-    : new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
-}
-
 export function ImageViewer({
   selected, imageFor, closeViewer, moveViewer, changeQuery, submitSearch,
   setShowForYou, setShowFavourites, setShowFollowing, setShowReverseImageSearch, toggleFavourite, favourites,
