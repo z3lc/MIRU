@@ -81,7 +81,7 @@ export type TagSuggestion = {
   providers?: string[];
 };
 
-const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Konachan.net", "Safebooru", "Gelbooru", "Rule34", "TBIB", "Sakugabooru", "Genboard", "IIBooru", "Safebooru.donmai.us", "Xbooru", "HypnoHub", "Sankaku Complex", "Idol Complex", "Derpibooru", "Ponybooru", "Twibooru", "Wallpaper Engine"];
+const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "Sakugabooru", "Genboard", "IIBooru", "Xbooru", "HypnoHub", "Sankaku Complex", "Idol Complex", "Derpibooru", "Ponybooru", "Twibooru", "Wallpaper Engine"];
 
 export type UserSuggestion = { name: string };
 
