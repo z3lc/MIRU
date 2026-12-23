@@ -927,10 +927,12 @@ async fn autocomplete_tags(
             }
             let category = entry.get("category").or_else(|| entry.get("type"))
                 .map(|value| value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string()));
+            let count = entry.get("count").or_else(|| entry.get("post_count"))
+                .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()));
             suggestions.push(TagSuggestion {
                 name: name.to_string(),
                 category,
-                count: None,
+                count,
             });
             if suggestions.len() == 10 { break; }
         }
@@ -946,7 +948,7 @@ async fn autocomplete_tags(
     // Do not issue three extra post-count requests for those suggestions.
     // For other providers, enrich the strongest suggestions where supported.
     if !is_xbooru {
-    for suggestion in suggestions.iter_mut().take(3) {
+    for suggestion in suggestions.iter_mut().filter(|suggestion| suggestion.count.is_none()).take(3) {
         let mut tags = context.clone();
         if !tags.iter().any(|tag| tag.eq_ignore_ascii_case(&suggestion.name)) {
             tags.push(suggestion.name.clone());
@@ -1136,6 +1138,9 @@ async fn fetch_source(
     let data: Value = parse_provider_json(&body, source)
         .map_err(|error| format!("{error} (HTTP {status}, Content-Type: {content_type})"))?;
 
+    if data.is_object() && !["post", "data", "posts", "images"].iter().any(|key| data.get(*key).is_some()) {
+        return Err(format!("{source}: API returned an unexpected JSON object."));
+    }
     if let Some(message) = data.as_str() {
         if message.to_lowercase().contains("auth") || message.to_lowercase().contains("api key") { return Err("Authentication required or credentials rejected.".into()); }
         return Err("Provider returned an API error instead of post data.".into());
