@@ -21,9 +21,9 @@
   background: var(--accent-soft);
   color: var(--accent-bright);
 }
-.wg-heading-icon svg { width: 21px; height: 21px; stroke-width: 1.8; }
+.wg-heading-icon svg { width: 20px; height: 20px; stroke-width: 1.8; }
 .wg-heading-copy { min-width: 0; flex: 1; }
-.wg-heading-copy h2 { margin: 0; color: var(--text); font-size: 17px; font-weight: 760; letter-spacing: -.025em; }
+.wg-heading-copy h2 { margin: 0; color: var(--text); font-size: 16px; font-weight: 720; letter-spacing: -.025em; }
 .wg-heading-copy p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .wg-status-pill {
   display: inline-flex;
