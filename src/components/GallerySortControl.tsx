@@ -4,7 +4,7 @@ import type { GallerySortMode } from "../hooks/useGalleryPosts";
 const OPTIONS: Array<{ value: GallerySortMode; label: string; icon: string }> = [
   { value: "newest", label: "Newest first", icon: "schedule" },
   { value: "quality-high", label: "Highest quality", icon: "high_quality" },
-  { value: "quality-low", label: "Lowest quality", icon: "low_quality" },
+  { value: "quality-low", label: "Lowest quality", icon: "photo_size_select_small" },
   { value: "oldest", label: "Oldest first", icon: "history" },
 ];
 
