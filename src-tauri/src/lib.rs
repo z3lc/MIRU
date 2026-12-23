@@ -2300,10 +2300,11 @@ async fn iqdb_search_bytes(app: AppHandle, image: Vec<u8>, filename: String, nsf
     let candidates = parse_iqdb_candidates(&body)?;
     if candidates.is_empty() { return Ok(IqdbSearchResult { posts: Vec::new(), errors: Vec::new() }); }
 
+    let config_dir = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
     let tasks = candidates.into_iter().take(20).map(|candidate| {
         let client = client.clone();
+        let config_dir = config_dir.clone();
         async move {
-            let config_dir = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
             let result = fetch_source(&client, &candidate.source, &format!("id:{}", candidate.id), 1, std::collections::HashMap::new(), nsfw, config_dir.as_deref()).await;
             match result {
                 Ok(result) => result.posts.into_iter()
