@@ -291,17 +291,21 @@ fn extract_categories(post: &Value) -> Option<std::collections::HashMap<String, 
 }
 
 fn normalize_rating(post: &Value, source: &str) -> String {
+    normalize_rating_with_adapter(post, source, "")
+}
+
+fn normalize_rating_with_adapter(post: &Value, source: &str, adapter: &str) -> String {
     let raw = first_string(post, &["rating", "purity"]).trim().to_lowercase();
-    if source == "Wallhaven" {
+    if source == "Wallhaven" || adapter == "wallhaven" {
         return match raw.as_str() { "sfw" => "safe", "sketchy" => "questionable", "nsfw" => "explicit", _ => "unknown" }.into();
     }
-    match (source, raw.as_str()) {
-        ("Danbooru", "g") => "safe".into(),
-        ("Danbooru", "s" | "q") => "questionable".into(),
-        ("Danbooru", "e") => "explicit".into(),
-        (_, "g" | "s" | "safe" | "general") => "safe".into(),
-        (_, "q" | "questionable" | "sensitive") => "questionable".into(),
-        (_, "e" | "explicit") => "explicit".into(),
+    if adapter == "danbooru" || source == "Danbooru" {
+        return match raw.as_str() { "g" => "safe", "s" | "q" => "questionable", "e" => "explicit", _ => "unknown" }.into();
+    }
+    match raw.as_str() {
+        "g" | "s" | "safe" | "general" => "safe".into(),
+        "q" | "questionable" | "sensitive" => "questionable".into(),
+        "e" | "explicit" => "explicit".into(),
         _ => "unknown".into(),
     }
 }
@@ -451,7 +455,7 @@ let file_type = if api_file_type != "IMAGE" {
         sample_url: if sample_url.is_empty() { image_url.clone() } else { sample_url },
         preview_url: if preview_url.is_empty() { image_url.clone() } else { preview_url },
         tags,
-        rating: normalize_rating(post, source),
+        rating: normalize_rating_with_adapter(post, source, adapter),
         score: post["score"].as_i64().or_else(|| post["favorites"].as_i64()).unwrap_or(0),
         artist,
         width: number_u32(post, &["image_width", "width", "dimension_x"]).max(number_u32(&post["file"], &["width"])).max(number_u32(&post["files"]["original"], &["width"])),
