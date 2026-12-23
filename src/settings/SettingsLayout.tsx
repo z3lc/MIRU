@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Palette, Images, SlidersHorizontal, Plug, Info, Code2, Server, Shield } from "lucide-react";
 import type { SettingsSection } from "../types/settings";
 
 export function SettingsLayout({ section, onSectionChange, children }: { section:SettingsSection; onSectionChange:(section:SettingsSection)=>void; children:ReactNode }) {
