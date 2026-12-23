@@ -1883,3 +1883,163 @@ a { color: inherit; }
   .viewer-details { flex: 1 0 auto; gap: 10px; padding: 14px; }
   .viewer-actions { grid-template-columns: 1fr 1fr; }
 }
+
+
+/* Image preview: a single focused surface, with actions and tags kept close. */
+.viewer {
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 3vw, 38px);
+  background: rgba(7, 6, 11, .78);
+  -webkit-backdrop-filter: blur(15px) saturate(115%);
+  backdrop-filter: blur(15px) saturate(115%);
+}
+.viewer-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+  width: min( min(1100px, 94vw), 100%);
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow: auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: viewer-image-arrive 260ms cubic-bezier(.2,.8,.2,1) both;
+  scrollbar-width: thin;
+}
+.viewer-media-column {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: min(72dvh, 820px);
+  padding: 0;
+  overflow: visible;
+  isolation: isolate;
+  background: transparent;
+}
+.viewer-media-column::before { display: none; }
+.viewer-media-frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: min(72dvh, 820px);
+  overflow: visible;
+}
+.viewer-media-frame > img,
+.viewer-media-frame > video {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 1100px);
+  max-height: min(72dvh, 820px);
+  object-fit: contain;
+  border-radius: 8px;
+  filter: drop-shadow(0 20px 60px rgba(0,0,0,.42));
+}
+.viewer-media-frame > video { width: min(100%, 1100px); }
+.viewer-quick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  width: 100%;
+}
+.viewer-quick-actions button,
+.viewer-source-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255,255,255,.065);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+.viewer-quick-actions button svg,
+.viewer-source-link svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  stroke-width: 1.85;
+}
+.viewer-quick-actions button:hover,
+.viewer-source-link:hover {
+  transform: translateY(-1px);
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+.viewer-quick-actions .viewer-action-favourite.saved {
+  border-color: rgba(226,105,153,.32);
+  background: rgba(226,105,153,.12);
+  color: #f0a0bf;
+}
+.viewer-quick-actions .viewer-action-secondary { background: rgba(255,255,255,.065); }
+.viewer-tags {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: min(900px, 100%);
+  padding: 0 4px 2px;
+}
+.viewer-tags button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255,255,255,.065);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 570;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 130ms ease, border-color 130ms ease, color 130ms ease, transform 130ms ease;
+}
+.viewer-tags button:hover {
+  border-color: var(--line-strong);
+  background: rgba(255,255,255,.12);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+@keyframes viewer-image-arrive {
+  from { opacity: 0; transform: translateY(18px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 760px) {
+  .viewer { padding: 12px; }
+  .viewer-panel { gap: 10px; max-height: calc(100dvh - 24px); }
+  .viewer-media-column,
+  .viewer-media-frame { max-height: 62dvh; }
+  .viewer-media-frame > img,
+  .viewer-media-frame > video { max-height: 62dvh; }
+  .viewer-quick-actions { gap: 6px; }
+  .viewer-quick-actions button,
+  .viewer-source-link { min-height: 33px; padding: 6px 9px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer-panel { animation: none; }
+  .viewer-quick-actions button,
+  .viewer-source-link,
+  .viewer-tags button { transition: none; }
+}
