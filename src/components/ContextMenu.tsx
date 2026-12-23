@@ -1,6 +1,7 @@
 import type { BooruPost } from "../booru";
 import { invoke } from "@tauri-apps/api/core";
 import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
+import { UserRound, Check, Download, CloudUpload, Heart, ExternalLink, FileText, Copy, EyeOff } from "lucide-react";
 type ContextMenuState = { post:BooruPost; x:number; y:number; origin?:"viewer" };
 type Props = { contextMenu:ContextMenuState|null; setContextMenu:(value:ContextMenuState|null)=>void; saveImage:(post:BooruPost)=>Promise<void>; addToPhotoPrism:(post:BooruPost)=>Promise<void>; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; toggleSaved:(post:BooruPost)=>void; hidePost:(post:BooruPost)=>void; isFollowingArtist:(artist:string)=>boolean; toggleFollowArtist:(post:BooruPost)=>void };
 export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPrism,toggleFavourite,favourites,saved,toggleSaved,hidePost,isFollowingArtist,toggleFollowArtist}:Props) {
@@ -18,8 +19,8 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
           <div
             className="context-menu"
             style={{
-              left: contextMenu.x,
-              top: contextMenu.y,
+              left: Math.max(12, Math.min(contextMenu.x, window.innerWidth - 300)),
+              top: Math.max(12, Math.min(contextMenu.y, window.innerHeight - 520)),
             }}
             onClick={event => event.stopPropagation()}
           >
@@ -38,8 +39,8 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
 
             <div className="context-divider" />
 
-            {contextMenu.post.source !== "Wallpaper Engine" && contextMenu.post.artist && contextMenu.post.artist !== "unknown" && <button onClick={() => { toggleFollowArtist(contextMenu.post); setContextMenu(null); }}>
-              <span>♙</span>
+            {contextMenu.post.source !== "Wallpaper Engine" && contextMenu.post.artist && contextMenu.post.artist !== "unknown" && <button type="button" onClick={() => { toggleFollowArtist(contextMenu.post); setContextMenu(null); }}>
+              <UserRound aria-hidden="true" />
               {isFollowingArtist(contextMenu.post.artist) ? "Unfollow artist" : "Follow artist"}
             </button>}
 
@@ -49,7 +50,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <span>✓</span>
+              <Check aria-hidden="true" />
               {saved.includes(postKey(contextMenu.post)) ? "Remove saved status" : "Mark as Saved"}
             </button>
 
@@ -59,7 +60,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <span>↓</span>
+              <Download aria-hidden="true" />
               {contextMenu.post.source === "Wallpaper Engine" ? "Download video" : "Save image"}
               <small>Download</small>
             </button>
@@ -70,7 +71,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
     setContextMenu(null);
   }}
 >
-  <span>☁</span>
+  <CloudUpload aria-hidden="true" />
   Add to PhotoPrism
   <small>Upload original</small>
 </button>}
@@ -81,7 +82,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <span>♥</span>
+              <Heart aria-hidden="true" />
               {favourites.includes(postKey(contextMenu.post))
                 ? "Remove favourite"
                 : "Add to favourites"}
@@ -97,7 +98,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <span>↗</span>
+              <ExternalLink aria-hidden="true" />
               {contextMenu.post.source === "Wallpaper Engine" ? "Open thumbnail" : "Open full image"}
             </button>
 
@@ -111,7 +112,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <span>◉</span>
+              <FileText aria-hidden="true" />
               View original post
             </button>
 
@@ -121,7 +122,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <span>▣</span>
+              <Copy aria-hidden="true" />
               Copy image URL
             </button>
 
@@ -131,7 +132,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
               className="context-danger"
               onClick={() => hidePost(contextMenu.post)}
             >
-              <span>⊘</span>
+              <EyeOff aria-hidden="true" />
               Hide this post
             </button>
           </div>
