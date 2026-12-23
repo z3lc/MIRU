@@ -25,8 +25,6 @@ type Props = {
   submitSearch: (value?: string) => void;
 };
 
-const AUTOCOMPLETE_SOURCES = ["All", "Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "Xbooru", "Wallpaper Engine"];
-
 function categoryLabel(category?: string | null) {
   if (!category) return "";
   const labels: Record<string, string> = {
@@ -73,7 +71,7 @@ export function SearchBar({
 
   useEffect(() => {
     const requestId = ++requestSequence.current;
-    if (!AUTOCOMPLETE_SOURCES.includes(autocompleteSource) || (userMode ? autocompleteQuery.length < 2 : currentToken.length < 3)) {
+    if (userMode ? autocompleteQuery.length < 2 : currentToken.length < 3) {
       setSuggestions([]);
       setSuggestionsLoading(false);
       setSuggestionsError("");
