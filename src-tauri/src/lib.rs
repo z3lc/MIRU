@@ -464,7 +464,11 @@ let preview_url = absolute_url(preview_url);
 
 let url_file_type = media_extension(&image_url);
 
-let file_type = if api_file_type != "IMAGE" {
+let file_type = if matches!(adapter, "anime_pictures" | "sankaku") {
+    // These adapters currently expose preview media in search results. Keep the
+    // advertised extension aligned with the AVIF bytes rather than the original file.
+    url_file_type
+} else if api_file_type != "IMAGE" {
     api_file_type
 } else {
     url_file_type
