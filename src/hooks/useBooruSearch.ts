@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { searchBoorus, SOURCES, getAvailableBooruConfigs, type BooruPost, type SearchPagination } from "../booru";
+import { searchBoorus, SOURCES, BOORU_CONFIGS, getAvailableBooruConfigs, type BooruDefinition, type BooruPost, type SearchPagination } from "../booru";
 import { postKey } from "../lib/media";
 import { isIos } from "../lib/platform";
 import type { Settings } from "../types/settings";
@@ -11,8 +11,9 @@ function readStored<T>(key: string, fallback: T): T {
 const emptyPagination = (page: number): SearchPagination => ({ page, hasMore: false, hasResults: false, endReached: false });
 
 export function useBooruSearch(settings: Settings, warpInitialised: boolean, warpConnected: boolean, followedArtists: string[] = [], onSearchStart: () => void = () => {}) {
-  const [availableSources, setAvailableSources] = useState<string[]>(SOURCES);
-  useEffect(() => { getAvailableBooruConfigs().then(configs => setAvailableSources(configs.map(config => config.name))).catch(() => setAvailableSources(SOURCES)); }, []);
+  const [booruConfigs, setBooruConfigs] = useState<BooruDefinition[]>(BOORU_CONFIGS);
+  const availableSources = booruConfigs.map(config => config.name);
+  useEffect(() => { getAvailableBooruConfigs().then(setBooruConfigs).catch(() => setBooruConfigs(BOORU_CONFIGS)); }, []);
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [searchRevision, setSearchRevision] = useState(0);
@@ -265,6 +266,6 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, showFollowing, followedArtists.join("\\u0000"), activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
 
-  return { query, setQuery, source, setSource, selectSource, availableSources, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
+  return { query, setQuery, source, setSource, selectSource, availableSources, booruConfigs, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
     showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, removeRecentSearch, recommendationQueries, submitSearch, validationMessage, restoreSession };
 }
