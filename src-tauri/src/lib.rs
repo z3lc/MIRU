@@ -306,7 +306,8 @@ fn normalize_rating(post: &Value, source: &str) -> String {
     }
 }
 
-fn post_url(source: &str, base: &str, id: u64) -> String {
+fn post_url(source: &str, base: &str, id: u64, adapter: &str) -> String {
+    if adapter == "moebooru" { return format!("{}/post/show/{}", base, id); }
     match source {
         "Yande.re" | "Konachan" | "Sakugabooru" | "IIBooru" => {
             format!("{}/post/show/{}", base, id)
@@ -328,6 +329,10 @@ fn post_url(source: &str, base: &str, id: u64) -> String {
 }
 
 fn normalize(post: &Value, source: &str, base: &str) -> Option<BooruPost> {
+    normalize_with_adapter(post, source, base, "")
+}
+
+fn normalize_with_adapter(post: &Value, source: &str, base: &str, adapter: &str) -> Option<BooruPost> {
     let provider_id = string_value(&post["id"]);
     let numeric_id = number_value(&post["id"]);
     let id = if numeric_id == 0 && !provider_id.is_empty() { let mut h = std::collections::hash_map::DefaultHasher::new(); provider_id.hash(&mut h); h.finish() } else { numeric_id };
@@ -441,7 +446,7 @@ let file_type = if api_file_type != "IMAGE" {
         source_id: if provider_id.is_empty() { None } else { Some(provider_id.clone()) },
         source: source.to_string(),
         title: None,
-        post_url: if source == "Wallhaven" { format!("{}/w/{}", base, provider_id) } else { post_url(source, base, id) },
+        post_url: if source == "Wallhaven" { format!("{}/w/{}", base, provider_id) } else { post_url(source, base, id, adapter) },
         image_url: image_url.clone(),
         sample_url: if sample_url.is_empty() { image_url.clone() } else { sample_url },
         preview_url: if preview_url.is_empty() { image_url.clone() } else { preview_url },
@@ -1044,7 +1049,7 @@ async fn fetch_source(
             "application/json, text/javascript, */*; q=0.01",
         );
 
-    if api_type == "gelbooru" && source != "Xbooru" {
+    if config.auth == "query" && api_type != "wallhaven" && source != "Xbooru" {
         let uid = credentials["userId"].as_str().unwrap_or("");
         let key = credentials["apiKey"].as_str().unwrap_or("");
         if !uid.is_empty() { request = request.query(&[("user_id", uid)]); }
@@ -1163,7 +1168,7 @@ async fn fetch_source(
                 let thumb = full.clone();
                 return Some(BooruPost { id, source_id: Some(string_value(&post["startdate"])), source: source.into(), title: None, post_url: first_string(post, &["copyrightlink"]), image_url: full.clone(), sample_url: full.clone(), preview_url: thumb, tags: Vec::new(), rating: "safe".into(), score: 0, artist: first_string(post, &["copyright"]), width: 0, height: 0, file_type: media_extension(&full), media_kind: media_kind(&media_extension(&full)), tag_categories: None, md5: None, colors: None, created_at: Some(post["startdate"].clone()), file_size: None, description: None, download_url: None });
             }
-            normalize(post, source, base)
+            normalize_with_adapter(post, source, base, api_type)
         })
         .collect();
     trace_duplicate_posts("normalized-provider-results", source, tags, page, &normalized_posts);
