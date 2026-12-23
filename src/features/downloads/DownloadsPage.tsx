@@ -8,9 +8,7 @@ export function DownloadsPage({downloads,setDownloads}:Props) {
     <div className="downloads-main">
       <div className="downloads-page-heading">
         <div>
-          <span className="settings-eyebrow">YOUR LIBRARY</span>
           <h1>Downloads</h1>
-          <p>Your saved artwork and media, all in one place.</p>
         </div>
 
         <div className="downloads-actions">
