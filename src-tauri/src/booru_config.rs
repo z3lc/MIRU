@@ -144,7 +144,16 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn list(custom_dir: Option<&Path>) -> Result<Vec<BooruConfig>, String> {
+fn registry(custom_dir: Option<&Path>) -> Result<HashMap<String, BooruConfig>, String> {
+    static REGISTRY_CACHE: std::sync::OnceLock<std::sync::Mutex<HashMap<std::path::PathBuf, HashMap<String, BooruConfig>>>> = std::sync::OnceLock::new();
+    let cache = REGISTRY_CACHE.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
+    let cache_key = custom_dir.map(Path::to_path_buf).unwrap_or_default();
+    if let Ok(cache) = cache.lock() {
+        if let Some(registry) = cache.get(&cache_key) {
+            return Ok(registry.clone());
+        }
+    }
+
     let mut configs = HashMap::new();
     for raw in BUILT_INS {
         let mut config: BooruConfig = serde_json::from_str(raw)
@@ -186,12 +195,20 @@ pub(crate) fn list(custom_dir: Option<&Path>) -> Result<Vec<BooruConfig>, String
             }
         }
     }
-    let mut values: Vec<BooruConfig> = configs.into_values().collect();
+
+    if let Ok(mut cache) = cache.lock() {
+        cache.insert(cache_key, configs.clone());
+    }
+    Ok(configs)
+}
+
+pub(crate) fn list(custom_dir: Option<&Path>) -> Result<Vec<BooruConfig>, String> {
+    let mut values: Vec<BooruConfig> = registry(custom_dir)?.into_values().collect();
     values.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(values)
 }
 
 pub(crate) fn load(source: &str, custom_dir: Option<&Path>) -> Result<BooruConfig, String> {
-    list(custom_dir)?.into_iter().find(|config| config.name == source)
+    registry(custom_dir)?.get(source).cloned()
         .ok_or_else(|| format!("Unknown source: {source}"))
 }
