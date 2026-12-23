@@ -140,6 +140,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
   const [lastSync,setLastSync]=useState<number|null>(null);
   const [error,setError]=useState("");
   const running=useRef(false);
+  const syncAgain=useRef(false);
   const syncTimer=useRef<number|null>(null);
   const onlineRef=useRef<boolean|null>(null);
   const urlRef=useRef(serverUrlState);
@@ -152,7 +153,8 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
 
   const sync=useCallback(async()=>{
     const base=urlRef.current;
-    if(!base||running.current) return;
+    if(!base) return;
+    if(running.current) { syncAgain.current=true; return; }
     running.current=true;
     try {
       let cursor=Number(localStorage.getItem("miru-server-cursor")||"0");
@@ -206,7 +208,13 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
       setError(message);
       if(onlineRef.current!==false) onUnavailable("MIRU-SERVER is unreachable. MIRU will keep retrying every 30 seconds.");
       onlineRef.current=false; setOnline(false);
-    } finally { running.current=false; }
+    } finally {
+      running.current=false;
+      if(syncAgain.current) {
+        syncAgain.current=false;
+        window.setTimeout(()=>void sync(),0);
+      }
+    }
   },[onUnavailable]);
 
   const probe=useCallback(async()=>{
