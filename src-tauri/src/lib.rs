@@ -475,7 +475,7 @@ let file_type = if api_file_type != "IMAGE" {
         source_id: if provider_id.is_empty() { None } else { Some(provider_id.clone()) },
         source: source.to_string(),
         title: None,
-        post_url: if source == "Wallhaven" || adapter == "wallhaven" { format!("{}/w/{}", base, provider_id) } else { first_string(post, &["view_url"]).if_empty_then(post_url(source, base, id, adapter)) },
+        post_url: if source == "Wallhaven" || adapter == "wallhaven" { format!("{}/w/{}", base, provider_id) } else if adapter == "anime_pictures" { format!("https://anime-pictures.net/posts/{}", provider_id) } else { first_string(post, &["view_url"]).if_empty_then(post_url(source, base, id, adapter)) },
         image_url: image_url.clone(),
         sample_url: if sample_url.is_empty() { image_url.clone() } else { sample_url },
         preview_url: if preview_url.is_empty() { image_url.clone() } else { preview_url },
