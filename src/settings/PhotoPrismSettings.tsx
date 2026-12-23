@@ -1,4 +1,3 @@
-import { Images } from "lucide-react";
 import type { Settings } from "../types/settings";
 
 type Props = { settings: Settings; status: "idle"|"testing"|"connected"|"error"; password: string; passwordSaved: boolean; message: string; updateSettings: (patch:Partial<Settings>)=>void; setPassword:(value:string)=>void; setStatus:(value:"idle"|"testing"|"connected"|"error")=>void; setPasswordSaved:(value:boolean)=>void; setMessage:(value:string)=>void; testConnection:()=>Promise<boolean>; saveConnection:()=>Promise<void> };
@@ -7,7 +6,7 @@ export function PhotoPrismSettings({settings,status,password,passwordSaved,messa
     <section className="settings-card">
       <div className="settings-card-heading">
         <div>
-          <h2 className="integration-heading"><Images aria-hidden="true" /> PhotoPrism</h2>
+          <h2 className="integration-heading"><span className="miru-symbol" aria-hidden="true">images</span> PhotoPrism</h2>
           <p>
             Send your favourite discoveries straight to your personal
             PhotoPrism library.
