@@ -11,7 +11,6 @@ use url::Url;
 
 const WORKSHOP_APP_ID: &str = "431960";
 const WORKSHOP_PAGE_SIZE: usize = 30;
-const MIN_PAGE_RESULTS: usize = 29;
 
 #[derive(Clone, Debug)]
 struct SteamTag {
@@ -142,10 +141,45 @@ fn parse_tag_catalog(body: &str) -> Result<Vec<SteamTag>, String> {
 
 fn normalise_steam_tag(value: &str) -> String {
     value
+        .trim()
+        .trim_start_matches('#')
         .split_whitespace()
         .collect::<Vec<_>>()
         .join("_")
         .to_lowercase()
+}
+
+fn workshop_video_file_type(tags: &[String], filename: &str, file_url: &str) -> Option<String> {
+    if !tags.iter().any(|tag| tag.eq_ignore_ascii_case("Video")) {
+        return None;
+    }
+
+    let extension_source = if filename.trim().is_empty() {
+        file_url
+    } else {
+        filename
+    };
+    let path = extension_source.split('?').next().unwrap_or(extension_source);
+    let extension = path.rsplit('/').next().unwrap_or(path)
+        .rsplit('.').next().unwrap_or("")
+        .trim().to_ascii_lowercase();
+
+    match extension.as_str() {
+        "mp4" | "m4v" => Some("MP4".into()),
+        "webm" => Some("WEBM".into()),
+        "" => Some("VIDEO".into()),
+        // Known non-video extensions must never leak into the video-only source.
+        _ => None,
+    }
+}
+
+fn parse_workshop_total_count(body: &str) -> Option<u64> {
+    let document = Html::parse_document(body);
+    let text = document.root_element().text().collect::<Vec<_>>().join(" ");
+    let before_count_label = text.split("entries matching filters").next()?;
+    let token = before_count_label.split_whitespace().last()?;
+    let digits = token.chars().filter(char::is_ascii_digit).collect::<String>();
+    if digits.is_empty() { None } else { digits.parse().ok() }
 }
 
 fn classify_search_tags(query: &str, catalogue: &[SteamTag], nsfw: bool) -> (String, Vec<String>) {
@@ -392,18 +426,9 @@ fn post_from_details(listing: &WorkshopListing, detail: &Value) -> Option<BooruP
 
     let file_url = value_string(&detail["file_url"]);
     let filename = value_string(&detail["filename"]);
-    let extension_source = if !filename.is_empty() {
-        filename.as_str()
-    } else {
-        file_url.as_str()
-    };
-    let detected_type = super::media_extension(extension_source);
-    // Wallpaper Engine's Video tag and actual file extension must both agree.
-    // This excludes Scene (.pkg) and Web (.html) wallpapers.
-    if !is_supported_video_wallpaper(&display_tags, &detected_type) {
-        return None;
-    }
-    let file_type = detected_type;
+    // Steam sometimes omits filename/file_url for valid UGC items. The Video
+    // type tag is authoritative in that case; reject only known non-video files.
+    let file_type = workshop_video_file_type(&display_tags, &filename, &file_url)?;
 
     let rating = if tags.iter().any(|tag| tag == "mature") {
         "explicit"
@@ -519,15 +544,18 @@ pub(super) async fn fetch_source(
         .await
         .map_err(|error| format!("Could not read Steam Workshop search results: {error}"))?;
     let listings = parse_workshop_listings(&body)?;
+    let total_count = parse_workshop_total_count(&body);
+    let total_pages = total_count.map(|count| count.div_ceil(WORKSHOP_PAGE_SIZE as u64) as u32);
     if listings.is_empty() {
+        let has_more = total_pages.is_some_and(|total| page < total);
         return Ok(ProviderSearch {
             posts: Vec::new(),
             pagination: SearchPagination {
                 page,
-                total_pages: None,
-                has_more: false,
+                total_pages,
+                has_more,
                 has_results: false,
-                end_reached: true,
+                end_reached: !has_more,
             },
         });
     }
@@ -541,14 +569,16 @@ pub(super) async fn fetch_source(
                 .and_then(|detail| post_from_details(listing, detail))
         })
         .collect::<Vec<_>>();
-    let has_more = listings.len() >= MIN_PAGE_RESULTS;
+    let has_more = total_pages
+        .map(|total| page < total)
+        .unwrap_or_else(|| listings.len() >= WORKSHOP_PAGE_SIZE.saturating_sub(1));
 
     let has_results = !posts.is_empty();
     Ok(ProviderSearch {
         posts,
         pagination: SearchPagination {
             page,
-            total_pages: None,
+            total_pages,
             has_more,
             has_results,
             end_reached: !has_more,
@@ -1212,6 +1242,31 @@ mod tests {
         );
         let unrelated = "https://example.com/image.jpg?imw=300";
         assert_eq!(original_steam_preview_url(unrelated), unrelated);
+    }
+
+    #[test]
+    fn recognises_hash_prefixed_steam_tags() {
+        assert_eq!(normalise_steam_tag("#Anime"), "anime");
+        let catalogue = vec![SteamTag { name: "Anime".into(), category: "Genre".into() }];
+        assert_eq!(classify_search_tags("#anime", &catalogue, false), ("".into(), vec!["Video".into(), "Wallpaper".into(), "Everyone".into(), "Anime".into()]));
+    }
+
+    #[test]
+    fn keeps_video_items_when_steam_omits_filename_metadata() {
+        let tags = vec!["Video".into(), "Wallpaper".into()];
+        assert_eq!(workshop_video_file_type(&tags, "", ""), Some("VIDEO".into()));
+        assert_eq!(workshop_video_file_type(&tags, "wallpaper.mp4", ""), Some("MP4".into()));
+        assert_eq!(workshop_video_file_type(&tags, "", "https://cdn.example/video.webm?x=1"), Some("WEBM".into()));
+        assert_eq!(workshop_video_file_type(&tags, "scene.pkg", ""), None);
+        assert_eq!(workshop_video_file_type(&tags, "wallpaper.html", ""), None);
+        assert_eq!(workshop_video_file_type(&tags, "still.jpg", ""), None);
+    }
+
+    #[test]
+    fn parses_steam_result_count_for_pagination() {
+        let html = "<div>2,987,334 entries matching filters</div>";
+        assert_eq!(parse_workshop_total_count(html), Some(2_987_334));
+        assert_eq!(parse_workshop_total_count("<div>No results</div>"), None);
     }
 
     #[test]
