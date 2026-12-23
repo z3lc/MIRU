@@ -81,8 +81,11 @@ fn normalize_config(config: &mut BooruConfig) {
 }
 
 fn validate(config: &BooruConfig) -> Result<(), String> {
-    if config.name.trim().is_empty() || config.name.len() > 64 {
-        return Err("Booru config name must be between 1 and 64 characters.".into());
+    if config.name.trim().is_empty() || config.name.len() > 64
+        || config.name.trim() != config.name || config.name == "All"
+        || config.name.contains('|') || config.name.chars().any(char::is_control)
+    {
+        return Err("Booru config name must be 1-64 characters and cannot contain separators or control characters.".into());
     }
     let url = reqwest::Url::parse(&config.base_url)
         .map_err(|_| format!("{} has an invalid base_url.", config.name))?;
@@ -98,6 +101,9 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     if !(1..=100).contains(&config.page_size) {
         return Err(format!("{} page_size must be between 1 and 100.", config.name));
     }
+    if config.rate_limit_ms > 60_000 {
+        return Err(format!("{} rate_limit_ms cannot exceed 60000.", config.name));
+    }
     if !matches!(config.auth.as_str(), "none" | "basic" | "query") {
         return Err(format!("{} uses an unsupported auth mode.", config.name));
     }
@@ -108,6 +114,14 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     }
     if config.required_credentials.iter().any(|field| !config.credentials.contains(field)) {
         return Err(format!("{} requires a credential that is not declared in credentials.", config.name));
+    }
+    if config.auth == "basic" && (!config.credentials.contains(&"username".into())
+        || !(config.credentials.contains(&"password".into()) || config.credentials.contains(&"apiKey".into())))
+    {
+        return Err(format!("{} Basic auth needs a username and password or API key field.", config.name));
+    }
+    if config.auth == "query" && !config.credentials.contains(&"apiKey".into()) {
+        return Err(format!("{} query auth needs an API key field.", config.name));
     }
     Ok(())
 }
