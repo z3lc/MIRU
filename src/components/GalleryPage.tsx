@@ -62,7 +62,7 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
 
           {loading && posts.length === 0 && (
             <div className="loading">
-              <img className="loading-image" src="/loading.webp" alt="MIRU is loading" />
+              <span className="spinner" role="status" aria-label="Loading" />
             </div>
           )}
 
