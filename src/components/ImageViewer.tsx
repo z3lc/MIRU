@@ -1,4 +1,6 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { Hash } from "lucide-react";
 import type { BooruPost } from "../booru";
 import { imageReferrerPolicy, postKey } from "../lib/media";
@@ -44,14 +46,62 @@ export function ImageViewer({
   setShowForYou, setShowFavourites, setShowFollowing, setShowReverseImageSearch, toggleFavourite, favourites,
   saveImage, addToPhotoPrism, openPostActions, isFollowingArtist, toggleFollowArtist,
 }: Props) {
+  const [steamPreview, setSteamPreview] = useState<{ postId: string; path: string; url: string } | null>(null);
+  const [steamPreviewState, setSteamPreviewState] = useState<"idle" | "loading" | "error">("idle");
+
   useLayoutEffect(() => {
     if (selected) deactivateGalleryMediaPreviews();
   }, [selected]);
 
+  useEffect(() => {
+    if (!selected || selected.source !== "Wallpaper Engine") {
+      setSteamPreview(null);
+      setSteamPreviewState("idle");
+      return;
+    }
+
+    let active = true;
+    let temporaryPath: string | null = null;
+    const postId = selected.sourceId || String(selected.id);
+    setSteamPreview(null);
+    setSteamPreviewState("loading");
+
+    void invoke<string>("steam_workshop_preview", { publishedFileId: postId })
+      .then(path => {
+        temporaryPath = path;
+        if (active) {
+          setSteamPreview({ postId, path, url: convertFileSrc(path) });
+          setSteamPreviewState("idle");
+        } else {
+          void invoke("steam_workshop_preview_cleanup", { path }).catch(error =>
+            console.warn("Could not clean up a cancelled Steam preview:", error)
+          );
+        }
+      })
+      .catch(error => {
+        if (active) {
+          console.error("Could not load the Wallpaper Engine preview:", error);
+          setSteamPreviewState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+      if (temporaryPath) {
+        void invoke("steam_workshop_preview_cleanup", { path: temporaryPath }).catch(error =>
+          console.warn("Could not clean up the temporary Steam preview:", error)
+        );
+      }
+    };
+  }, [selected?.source, selected?.sourceId, selected?.id]);
+
   if (!selected) return null;
 
   const favourite = favourites.includes(postKey(selected));
-  const mediaUrl = imageFor(selected);
+  const isWallpaperEngine = selected.source === "Wallpaper Engine";
+  const mediaUrl = isWallpaperEngine
+    ? (steamPreview?.postId === (selected.sourceId || String(selected.id)) ? steamPreview.url : "")
+    : imageFor(selected);
   const searchFor = (tag: string) => {
     const nextQuery = changeQuery(tag);
     setShowForYou(false);
@@ -80,7 +130,15 @@ export function ImageViewer({
         <div className="viewer-layout">
           <div className="viewer-media-column">
             <div className="viewer-media-frame">
-              {selected.mediaKind === "video" ? (
+              {isWallpaperEngine ? (
+                mediaUrl ? (
+                  <video src={mediaUrl} controls autoPlay playsInline />
+                ) : (
+                  <div className="viewer-media-loading" role="status">
+                    {steamPreviewState === "error" ? "Couldn't load this Workshop video." : "Downloading wallpaper for preview…"}
+                  </div>
+                )
+              ) : selected.mediaKind === "video" ? (
                 <video src={mediaUrl} controls autoPlay playsInline />
               ) : (
                 <img src={mediaUrl} referrerPolicy={imageReferrerPolicy(mediaUrl)} alt={selected.title || selected.tags.join(", ")} />
@@ -89,7 +147,7 @@ export function ImageViewer({
             <button className="viewer-arrow left" onClick={() => moveViewer(-1)} aria-label="Previous post">‹</button>
             <button className="viewer-arrow right" onClick={() => moveViewer(1)} aria-label="Next post">›</button>
             <div className="viewer-media-caption">
-              <span>{selected.mediaKind === "video" ? "VIDEO" : selected.fileType || "IMAGE"}</span>
+              <span>{isWallpaperEngine ? selected.fileType || "VIDEO" : selected.mediaKind === "video" ? "VIDEO" : selected.fileType || "IMAGE"}</span>
               <span>{selected.width || "?"} × {selected.height || "?"}</span>
             </div>
           </div>
@@ -110,7 +168,7 @@ export function ImageViewer({
             <section className="viewer-section">
               <div className="viewer-section-heading"><h3>Description</h3></div>
               <p className="viewer-description">{selected.description || (selected.source === "Wallpaper Engine" ? "This Workshop item has no description." : "This provider doesn't supply a separate post description.")}</p>
-              {selected.source === "Wallpaper Engine" && <p className="viewer-description">Steam provides a still thumbnail here. Download retrieves the original MP4 or WebM video.</p>}
+              {isWallpaperEngine && <p className="viewer-description">The original Workshop video is downloaded temporarily for this preview and removed when you close it.</p>}
             </section>
 
             <section className="viewer-section viewer-tag-section">
