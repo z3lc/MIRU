@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { Hash } from "lucide-react";
 import type { BooruPost } from "../booru";
 import { imageReferrerPolicy, postKey } from "../lib/media";
