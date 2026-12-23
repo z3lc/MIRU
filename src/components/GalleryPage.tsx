@@ -12,6 +12,9 @@ const FAVOURITES_PAGE_SIZE = 24;
 
 export function GalleryPage({validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,showFollowing,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
   const [favouritesPage, setFavouritesPage] = useState(1);
+  const enabledSources = SOURCES.filter(name => settings.sources[name]);
+  const selectedSources = source === "All" ? enabledSources : source.split("|");
+  const allSelected = enabledSources.length > 0 && enabledSources.every(name => selectedSources.includes(name));
   const favouritesPageCount = Math.max(1, Math.ceil(visiblePosts.length / FAVOURITES_PAGE_SIZE));
   const pagePosts = showFavourites
     ? visiblePosts.slice((favouritesPage - 1) * FAVOURITES_PAGE_SIZE, favouritesPage * FAVOURITES_PAGE_SIZE)
@@ -30,7 +33,7 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
 <div className="gallery-toolbar">
 <nav className="source-bar">
             <button
-              className={source === "All" ? "source active" : "source"}
+              className={allSelected ? "source active" : "source"}
               onClick={() => changeSource("All")}
             >
               All
@@ -39,7 +42,7 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
             {SOURCES.filter(name => settings.sources[name]).map(name => (
               <button
                 key={name}
-                className={source === name ? "source active" : "source"}
+                className={selectedSources.includes(name) ? "source active" : "source"}
                 onClick={() => changeSource(name)}
               >
                 {name}
