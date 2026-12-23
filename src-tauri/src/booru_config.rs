@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use std::{collections::HashMap, path::Path};
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, serde::Serialize)]
 pub(crate) struct BooruConfig {
     pub name: String,
     pub base_url: String,
@@ -74,7 +74,7 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn load(source: &str, custom_dir: Option<&Path>) -> Result<BooruConfig, String> {
+pub(crate) fn list(custom_dir: Option<&Path>) -> Result<Vec<BooruConfig>, String> {
     let mut configs = HashMap::new();
     for raw in BUILT_INS {
         let config: BooruConfig = serde_json::from_str(raw)
@@ -108,13 +108,18 @@ pub(crate) fn load(source: &str, custom_dir: Option<&Path>) -> Result<BooruConfi
                     log::warn!("Skipping invalid booru config {}: {error}", path.display());
                     continue;
                 }
-                // Built-in names cannot be shadowed by user files.
                 if !configs.contains_key(&config.name) {
                     configs.insert(config.name.clone(), config);
                 }
             }
         }
     }
+    let mut values: Vec<BooruConfig> = configs.into_values().collect();
+    values.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(values)
+}
 
-    configs.remove(source).ok_or_else(|| format!("Unknown source: {source}"))
+pub(crate) fn load(source: &str, custom_dir: Option<&Path>) -> Result<BooruConfig, String> {
+    list(custom_dir)?.into_iter().find(|config| config.name == source)
+        .ok_or_else(|| format!("Unknown source: {source}"))
 }
