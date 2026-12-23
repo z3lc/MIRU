@@ -1754,3 +1754,132 @@ a { color: inherit; }
   .integration-heading { font-size: 16px; }
   .context-menu { min-width: 0; width: min(292px, calc(100vw - 24px)); }
 }
+
+
+/* Full-screen viewer: image-first, compact chrome, one consistent icon language */
+.viewer-header {
+  min-height: 56px;
+  padding: 8px 18px;
+  background: rgba(18,16,24,.62);
+  border-bottom-color: rgba(255,255,255,.055);
+}
+.viewer-heading { gap: 0; }
+.viewer-heading h2 { margin: 0 0 2px; font-size: 14px; font-weight: 680; letter-spacing: -.02em; }
+.viewer-heading > div > span { color: rgba(226,218,239,.56); font-size: 11px; font-weight: 520; }
+.viewer-header-actions { gap: 6px; }
+.viewer-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 10px;
+  background: rgba(255,255,255,.045);
+  color: rgba(245,240,250,.72);
+}
+.viewer-close svg { width: 16px; height: 16px; }
+.viewer-close:hover { background: rgba(255,255,255,.11); color: #fff; transform: none; }
+.viewer-layout { grid-template-columns: minmax(0, 1fr) minmax(280px, 330px); }
+.viewer-media-column {
+  isolation: isolate;
+  overflow: hidden;
+  padding: 12px 16px 30px;
+  background: #111017;
+}
+.viewer-media-ambient {
+  position: absolute;
+  z-index: -2;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  object-fit: cover;
+  opacity: .42;
+  filter: blur(58px) saturate(1.25);
+  transform: scale(1.08);
+  pointer-events: none;
+}
+.viewer-media-column::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(15,12,20,.08) 0%, rgba(13,11,18,.22) 54%, rgba(12,10,16,.72) 100%),
+    linear-gradient(90deg, rgba(12,10,16,.14), transparent 18%, transparent 82%, rgba(12,10,16,.14));
+  pointer-events: none;
+}
+.viewer-media-frame { z-index: 1; width: 100%; height: 100%; overflow: visible; }
+.viewer-media-frame > img,
+.viewer-media-frame > video {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 7px;
+  filter: drop-shadow(0 18px 55px rgba(0,0,0,.32));
+}
+.viewer-media-frame > img { width: auto; height: auto; }
+.viewer-media-frame > video { width: 100%; height: 100%; }
+.viewer-media-caption { z-index: 2; bottom: 9px; }
+.viewer-details {
+  gap: 10px;
+  padding: 16px 17px;
+  background: rgba(20,17,27,.86);
+  border-left-color: rgba(255,255,255,.065);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+.viewer-section { padding-bottom: 11px; }
+.viewer-section-heading { margin-bottom: 9px; }
+.viewer-metadata-grid { gap: 10px 9px; }
+.viewer-description { font-size: 11px; line-height: 1.5; }
+.viewer-tags { gap: 5px; }
+.viewer-tags button { padding: 5px 7px; font-size: 10px; }
+.viewer-actions { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; padding-top: 0; }
+.viewer-action-primary,
+.viewer-action-secondary,
+.viewer-action-favourite,
+.viewer-action-more {
+  justify-content: center;
+  gap: 7px;
+  min-height: 35px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+.viewer-action-primary svg,
+.viewer-action-secondary svg,
+.viewer-action-favourite svg,
+.viewer-action-more svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  stroke-width: 1.85;
+}
+.viewer-action-more { grid-column: 1 / -1; }
+.viewer-action-primary strong,
+.viewer-action-secondary strong { font: inherit; }
+.viewer-action-primary:hover,
+.viewer-action-secondary:hover,
+.viewer-action-favourite:hover,
+.viewer-action-more:hover { transform: translateY(-1px); }
+.search-tag {
+  border-color: var(--line) !important;
+  background: rgba(255,255,255,.055) !important;
+  color: var(--ink-soft) !important;
+}
+.search-tag:hover {
+  border-color: var(--line-strong) !important;
+  background: var(--surface-hover) !important;
+  color: var(--ink) !important;
+}
+.search-tag-name svg { color: var(--muted); }
+.search-tag-remove:hover { background: rgba(255,255,255,.1); color: var(--ink); }
+@media (max-width: 1050px) {
+  .viewer-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+@media (max-width: 760px) {
+  .viewer-header { min-height: 52px; padding: 7px 11px; }
+  .viewer-heading h2 { max-width: 68vw; font-size: 13px; }
+  .viewer-layout { display: flex; flex-direction: column; overflow-y: auto; }
+  .viewer-media-column { flex: 0 0 min(58vh, 560px); min-height: 280px; padding: 8px 10px 27px; }
+  .viewer-media-ambient { opacity: .35; filter: blur(42px) saturate(1.2); }
+  .viewer-details { flex: 1 0 auto; gap: 10px; padding: 14px; }
+  .viewer-actions { grid-template-columns: 1fr 1fr; }
+}
