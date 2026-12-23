@@ -1634,10 +1634,11 @@ async fn search_boorus(
         }
     }
     
-    let sources: Vec<&str> = if source == "All" {
-        vec!["Danbooru", "Yande.re", "Konachan", "Safebooru", "Safebooru.donmai.us", "IIBooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven", "Xbooru", "Genboard", "HypnoHub", "Bing Wallpapers", "Wallpaper Engine"]
+    let sources: Vec<String> = if source == "All" {
+        booru_config::list(booru_config_dir.as_deref()).unwrap_or_default()
+            .into_iter().map(|config| config.name).collect()
     } else {
-        vec![source.as_str()]
+        vec![source.clone()]
     };
     let source_count = sources.len();
 
@@ -1659,13 +1660,13 @@ let responses = futures_util::future::join_all(
     sources.into_iter().map(|name| {
         let client = client.clone();
         let tags = tags.clone();
-        let options = source_options.get(name).cloned().unwrap_or_default();
+        let options = source_options.get(&name).cloned().unwrap_or_default();
         let nsfw = nsfw;
         let config_dir = booru_config_dir.clone();
 
         async move {
-            let response = fetch_source(&client, name, &tags, page, options, nsfw, config_dir.as_deref()).await;
-            (name, response)
+            let response = fetch_source(&client, &name, &tags, page, options, nsfw, config_dir.as_deref()).await;
+            (name.as_str(), response)
         }
     })
 )
