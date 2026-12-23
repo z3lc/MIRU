@@ -644,17 +644,8 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         }
     }
 
-    // Count endpoints are paced separately and cached; never hold the shared lock while waiting.
-    static COUNT_NEXT: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
-    let next_requests = COUNT_NEXT.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
-    let delay = {
-        let mut next_requests = next_requests.lock().await;
-        let now = std::time::Instant::now();
-        let start_at = next_requests.get(source).copied().unwrap_or(now).max(now);
-        next_requests.insert(source.to_string(), start_at + std::time::Duration::from_secs(1));
-        start_at.saturating_duration_since(now)
-    };
-    if !delay.is_zero() { tokio::time::sleep(delay).await; }
+    // Share the provider schedule with search and autocomplete requests.
+    pace_provider(source, 1000).await;
 
     let response = if source == "Danbooru" || source == "Safebooru.donmai.us" {
         client.get(format!("{base}/counts/posts.json"))
@@ -841,6 +832,7 @@ async fn autocomplete_tags(
     let wireguard = app.state::<wireguard::WireGuardManager>();
     let client = manager.build_booru_client(&wireguard)?;
     let mut suggestions = Vec::new();
+    pace_provider(&source, config.rate_limit_ms).await;
 
     if source == "Wallpaper Engine" {
         return steam_workshop::autocomplete_tags(&client, &query).await;
@@ -1489,6 +1481,7 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
         request = request.header(reqwest::header::REFERER, format!("{}/", config.base_url));
     }
 
+    pace_provider(&source, config.rate_limit_ms).await;
     let response = request.send().await
         .map_err(|_| "Network request failed. Check your connection.".to_string())?;
     let status = response.status();
