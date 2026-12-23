@@ -98,7 +98,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     }
     lastSubmission.current = `${nextSource}\u0000${clean}`;
     setSearchRevision(revision => revision + 1);
-  }, [showForYou, submittedQuery, source, settings.sources]);
+  }, [showForYou, submittedQuery, source, settings.sources, availableSources]);
 
   const openForYou = useCallback(() => {
     setShowFollowing(false);
