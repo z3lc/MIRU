@@ -387,6 +387,15 @@ let preview_url = first_string(
     ],
 ).if_empty_then(nested_url("preview")).if_empty_then(e621_file("preview", "jpg")).if_empty_then(e621_file("preview", "webp")).if_empty_then(wallhaven_thumb("small"));
 
+let absolute_url = |url: String| {
+    if url.is_empty() || url.starts_with("https://") || url.starts_with("http://") {
+        url
+    } else if url.starts_with("//") {
+        format!("https:{url}")
+    } else {
+        format!("{}/{}", base.trim_end_matches('/'), url.trim_start_matches('/'))
+    }
+};
 let sample_url = absolute_url(sample_url);
 let preview_url = absolute_url(preview_url);
 
@@ -766,7 +775,6 @@ async fn autocomplete_users(
     }).collect())
 }
 
-#[tauri::command]
 fn parse_gelbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSuggestion>, String> {
     if let Ok(payload) = serde_json::from_str::<Value>(body) {
         let entries = payload.as_array()
@@ -787,6 +795,7 @@ fn parse_gelbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSugg
     parse_dapi_tag_suggestions(body, query)
 }
 
+#[tauri::command]
 async fn autocomplete_tags(
     app: AppHandle,
     source: String,
@@ -2294,7 +2303,8 @@ async fn iqdb_search_bytes(app: AppHandle, image: Vec<u8>, filename: String, nsf
     let tasks = candidates.into_iter().take(20).map(|candidate| {
         let client = client.clone();
         async move {
-            let result = fetch_source(&client, &candidate.source, &format!("id:{}", candidate.id), 1, std::collections::HashMap::new(), nsfw).await;
+            let config_dir = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
+            let result = fetch_source(&client, &candidate.source, &format!("id:{}", candidate.id), 1, std::collections::HashMap::new(), nsfw, config_dir.as_deref()).await;
             match result {
                 Ok(result) => result.posts.into_iter()
                     .find(|post| post.id.to_string() == candidate.id || post.source_id.as_deref() == Some(candidate.id.as_str()))
