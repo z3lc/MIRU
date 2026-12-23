@@ -1520,6 +1520,15 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
         .header(reqwest::header::ACCEPT, "application/json, text/javascript, */*; q=0.01");
 
     match config.adapter.as_str() {
+        "philomena" => {
+            request = request.query(&[("q", "safe"), ("per_page", "1"), ("page", "1")]);
+        }
+        "booru_on_rails" => {
+            request = request.query(&[("q", "safe"), ("per_page", "1"), ("page", "1")]);
+        }
+        "anime_pictures" => {
+            request = request.query(&[("posts_per_page", "1"), ("page", "0"), ("lang", "en"), ("ldate", "0")]);
+        }
         "gelbooru" => {
             request = request.query(&[
                 ("page", "dapi"), ("s", "post"), ("q", "index"),
