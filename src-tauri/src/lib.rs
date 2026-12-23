@@ -1393,7 +1393,9 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
     let client = manager.build_booru_client(&wireguard)?;
-    let mut request = client.get(format!("{}{}", config.base_url, config.posts_path));
+    let mut request = client.get(format!("{}{}", config.base_url, config.posts_path))
+        .header(reqwest::header::USER_AGENT, concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (desktop booru client)"))
+        .header(reqwest::header::ACCEPT, "application/json, text/javascript, */*; q=0.01");
 
     match config.adapter.as_str() {
         "gelbooru" => {
