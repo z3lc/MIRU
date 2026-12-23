@@ -1625,7 +1625,7 @@ let responses = futures_util::future::join_all(
     // Cache partial results briefly so an unavailable provider is not hammered on every repeat search.
     if cache_size_mb > 0 {
         if let Some(directory) = &cache_dir {
-            let filename = cache_filename(&source, &tags, page, &source_options, nsfw);
+            let filename = cache_filename(&source, &tags, page, &cache_options, nsfw);
             let path = directory.join(filename);
 
             write_cache(&path, &result);
