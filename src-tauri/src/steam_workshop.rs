@@ -363,11 +363,6 @@ fn original_steam_preview_url(value: &str) -> String {
     url.to_string()
 }
 
-fn is_supported_video_wallpaper(tags: &[String], file_type: &str) -> bool {
-    tags.iter().any(|tag| tag.eq_ignore_ascii_case("Video"))
-        && matches!(file_type, "MP4" | "WEBM")
-}
-
 fn parse_resolution(tags: &[String]) -> (u32, u32) {
     for tag in tags {
         let lower = tag.to_lowercase();
@@ -1267,20 +1262,6 @@ mod tests {
         let html = "<div>2,987,334 entries matching filters</div>";
         assert_eq!(parse_workshop_total_count(html), Some(2_987_334));
         assert_eq!(parse_workshop_total_count("<div>No results</div>"), None);
-    }
-
-    #[test]
-    fn only_accepts_video_tagged_mp4_and_webm_wallpapers() {
-        let video_tags = vec!["Wallpaper".into(), "Video".into()];
-        let scene_tags = vec!["Wallpaper".into(), "Scene".into()];
-        let web_tags = vec!["Wallpaper".into(), "Web".into()];
-
-        assert!(is_supported_video_wallpaper(&video_tags, "MP4"));
-        assert!(is_supported_video_wallpaper(&video_tags, "WEBM"));
-        assert!(!is_supported_video_wallpaper(&video_tags, "PKG"));
-        assert!(!is_supported_video_wallpaper(&video_tags, "HTML"));
-        assert!(!is_supported_video_wallpaper(&scene_tags, "MP4"));
-        assert!(!is_supported_video_wallpaper(&web_tags, "WEBM"));
     }
 
     #[test]
