@@ -1,0 +1,115 @@
+use serde::Deserialize;
+use std::{collections::HashMap, path::Path};
+
+#[derive(Debug, Clone, Deserialize)]
+pub(crate) struct BooruConfig {
+    pub name: String,
+    pub base_url: String,
+    pub posts_path: String,
+    pub adapter: String,
+    pub description: String,
+    #[serde(default)]
+    pub limitation: Option<String>,
+    #[serde(default)]
+    pub credentials: Vec<String>,
+    #[serde(default = "default_auth")]
+    pub auth: String,
+    #[serde(default)]
+    pub rate_limit_ms: u64,
+    #[serde(default)]
+    pub referer: bool,
+}
+
+fn default_auth() -> String { "none".into() }
+
+const BUILT_INS: &[&str] = &[
+    include_str!("../../src/boorus/danbooru.conf"),
+    include_str!("../../src/boorus/yandere.conf"),
+    include_str!("../../src/boorus/konachan.conf"),
+    include_str!("../../src/boorus/sakugabooru.conf"),
+    include_str!("../../src/boorus/genboard.conf"),
+    include_str!("../../src/boorus/iibooru.conf"),
+    include_str!("../../src/boorus/safebooru-donmai.conf"),
+    include_str!("../../src/boorus/safebooru.conf"),
+    include_str!("../../src/boorus/gelbooru.conf"),
+    include_str!("../../src/boorus/rule34.conf"),
+    include_str!("../../src/boorus/tbib.conf"),
+    include_str!("../../src/boorus/xbooru.conf"),
+    include_str!("../../src/boorus/hypnohub.conf"),
+    include_str!("../../src/boorus/e621.conf"),
+    include_str!("../../src/boorus/e926.conf"),
+    include_str!("../../src/boorus/wallhaven.conf"),
+    include_str!("../../src/boorus/bing-wallpapers.conf"),
+    include_str!("../../src/boorus/wallpaper-engine.conf"),
+];
+
+fn validate(config: &BooruConfig) -> Result<(), String> {
+    if config.name.trim().is_empty() || config.name.len() > 64 {
+        return Err("Booru config name must be between 1 and 64 characters.".into());
+    }
+    let url = reqwest::Url::parse(&config.base_url)
+        .map_err(|_| format!("{} has an invalid base_url.", config.name))?;
+    if !matches!(url.scheme(), "https" | "http") || url.host_str().is_none() || url.username() != "" || url.password().is_some() {
+        return Err(format!("{} must use an HTTP(S) base_url without embedded credentials.", config.name));
+    }
+    if !config.posts_path.starts_with('/') || config.posts_path.starts_with("//") {
+        return Err(format!("{} posts_path must be an absolute path beginning with one slash.", config.name));
+    }
+    if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "e621" | "wallhaven" | "bing" | "steam") {
+        return Err(format!("{} uses an unsupported adapter.", config.name));
+    }
+    if !matches!(config.auth.as_str(), "none" | "basic" | "query") {
+        return Err(format!("{} uses an unsupported auth mode.", config.name));
+    }
+    for field in &config.credentials {
+        if !matches!(field.as_str(), "username" | "userId" | "apiKey") {
+            return Err(format!("{} declares an unsupported credential field.", config.name));
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn load(source: &str, custom_dir: Option<&Path>) -> Result<BooruConfig, String> {
+    let mut configs = HashMap::new();
+    for raw in BUILT_INS {
+        let config: BooruConfig = serde_json::from_str(raw)
+            .map_err(|error| format!("Invalid built-in booru config: {error}"))?;
+        validate(&config)?;
+        configs.insert(config.name.clone(), config);
+    }
+
+    if let Some(directory) = custom_dir {
+        if let Ok(entries) = std::fs::read_dir(directory) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if !path.is_file() || path.extension().and_then(|value| value.to_str()) != Some("conf") {
+                    continue;
+                }
+                let raw = match std::fs::read_to_string(&path) {
+                    Ok(raw) => raw,
+                    Err(error) => {
+                        log::warn!("Skipping unreadable booru config {}: {error}", path.display());
+                        continue;
+                    }
+                };
+                let config: BooruConfig = match serde_json::from_str(&raw) {
+                    Ok(config) => config,
+                    Err(error) => {
+                        log::warn!("Skipping invalid booru config {}: {error}", path.display());
+                        continue;
+                    }
+                };
+                if let Err(error) = validate(&config) {
+                    log::warn!("Skipping invalid booru config {}: {error}", path.display());
+                    continue;
+                }
+                // Built-in names cannot be shadowed by user files.
+                if !configs.contains_key(&config.name) {
+                    configs.insert(config.name.clone(), config);
+                }
+            }
+        }
+    }
+
+    configs.remove(source).ok_or_else(|| format!("Unknown source: {source}"))
+}
