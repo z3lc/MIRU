@@ -5,6 +5,59 @@ import type { BooruPost } from "../booru";
 import { imageReferrerPolicy, postKey } from "../lib/media";
 import { deactivateGalleryMediaPreviews } from "./GalleryMedia";
 
+type SteamPreviewRequest = {
+  promise: Promise<string>;
+  consumers: number;
+  path: string | null;
+};
+
+const steamPreviewRequests = new Map<string, SteamPreviewRequest>();
+
+function acquireSteamPreview(postId: string) {
+  let request = steamPreviewRequests.get(postId);
+  if (!request) {
+    request = {
+      promise: Promise.resolve(""),
+      consumers: 0,
+      path: null,
+    };
+    const current = request;
+    current.promise = invoke<string>("steam_workshop_preview", { publishedFileId: postId })
+      .then(path => {
+        current.path = path;
+        if (current.consumers === 0) {
+          steamPreviewRequests.delete(postId);
+          void invoke("steam_workshop_preview_cleanup", { path }).catch(error =>
+            console.warn("Could not clean up an unused Steam preview:", error)
+          );
+        }
+        return path;
+      })
+      .catch(error => {
+        steamPreviewRequests.delete(postId);
+        throw error;
+      });
+    steamPreviewRequests.set(postId, current);
+  }
+
+  request.consumers += 1;
+  let released = false;
+  return {
+    promise: request.promise,
+    release: () => {
+      if (released) return;
+      released = true;
+      request!.consumers = Math.max(0, request!.consumers - 1);
+      if (request!.consumers === 0 && request!.path) {
+        steamPreviewRequests.delete(postId);
+        void invoke("steam_workshop_preview_cleanup", { path: request!.path }).catch(error =>
+          console.warn("Could not clean up the temporary Steam preview:", error)
+        );
+      }
+    },
+  };
+}
+
 type Props = {
   selected: BooruPost | null;
   imageFor: (post: BooruPost) => string;
@@ -60,22 +113,16 @@ export function ImageViewer({
     }
 
     let active = true;
-    let temporaryPath: string | null = null;
     const postId = selected.sourceId || String(selected.id);
+    const preview = acquireSteamPreview(postId);
     setSteamPreview(null);
     setSteamPreviewState("loading");
 
-    void invoke<string>("steam_workshop_preview", { publishedFileId: postId })
+    void preview.promise
       .then(path => {
-        temporaryPath = path;
-        if (active) {
-          setSteamPreview({ postId, path, url: convertFileSrc(path) });
-          setSteamPreviewState("idle");
-        } else {
-          void invoke("steam_workshop_preview_cleanup", { path }).catch(error =>
-            console.warn("Could not clean up a cancelled Steam preview:", error)
-          );
-        }
+        if (!active) return;
+        setSteamPreview({ postId, path, url: convertFileSrc(path) });
+        setSteamPreviewState("idle");
       })
       .catch(error => {
         if (active) {
@@ -86,11 +133,7 @@ export function ImageViewer({
 
     return () => {
       active = false;
-      if (temporaryPath) {
-        void invoke("steam_workshop_preview_cleanup", { path: temporaryPath }).catch(error =>
-          console.warn("Could not clean up the temporary Steam preview:", error)
-        );
-      }
+      preview.release();
     };
   }, [selected?.source, selected?.sourceId, selected?.id]);
 
