@@ -822,6 +822,16 @@ async fn autocomplete_tags(
     if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru") && source != "Wallpaper Engine" {
         return Ok(Vec::new());
     }
+    let credentials = if config.credentials.is_empty() {
+        serde_json::json!({})
+    } else {
+        load_source_credentials(&source).unwrap_or_else(|_| serde_json::json!({}))
+    };
+    for field in &config.required_credentials {
+        if credentials.get(field).and_then(Value::as_str).unwrap_or("").is_empty() {
+            return Err(format!("{} requires {}. Configure it in Sources.", source, field));
+        }
+    }
     let base = config.base_url.as_str();
     let is_danbooru = config.adapter == "danbooru";
     let is_safebooru = source == "Safebooru";
@@ -861,7 +871,6 @@ async fn autocomplete_tags(
             ("orderby", "count"), ("order", "DESC"),
         ]);
         if config.auth == "query" {
-            let credentials = load_source_credentials(&source).unwrap_or_else(|_| serde_json::json!({}));
             let user_id = credentials["userId"].as_str().unwrap_or("");
             let api_key = credentials["apiKey"].as_str().unwrap_or("");
             if !user_id.is_empty() { request = request.query(&[("user_id", user_id)]); }
@@ -939,7 +948,7 @@ async fn autocomplete_tags(
             }
         }
     } else {
-        let request = if is_danbooru {
+        let mut request = if is_danbooru {
             client.get(format!("{base}/autocomplete.json")).query(&[
                 ("search[type]", "tag_query"),
                 ("search[query]", query.as_str()),
@@ -953,6 +962,20 @@ async fn autocomplete_tags(
                 ("order", "count"),
             ])
         };
+        if config.auth == "basic" {
+            let username = credentials["username"].as_str().unwrap_or("");
+            let secret = credentials["password"].as_str().filter(|value| !value.is_empty())
+                .unwrap_or_else(|| credentials["apiKey"].as_str().unwrap_or(""));
+            if !username.is_empty() && !secret.is_empty() {
+                let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{secret}"));
+                request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {encoded}"));
+            }
+        } else if config.auth == "moebooru" {
+            let username = credentials["username"].as_str().unwrap_or("");
+            let password_hash = credentials["apiKey"].as_str().unwrap_or("");
+            if !username.is_empty() { request = request.query(&[("login", username)]); }
+            if !password_hash.is_empty() { request = request.query(&[("password_hash", password_hash)]); }
+        }
 
         let response = request
             .header(reqwest::header::ACCEPT, "application/json")
