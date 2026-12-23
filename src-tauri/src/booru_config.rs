@@ -33,6 +33,8 @@ pub(crate) struct BooruConfig {
     pub rate_limit_ms: u64,
     #[serde(default)]
     pub referer: bool,
+    #[serde(default)]
+    pub media_hosts: Vec<String>,
 }
 
 fn default_auth() -> String { "none".into() }
@@ -103,6 +105,13 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     }
     if config.rate_limit_ms > 60_000 {
         return Err(format!("{} rate_limit_ms cannot exceed 60000.", config.name));
+    }
+    for host in &config.media_hosts {
+        let parsed = reqwest::Url::parse(&format!("https://{host}"))
+            .map_err(|_| format!("{} has an invalid media host: {host}", config.name))?;
+        if parsed.host_str().is_none() || parsed.path() != "/" || parsed.username() != "" || parsed.password().is_some() {
+            return Err(format!("{} has an invalid media host: {host}", config.name));
+        }
     }
     if !matches!(config.auth.as_str(), "none" | "basic" | "query") {
         return Err(format!("{} uses an unsupported auth mode.", config.name));
