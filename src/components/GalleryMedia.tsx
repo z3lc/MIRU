@@ -14,6 +14,30 @@ let mediaViewportObserver: IntersectionObserver | null = null;
 const mediaViewportSubscribers = new Map<Element, (visible: boolean) => void>();
 const mediaDeactivationSubscribers = new Set<() => void>();
 const mediaOwnerDeactivation = new Map<symbol, () => void>();
+let galleryImageObserver: IntersectionObserver | null = null;
+const galleryImageSubscribers = new Map<Element, (visible: boolean) => void>();
+
+function observeGalleryImage(element: Element, onVisibilityChange: (visible: boolean) => void) {
+  if (typeof IntersectionObserver === "undefined") {
+    onVisibilityChange(true);
+    return () => {};
+  }
+  if (!galleryImageObserver) {
+    galleryImageObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) galleryImageSubscribers.get(entry.target)?.(entry.isIntersecting);
+    }, { rootMargin: "900px 0px" });
+  }
+  galleryImageSubscribers.set(element, onVisibilityChange);
+  galleryImageObserver.observe(element);
+  return () => {
+    galleryImageSubscribers.delete(element);
+    galleryImageObserver?.unobserve(element);
+    if (galleryImageSubscribers.size === 0) {
+      galleryImageObserver?.disconnect();
+      galleryImageObserver = null;
+    }
+  };
+}
 
 export function deactivateGalleryMediaPreviews() {
   for (const deactivate of mediaDeactivationSubscribers) deactivate();
@@ -257,6 +281,7 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
   const activeSrc = candidates[sourceIndex] ?? src;
   const [imageState, setImageState] = useState<{ src: string; status: "loaded" | "failed" } | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+  const [inViewport, setInViewport] = useState(false);
   const latestCurrentSrc = useRef("");
   const loaded = imageState?.src === activeSrc && imageState.status === "loaded";
   const failed = imageState?.src === activeSrc && imageState.status === "failed";
@@ -266,6 +291,12 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
     setSourceIndex(0);
     setImageState(null);
   }, [src]);
+
+  useEffect(() => {
+    const image = imageRef.current;
+    if (!image) return;
+    return observeGalleryImage(image, setInViewport);
+  }, []);
 
   useEffect(() => {
     const mountedNode = imageRef.current;
@@ -297,7 +328,7 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
     if (image?.complete && image.naturalWidth > 0) {
       setImageState({ src: activeSrc, status: "loaded" });
     }
-  }, [activeSrc]);
+  }, [activeSrc, inViewport]);
 
   function markLoaded(event: React.SyntheticEvent<HTMLImageElement>) {
     latestCurrentSrc.current = event.currentTarget.currentSrc;
@@ -363,7 +394,7 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
 
   return (
     <div className={`gallery-image-frame ${failed ? "image-failed" : ""}`} style={{ aspectRatio: width > 0 && height > 0 ? `${width} / ${height}` : undefined }}>
-      {!failed && <img key={activeSrc} ref={imageRef} className="gallery-image" src={activeSrc} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
+      {!failed && <img key={activeSrc} ref={imageRef} className="gallery-image" src={inViewport ? activeSrc : undefined} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
       {failed && <span className="image-error">Image unavailable</span>}
     </div>
   );
