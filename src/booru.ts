@@ -38,7 +38,7 @@ export type SearchPagination = {
   endReached: boolean;
 };
 
-export type BooruDefinition = { name: string; base_url: string; posts_path: string; adapter: string; description: string; limitation?: string; credentials: string[]; auth: string; rate_limit_ms?: number; referer?: boolean };
+export type BooruDefinition = { name: string; base_url: string; posts_path: string; adapter: string; description: string; limitation?: string; credentials: string[]; required_credentials?: string[]; auth: string; page_size?: number; rate_limit_ms?: number; referer?: boolean };
 const booruConfigFiles = import.meta.glob("./boorus/*.conf", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
 export const BOORU_CONFIGS: BooruDefinition[] = Object.values(booruConfigFiles).map(raw => JSON.parse(raw) as BooruDefinition);
 export const SOURCES = BOORU_CONFIGS.map(config => config.name);
@@ -95,8 +95,13 @@ export async function getTagSuggestions(source: string, query: string, contextTa
     return invoke<TagSuggestion[]>("autocomplete_tags", { source, query, contextTags });
   }
 
+  const configs = await getAvailableBooruConfigs();
+  const customProviders = configs
+    .filter(config => !AUTOCOMPLETE_PROVIDERS.includes(config.name) && ["danbooru", "moebooru"].includes(config.adapter))
+    .map(config => config.name);
+  const providers = [...AUTOCOMPLETE_PROVIDERS, ...customProviders];
   const results = await Promise.allSettled(
-    AUTOCOMPLETE_PROVIDERS.map(async provider => ({
+    providers.map(async provider => ({
       provider,
       suggestions: await invoke<TagSuggestion[]>("autocomplete_tags", {
         source: provider,
