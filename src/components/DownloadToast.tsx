@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Download } from "../types/download";
 export type { Download } from "../types/download";
 
@@ -29,7 +29,7 @@ function DownloadToastItem({ download, onOpen, onDismiss }: { download: Download
   }, [complete, failed, download.path, onDismiss]);
 
   const progress = download.totalBytes ? Math.min(100, (download.downloadedBytes / download.totalBytes) * 100) : 0;
-  const openOnKey = (event: React.KeyboardEvent<HTMLElement>) => {
+  const openOnKey = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       onOpen();
