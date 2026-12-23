@@ -214,7 +214,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
             className="gallery-image"
             src={src}
             muted loop playsInline
-            preload={hovered && inViewport ? "auto" : "metadata"}
+            preload={hovered && inViewport ? "auto" : "none"}
             autoPlay={hovered && inViewport}
             onTimeUpdate={handleVideoTimeUpdate}
           />
