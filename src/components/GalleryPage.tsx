@@ -9,7 +9,7 @@ import type { GallerySortMode } from "../hooks/useGalleryPosts";
 import type { SearchPagination } from "../booru";
 
 type Props = { validationMessage:string; source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; showFollowing:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
-const FAVOURITES_PAGE_SIZE = 48;
+const FAVOURITES_PAGE_SIZE = 24;
 
 export function GalleryPage({validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,showFollowing,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
   const [favouritesPage, setFavouritesPage] = useState(1);
