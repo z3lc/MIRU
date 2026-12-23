@@ -808,6 +808,9 @@ async fn autocomplete_tags(
         Ok(config) => config,
         Err(_) => return Ok(Vec::new()),
     };
+    if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "steam") {
+        return Ok(Vec::new());
+    }
     let base = config.base_url.as_str();
     let is_danbooru = config.adapter == "danbooru";
     let is_safebooru = config.adapter == "gelbooru" && source != "Xbooru";
