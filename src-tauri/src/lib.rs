@@ -683,11 +683,6 @@ async fn count_tag_query(client: &Client, config: &booru_config::BooruConfig, so
             .header("client-type", "non-premium")
             .header("platform", "web-app");
     }
-    if config.adapter == "sankaku" {
-        request = request.header("api-version", "2")
-            .header("client-type", "non-premium")
-            .header("platform", "web-app");
-    }
     if config.adapter == "gelbooru" && config.auth == "query" {
         // Counts use the same secure credentials as ordinary DAPI searches.
         if let Ok(credentials) = load_source_credentials(source) {
@@ -838,7 +833,7 @@ async fn autocomplete_tags(
         Ok(config) => config,
         Err(_) => return Ok(Vec::new()),
     };
-    if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "philomena" | "booru_on_rails" | "sankaku") && source != "Wallpaper Engine" {
+    if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "philomena" | "booru_on_rails" | "sankaku" | "anime_pictures") && source != "Wallpaper Engine" {
         return Ok(Vec::new());
     }
     let credentials = if config.credentials.is_empty() {
