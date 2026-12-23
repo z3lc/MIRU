@@ -46,6 +46,8 @@ const BUILT_INS: &[&str] = &[
     include_str!("../../src/boorus/yandere.conf"),
     include_str!("../../src/boorus/konachan.conf"),
     include_str!("../../src/boorus/konachan-net.conf"),
+    include_str!("../../src/boorus/sankaku-complex.conf"),
+    include_str!("../../src/boorus/idol-complex.conf"),
     include_str!("../../src/boorus/anime-pictures.conf"),
     include_str!("../../src/boorus/derpibooru.conf"),
     include_str!("../../src/boorus/ponybooru.conf"),
@@ -109,7 +111,7 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     if !config.posts_path.starts_with('/') || config.posts_path.starts_with("//") {
         return Err(format!("{} posts_path must be an absolute path beginning with one slash.", config.name));
     }
-    if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "e621" | "wallhaven" | "bing" | "steam" | "philomena" | "booru_on_rails" | "anime_pictures") {
+    if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "e621" | "wallhaven" | "bing" | "steam" | "philomena" | "booru_on_rails" | "anime_pictures" | "sankaku") {
         return Err(format!("{} uses an unsupported adapter.", config.name));
     }
     if !(1..=100).contains(&config.page_size) {
