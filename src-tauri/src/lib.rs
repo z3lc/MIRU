@@ -471,7 +471,7 @@ let file_type = if api_file_type != "IMAGE" {
 fn extract_posts(data: Value) -> Vec<Value> {
     match data {
         Value::Array(posts) => posts,
-        Value::Object(object) => match object.get("post").or_else(|| object.get("data")) {
+        Value::Object(object) => match object.get("post").or_else(|| object.get("data")).or_else(|| object.get("posts")) {
             Some(Value::Array(posts)) => posts.clone(), Some(Value::Object(post)) => vec![Value::Object(post.clone())], _ => Vec::new(),
         },
         _ => Vec::new(),
@@ -479,8 +479,8 @@ fn extract_posts(data: Value) -> Vec<Value> {
 }
 
 fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
-    // Xbooru returns HTTP 200 with an empty body for valid searches with no matches.
-    if matches!(source, "Xbooru" | "Safebooru" | "TBIB") && body.trim().is_empty() {
+    // Some compatible APIs return HTTP 200 with an empty body for no matches.
+    if body.trim().is_empty() {
         return Ok(Value::Array(Vec::new()));
     }
     serde_json::from_str(body).map_err(|error| {
@@ -1013,14 +1013,14 @@ async fn fetch_source(
             ("s", "post".to_string()),
             ("q", "index".to_string()),
             ("json", "1".to_string()),
-            ("limit", "10".to_string()),
+            ("limit", config.page_size.to_string()),
             ("pid", if source == "Xbooru" { page.to_string() } else { (page - 1).to_string() }),
             ("tags", provider_tags.clone()),
         ],
-        "e621" => vec![("limit", "10".to_string()), ("page", page.to_string()), ("tags", provider_tags.clone()), ("mode", "extended".to_string())],
+        "e621" => vec![("limit", config.page_size.to_string()), ("page", page.to_string()), ("tags", provider_tags.clone()), ("mode", "extended".to_string())],
         "wallhaven" => {
             let wallhaven_tags = tags.split_whitespace().map(|tag| if tag.starts_with('-') || tag.starts_with('+') { tag.to_string() } else { format!("+{tag}") }).collect::<Vec<_>>().join(" ");
-            let mut values = vec![("per_page", "10".to_string()), ("page", page.to_string()), ("q", wallhaven_tags), ("categories", options.get("categories").cloned().unwrap_or_else(|| "111".into())), ("purity", if nsfw { options.get("purity").cloned().unwrap_or_else(|| "100".into()) } else { "100".into() }), ("sorting", options.get("sorting").cloned().unwrap_or_else(|| "date_added".into()))];
+            let mut values = vec![("per_page", config.page_size.to_string()), ("page", page.to_string()), ("q", wallhaven_tags), ("categories", options.get("categories").cloned().unwrap_or_else(|| "111".into())), ("purity", if nsfw { options.get("purity").cloned().unwrap_or_else(|| "100".into()) } else { "100".into() }), ("sorting", options.get("sorting").cloned().unwrap_or_else(|| "date_added".into()))];
             if let Some(resolution) = options.get("resolution").filter(|value| !value.trim().is_empty()) { values.push(("atleast", resolution.clone())); }
             if let Some(ratio) = options.get("ratios").filter(|value| !value.trim().is_empty()) { values.push(("ratios", ratio.clone())); }
             if let Some(color) = options.get("colors").filter(|value| value.len() == 6 && value.chars().all(|character| character.is_ascii_hexdigit())) { values.push(("colors", color.clone())); }
@@ -1028,7 +1028,7 @@ async fn fetch_source(
         },
         "bing" => vec![("format", "js".to_string()), ("idx", "0".to_string()), ("n", "8".to_string()), ("mkt", "en-GB".to_string()), ("uhd", "1".to_string()), ("uhdwidth", "3840".to_string()), ("uhdheight", "2160".to_string())],
         _ => vec![
-            ("limit", "10".to_string()),
+            ("limit", config.page_size.to_string()),
             ("page", page.to_string()),
             ("tags", provider_tags.clone()),
         ],
@@ -1148,8 +1148,7 @@ async fn fetch_source(
     } else { None };
     let posts = if api_type == "bing" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
     let total_pages = if api_type == "bing" { Some(1) } else { total_pages };
-    let limit = if api_type == "bing" { 8usize } else { 10usize };
-    let has_results = !posts.is_empty();
+    let limit = if api_type == "bing" { 8usize } else { config.page_size as usize };
     let end_reached = total_pages.map(|total| page >= total).unwrap_or(posts.len() < limit);
     let has_more = total_pages.map(|total| page < total).unwrap_or(posts.len() == limit && (source != "e621" && source != "e926" || page < 750));
     trace_raw_duplicate_ids("raw-api", source, tags, page, &posts);
@@ -1169,6 +1168,7 @@ async fn fetch_source(
         })
         .collect();
     trace_duplicate_posts("normalized-provider-results", source, tags, page, &normalized_posts);
+    let has_results = !normalized_posts.is_empty();
 
     Ok(ProviderSearch {
         posts: normalized_posts,
