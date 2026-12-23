@@ -25,6 +25,7 @@ mod favourites;
 mod photoprism_filename;
 mod wireguard;
 mod steam_workshop;
+mod booru_config;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -1537,6 +1538,7 @@ async fn search_boorus(
     let tags = normalize_tag_query(&tags).replace("profile:", "user:");
     let page = page.max(1);
     let cache_dir = app.path().app_cache_dir().ok();
+    let booru_config_dir = app.path().app_config_dir().ok().map(|path| { let directory = path.join("boorus"); let _ = std::fs::create_dir_all(&directory); directory });
 
     // 1. Get a shared lock for this exact search.
     let manager = app.state::<warp::WarpManager>();
@@ -1574,7 +1576,7 @@ async fn search_boorus(
     }
     
     let sources: Vec<&str> = if source == "All" {
-        vec!["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven", "Xbooru", "Genboard", "HypnoHub", "Bing Wallpapers", "Wallpaper Engine"]
+        vec!["Danbooru", "Yande.re", "Konachan", "Safebooru", "Safebooru.donmai.us", "IIBooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven", "Xbooru", "Genboard", "HypnoHub", "Bing Wallpapers", "Wallpaper Engine"]
     } else {
         vec![source.as_str()]
     };
@@ -1600,9 +1602,10 @@ let responses = futures_util::future::join_all(
         let tags = tags.clone();
         let options = source_options.get(name).cloned().unwrap_or_default();
         let nsfw = nsfw;
+        let config_dir = booru_config_dir.clone();
 
         async move {
-            let response = fetch_source(&client, name, &tags, page, options, nsfw).await;
+            let response = fetch_source(&client, name, &tags, page, options, nsfw, config_dir.as_deref()).await;
             (name, response)
         }
     })
