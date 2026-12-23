@@ -958,46 +958,19 @@ async fn fetch_source(
     page: u32,
     options: std::collections::HashMap<String, String>,
     nsfw: bool,
+    config_dir: Option<&std::path::Path>,
 ) -> Result<ProviderSearch, String> {
     if source == "Wallpaper Engine" {
         return steam_workshop::fetch_source(client, tags, page, nsfw).await;
     }
 
-    let (base, endpoint, api_type) = match source {
-        "Danbooru" => (
-            "https://danbooru.donmai.us",
-            "/posts.json",
-            "danbooru",
-        ),
-        "Yande.re" => (
-            "https://yande.re",
-            "/post.json",
-            "moebooru",
-        ),
-        "Konachan" => (
-            "https://konachan.com",
-            "/post.json",
-            "moebooru",
-        ),
-        "Safebooru" => (
-            "https://safebooru.org",
-            "/index.php",
-            "gelbooru",
-        ),
-        "Gelbooru" => ("https://gelbooru.com", "/index.php", "gelbooru"),
-        "Rule34" => ("https://api.rule34.xxx", "/index.php", "gelbooru"),
-        "TBIB" => ("https://tbib.org", "/index.php", "gelbooru"),
-        "Sakugabooru" => ("https://www.sakugabooru.com", "/post.json", "moebooru"),
-        "e621" => ("https://e621.net", "/posts.json", "e621"),
-        "e926" => ("https://e926.net", "/posts.json", "e621"),
-        "Wallhaven" => ("https://wallhaven.cc", "/api/v1/search", "wallhaven"),
-        "Xbooru" => ("https://xbooru.com", "/index.php", "gelbooru"),
-        "Genboard" => ("https://img.genshiken-itb.org", "/post.json", "moebooru"),
-        "HypnoHub" => ("https://hypnohub.net", "/index.php", "gelbooru"),
-        "Bing Wallpapers" => ("https://www.bing.com", "/HPImageArchive.aspx", "bing"),
-        _ => return Err("Unknown source".to_string()),
-    };
-
+    let config = booru_config::load(source, config_dir)?;
+    if config.adapter == "steam" {
+        return steam_workshop::fetch_source(client, tags, page, nsfw).await;
+    }
+    let base = config.base_url.as_str();
+    let endpoint = config.posts_path.as_str();
+    let api_type = config.adapter.as_str();
     let url = format!("{base}{endpoint}");
     // Danbooru namespaces artist tags. Most Gelbooru/Moebooru/e621-style
     // APIs search artist tags by their plain tag name instead.
