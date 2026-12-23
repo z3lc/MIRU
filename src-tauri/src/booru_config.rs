@@ -4,6 +4,7 @@ use std::{collections::HashMap, path::Path};
 #[derive(Debug, Clone, Deserialize, serde::Serialize)]
 pub(crate) struct BooruConfig {
     pub name: String,
+    #[serde(alias = "url")]
     pub base_url: String,
     pub posts_path: String,
     pub adapter: String,
@@ -14,6 +15,16 @@ pub(crate) struct BooruConfig {
     pub credentials: Vec<String>,
     #[serde(default)]
     pub required_credentials: Vec<String>,
+    #[serde(default)]
+    pub authenticated: bool,
+    #[serde(default)]
+    pub user_needed: bool,
+    #[serde(default)]
+    pub user_id_needed: bool,
+    #[serde(default)]
+    pub pass_needed: bool,
+    #[serde(default)]
+    pub api_key_needed: bool,
     #[serde(default = "default_auth")]
     pub auth: String,
     #[serde(default = "default_page_size")]
@@ -48,6 +59,26 @@ const BUILT_INS: &[&str] = &[
     include_str!("../../src/boorus/wallpaper-engine.conf"),
 ];
 
+fn normalize_config(config: &mut BooruConfig) {
+    let declared = [
+        (config.user_needed, "username"),
+        (config.user_id_needed, "userId"),
+        (config.pass_needed, "password"),
+        (config.api_key_needed, "apiKey"),
+    ];
+    for (enabled, field) in declared {
+        if enabled && !config.credentials.iter().any(|value| value == field) {
+            config.credentials.push(field.into());
+        }
+        if enabled && !config.required_credentials.iter().any(|value| value == field) {
+            config.required_credentials.push(field.into());
+        }
+    }
+    if config.authenticated && config.auth == "none" {
+        config.auth = if config.pass_needed { "basic".into() } else { "query".into() };
+    }
+}
+
 fn validate(config: &BooruConfig) -> Result<(), String> {
     if config.name.trim().is_empty() || config.name.len() > 64 {
         return Err("Booru config name must be between 1 and 64 characters.".into());
@@ -70,7 +101,7 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
         return Err(format!("{} uses an unsupported auth mode.", config.name));
     }
     for field in config.credentials.iter().chain(config.required_credentials.iter()) {
-        if !matches!(field.as_str(), "username" | "userId" | "apiKey") {
+        if !matches!(field.as_str(), "username" | "userId" | "apiKey" | "password") {
             return Err(format!("{} declares an unsupported credential field.", config.name));
         }
     }
@@ -83,8 +114,9 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
 pub(crate) fn list(custom_dir: Option<&Path>) -> Result<Vec<BooruConfig>, String> {
     let mut configs = HashMap::new();
     for raw in BUILT_INS {
-        let config: BooruConfig = serde_json::from_str(raw)
+        let mut config: BooruConfig = serde_json::from_str(raw)
             .map_err(|error| format!("Invalid built-in booru config: {error}"))?;
+        normalize_config(&mut config);
         validate(&config)?;
         configs.insert(config.name.clone(), config);
     }
@@ -103,13 +135,14 @@ pub(crate) fn list(custom_dir: Option<&Path>) -> Result<Vec<BooruConfig>, String
                         continue;
                     }
                 };
-                let config: BooruConfig = match serde_json::from_str(&raw) {
+                let mut config: BooruConfig = match serde_json::from_str(&raw) {
                     Ok(config) => config,
                     Err(error) => {
                         log::warn!("Skipping invalid booru config {}: {error}", path.display());
                         continue;
                     }
                 };
+                normalize_config(&mut config);
                 if let Err(error) = validate(&config) {
                     log::warn!("Skipping invalid booru config {}: {error}", path.display());
                     continue;
