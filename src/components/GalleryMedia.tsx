@@ -394,7 +394,7 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
 
   return (
     <div className={`gallery-image-frame ${failed ? "image-failed" : ""}`} style={{ aspectRatio: width > 0 && height > 0 ? `${width} / ${height}` : undefined }}>
-      {!failed && <img key={activeSrc} ref={imageRef} className="gallery-image" src={inViewport ? activeSrc : undefined} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
+      {!failed && <img ref={imageRef} className="gallery-image" src={inViewport ? activeSrc : undefined} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
       {failed && <span className="image-error">Image unavailable</span>}
     </div>
   );
