@@ -24,7 +24,8 @@ type CardProps = Omit<Props, "posts" | "settings"> & { post: BooruPost; identity
 function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite }: CardProps) {
   const isFavourite = favourites.includes(identity);
   const longPress = useLongPress((x, y) => openContextMenuAt(x, y, post));
-  return <article className="post" key={reactKey} onContextMenu={event => openContextMenu(event, post)} {...longPress}>
+  const isWallpaperEngine = post.source === "Wallpaper Engine";
+  return <article className={`post ${isWallpaperEngine ? "post-wallpaper-engine" : ""}`} key={reactKey} onContextMenu={event => openContextMenu(event, post)} {...longPress}>
     <button className="post-image" onClick={() => setSelected(post)}>
       <GalleryMedia post={post} src={imageFor(post)} alt={post.title || post.tags.slice(0, 5).join(", ")} />
       <div className="post-badges">
@@ -33,9 +34,10 @@ function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, 
         {saved.includes(identity) && <span className="post-badge saved-badge">Downloaded</span>}
         <span className="post-badge media-badge">{getMediaBadge(post)}</span>
       </div>
+      {isWallpaperEngine && <span className="post-source post-source-overlay">Wallpaper Engine</span>}
     </button>
-    {post.title && <span className="post-title" title={post.title}>{post.title}</span>}
-    {showSource && <span className="post-source">{post.source}</span>}
+    {!isWallpaperEngine && post.title && <span className="post-title" title={post.title}>{post.title}</span>}
+    {!isWallpaperEngine && showSource && <span className="post-source">{post.source}</span>}
     <button className={`post-heart ${isFavourite ? "saved" : ""}`} onClick={() => toggleFavourite(post)} title="Favourite">♥</button>
   </article>;
 }
