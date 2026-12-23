@@ -1063,47 +1063,28 @@ async fn fetch_source(
             request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {encoded}"));
         }
     }
-    if api_type == "e621" {
-        static E621_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::time::Instant>> = std::sync::OnceLock::new();
-        let limiter = E621_LAST.get_or_init(|| tokio::sync::Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(1)));
-        let mut last = limiter.lock().await;
-        let elapsed = last.elapsed();
-        if elapsed < std::time::Duration::from_millis(600) { tokio::time::sleep(std::time::Duration::from_millis(600) - elapsed).await; }
-        *last = std::time::Instant::now();
-    }
-    if source == "Rule34" {
-        static RULE34_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::time::Instant>> = std::sync::OnceLock::new();
-        let limiter = RULE34_LAST.get_or_init(|| tokio::sync::Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(2)));
-        let mut last = limiter.lock().await;
-        let elapsed = last.elapsed();
-        if elapsed < std::time::Duration::from_secs(1) { tokio::time::sleep(std::time::Duration::from_secs(1) - elapsed).await; }
-        *last = std::time::Instant::now();
-    }
     if api_type == "wallhaven" {
         let key = credentials["apiKey"].as_str().unwrap_or("");
         if !key.is_empty() { request = request.query(&[("apikey", key)]); }
-        static WALLHAVEN_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::time::Instant>> = std::sync::OnceLock::new();
-        let limiter = WALLHAVEN_LAST.get_or_init(|| tokio::sync::Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(2)));
-        let mut last = limiter.lock().await;
-        let elapsed = last.elapsed();
-        if elapsed < std::time::Duration::from_millis(1400) { tokio::time::sleep(std::time::Duration::from_millis(1400) - elapsed).await; }
-        *last = std::time::Instant::now();
     }
 
-    // Per-provider pacing is declared in the provider config, not scattered through adapters.
     if config.referer {
         request = request.header(reqwest::header::REFERER, format!("{base}/"));
     }
-    if config.rate_limit_ms > 0 && !matches!(source, "e621" | "Rule34" | "Wallhaven") {
-        static PROVIDER_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
-        let last_requests = PROVIDER_LAST.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
-        let mut last_requests = last_requests.lock().await;
-        if let Some(last) = last_requests.get(source) {
-            let elapsed = last.elapsed();
-            let minimum = std::time::Duration::from_millis(config.rate_limit_ms);
-            if elapsed < minimum { tokio::time::sleep(minimum - elapsed).await; }
-        }
-        last_requests.insert(source.to_string(), std::time::Instant::now());
+
+    // Schedule starts independently per provider. Sleeping happens outside the map lock,
+    // so a slow provider never stalls unrelated sources.
+    if config.rate_limit_ms > 0 {
+        static PROVIDER_NEXT: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
+        let next_requests = PROVIDER_NEXT.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+        let delay = {
+            let mut next_requests = next_requests.lock().await;
+            let now = std::time::Instant::now();
+            let start_at = next_requests.get(source).copied().unwrap_or(now).max(now);
+            next_requests.insert(source.to_string(), start_at + std::time::Duration::from_millis(config.rate_limit_ms));
+            start_at.saturating_duration_since(now)
+        };
+        if !delay.is_zero() { tokio::time::sleep(delay).await; }
     }
 
     static REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
