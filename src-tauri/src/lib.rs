@@ -1021,6 +1021,20 @@ async fn autocomplete_tags(
 }
 
 
+async fn pace_provider(source: &str, interval_ms: u64) {
+    if interval_ms == 0 { return; }
+    static PROVIDER_NEXT: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
+    let next_requests = PROVIDER_NEXT.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let delay = {
+        let mut next_requests = next_requests.lock().await;
+        let now = std::time::Instant::now();
+        let start_at = next_requests.get(source).copied().unwrap_or(now).max(now);
+        next_requests.insert(source.to_string(), start_at + std::time::Duration::from_millis(interval_ms));
+        start_at.saturating_duration_since(now)
+    };
+    if !delay.is_zero() { tokio::time::sleep(delay).await; }
+}
+
 async fn fetch_source(
     client: &Client,
     source: &str,
@@ -1135,20 +1149,7 @@ async fn fetch_source(
         request = request.header(reqwest::header::REFERER, format!("{base}/"));
     }
 
-    // Schedule starts independently per provider. Sleeping happens outside the map lock,
-    // so a slow provider never stalls unrelated sources.
-    if config.rate_limit_ms > 0 {
-        static PROVIDER_NEXT: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
-        let next_requests = PROVIDER_NEXT.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
-        let delay = {
-            let mut next_requests = next_requests.lock().await;
-            let now = std::time::Instant::now();
-            let start_at = next_requests.get(source).copied().unwrap_or(now).max(now);
-            next_requests.insert(source.to_string(), start_at + std::time::Duration::from_millis(config.rate_limit_ms));
-            start_at.saturating_duration_since(now)
-        };
-        if !delay.is_zero() { tokio::time::sleep(delay).await; }
-    }
+    pace_provider(source, config.rate_limit_ms).await;
 
     static REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
     let permits = REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
