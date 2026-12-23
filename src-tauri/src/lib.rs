@@ -984,7 +984,7 @@ async fn fetch_source(
         }).collect::<Vec<_>>().join(" ")
     };
 
-    let credentialled = ["Danbooru", "Gelbooru", "Rule34", "e621", "Wallhaven"].contains(&source);
+    let credentialled = !config.credentials.is_empty();
     let credentials = if credentialled { load_source_credentials(source)? } else { serde_json::json!({}) };
     if source == "Rule34" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) {
         return Err("Rule34 requires a User ID and API key. Configure them in Sources.".into());
@@ -1079,9 +1079,20 @@ async fn fetch_source(
         *last = std::time::Instant::now();
     }
 
-    // Identify the originating site to providers that use referrer checks.
-    if source == "Yande.re" || source == "Konachan" {
+    // Per-provider pacing is declared in the provider config, not scattered through adapters.
+    if config.referer {
         request = request.header(reqwest::header::REFERER, format!("{base}/"));
+    }
+    if config.rate_limit_ms > 0 {
+        static PROVIDER_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
+        let last_requests = PROVIDER_LAST.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+        let mut last_requests = last_requests.lock().await;
+        if let Some(last) = last_requests.get(source) {
+            let elapsed = last.elapsed();
+            let minimum = std::time::Duration::from_millis(config.rate_limit_ms);
+            if elapsed < minimum { tokio::time::sleep(minimum - elapsed).await; }
+        }
+        last_requests.insert(source.to_string(), std::time::Instant::now());
     }
 
     static REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
