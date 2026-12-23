@@ -861,7 +861,7 @@ async fn autocomplete_tags(
         let body = response.text().await
             .map_err(|error| format!("Could not read Xbooru tag suggestions: {error}"))?;
         suggestions = parse_xbooru_tag_suggestions(&body, &query)?;
-    } else if config.adapter == "gelbooru" {
+    } else if config.adapter == "gelbooru" && !is_safebooru {
         let pattern = format!("{query}%");
         let mut request = client.get(format!("{base}/index.php")).query(&[
             ("page", "dapi"), ("s", "tag"), ("q", "index"),
