@@ -1104,6 +1104,9 @@ async fn fetch_source(
     // APIs search artist tags by their plain tag name instead.
     let provider_tags = if api_type == "danbooru" {
         tags.to_string()
+    } else if matches!(api_type, "philomena" | "booru_on_rails" | "anime_pictures") {
+        // These APIs use human-readable tag names with spaces, not underscore slugs.
+        tags.replace('_', " ")
     } else {
         tags.split_whitespace().map(|tag| {
             tag.strip_prefix("~artist:")
