@@ -63,6 +63,7 @@ const BUILT_INS: &[&str] = &[
 ];
 
 fn normalize_config(config: &mut BooruConfig) {
+    config.base_url = config.base_url.trim_end_matches('/').to_string();
     let declared = [
         (config.user_needed, "username"),
         (config.user_id_needed, "userId"),
