@@ -68,7 +68,7 @@ gallery source selector after the next app restart.
 - `authenticated`, `user_needed`, `user_id_needed`, `pass_needed`, `api_key_needed`: convenient booleans that generate the secure credential fields and required-field checks. Alternatively, specify `credentials` and `required_credentials` directly.
 - `credentials`: secure fields supported are `username`, `userId`, `password`, and `apiKey`.
 - `required_credentials`: subset of credentials that must be saved before searching.
-- `auth`: `none`, `basic`, or `query`.
+- `auth`: `none`, `basic`, `query`, or `moebooru`. Moebooru auth sends `login` plus `password_hash`; store the hash in the API key field, not your plaintext account password.
 - `page_size`: 1 to 100 posts per request (default 10).
 - `rate_limit_ms`: minimum spacing between requests to this provider (default 500 ms).
 - `referer`: send the provider's own origin as the Referer header.
