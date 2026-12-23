@@ -10,7 +10,7 @@ use tauri::{AppHandle, Emitter};
 use url::Url;
 
 const WORKSHOP_APP_ID: &str = "431960";
-const WORKSHOP_PAGE_SIZE: usize = 30;
+const WORKSHOP_PAGE_SIZE: usize = 10;
 
 #[derive(Clone, Debug)]
 struct SteamTag {
