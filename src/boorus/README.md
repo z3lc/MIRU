@@ -25,7 +25,8 @@ gallery source selector after the next app restart.
   "api_key_needed": false,
   "page_size": 10,
   "rate_limit_ms": 1000,
-  "referer": false
+  "referer": false,
+  "media_hosts": ["cdn.example.org"]
 }
 ```
 
@@ -71,6 +72,7 @@ gallery source selector after the next app restart.
 - `page_size`: 1 to 100 posts per request (default 10).
 - `rate_limit_ms`: minimum spacing between requests to this provider (default 500 ms).
 - `referer`: send the provider's own origin as the Referer header.
+- `media_hosts`: optional exact HTTPS CDN hostnames allowed to serve media. The configured `url` host is automatically trusted.
 
 Credentials are stored in the operating system's secure credential store, not
 inside the config file. Built-in names cannot be overridden by custom configs.
