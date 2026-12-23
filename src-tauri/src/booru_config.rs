@@ -16,6 +16,8 @@ pub(crate) struct BooruConfig {
     pub required_credentials: Vec<String>,
     #[serde(default = "default_auth")]
     pub auth: String,
+    #[serde(default = "default_page_size")]
+    pub page_size: u32,
     #[serde(default)]
     pub rate_limit_ms: u64,
     #[serde(default)]
@@ -23,6 +25,7 @@ pub(crate) struct BooruConfig {
 }
 
 fn default_auth() -> String { "none".into() }
+fn default_page_size() -> u32 { 10 }
 
 const BUILT_INS: &[&str] = &[
     include_str!("../../src/boorus/danbooru.conf"),
@@ -59,6 +62,9 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     }
     if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "e621" | "wallhaven" | "bing" | "steam") {
         return Err(format!("{} uses an unsupported adapter.", config.name));
+    }
+    if !(1..=100).contains(&config.page_size) {
+        return Err(format!("{} page_size must be between 1 and 100.", config.name));
     }
     if !matches!(config.auth.as_str(), "none" | "basic" | "query") {
         return Err(format!("{} uses an unsupported auth mode.", config.name));
