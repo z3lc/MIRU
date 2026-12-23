@@ -12,6 +12,8 @@ pub(crate) struct BooruConfig {
     pub limitation: Option<String>,
     #[serde(default)]
     pub credentials: Vec<String>,
+    #[serde(default)]
+    pub required_credentials: Vec<String>,
     #[serde(default = "default_auth")]
     pub auth: String,
     #[serde(default)]
@@ -61,10 +63,13 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     if !matches!(config.auth.as_str(), "none" | "basic" | "query") {
         return Err(format!("{} uses an unsupported auth mode.", config.name));
     }
-    for field in &config.credentials {
+    for field in config.credentials.iter().chain(config.required_credentials.iter()) {
         if !matches!(field.as_str(), "username" | "userId" | "apiKey") {
             return Err(format!("{} declares an unsupported credential field.", config.name));
         }
+    }
+    if config.required_credentials.iter().any(|field| !config.credentials.contains(field)) {
+        return Err(format!("{} requires a credential that is not declared in credentials.", config.name));
     }
     Ok(())
 }
