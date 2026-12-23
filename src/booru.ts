@@ -38,43 +38,13 @@ export type SearchPagination = {
   endReached: boolean;
 };
 
-export const SOURCES = [
-  "Danbooru",
-  "Yande.re",
-  "Konachan",
-  "Safebooru",
-  "Gelbooru",
-  "Rule34",
-  "TBIB",
-  "e621",
-  "e926",
-  "Sakugabooru",
-  "Wallhaven",
-  "Xbooru",
-  "Genboard",
-  "HypnoHub",
-  "Bing Wallpapers",
-  "Wallpaper Engine",
-];
-
-export const SOURCE_INFO: Record<string, { description: string; limitation?: string; credentials?: string[] }> = {
-  "Danbooru": { description: "Best all-rounder. Excellent character, artist, copyright and series tagging.", limitation: "Guests and Member accounts: two tags per search. Higher account tiers allow more.", credentials: ["username", "apiKey"] },
-  "Yande.re": { description: "Excellent high-quality anime illustrations and large-resolution artwork.", limitation: "Some full-size media URLs can fail inside embedded WebViews." },
-  "Konachan": { description: "Excellent anime wallpapers, large illustrations and high-resolution artwork.", limitation: "More wallpaper-oriented than general-purpose archives." },
-  "Safebooru": { description: "Good for SFW anime artwork and general character searches.", limitation: "Safe-focused catalogue, not intended for explicit content." },
-  "Gelbooru": { description: "Huge anime archive. Excellent character, series, artist and explicit artwork tagging.", limitation: "API authentication required. User ID and API key.", credentials: ["userId", "apiKey"] },
-  "Rule34": { description: "Dedicated explicit anime archive. Excellent for specific characters, series and adult artwork.", limitation: "API keys mandatory. Requires User ID and API key.", credentials: ["userId", "apiKey"] },
-  "TBIB": { description: "Large explicit anime archive for alternative results and niche artwork.", limitation: "Explicit-focused catalogue; service reliability and limits can vary." },
-  "e621": { description: "Excellent metadata and highly detailed tagging. Specialises in furry artwork and animation.", limitation: "Furry-focused. Requires descriptive User-Agent and strict rate-limit compliance.", credentials: ["username", "apiKey"] },
-  "e926": { description: "SFW counterpart to e621. Detailed furry artwork and character tagging.", limitation: "Furry-focused and safe-only." },
-  "Sakugabooru": { description: "Specialist anime animation archive. Excellent for keyframes, animators and animation artwork.", limitation: "Highly specialised; not a general wallpaper archive." },
-  "Wallhaven": { description: "Excellent dedicated wallpaper archive. Great for 1440p, 4K, ultrawide and high-resolution artwork.", limitation: "Restricted content access may require an API key.", credentials: ["apiKey"] },
-  "Xbooru": { description: "Anime image archive with Gelbooru style search.", limitation: "Cloudflare may deny requests with HTTP 403." },
-  "Genboard": { description: "Genshiken ITB image archive." },
-  "HypnoHub": { description: "HypnoHub image archive.", limitation: "Content is subject to the site's restrictions." },
-  "Bing Wallpapers": { description: "Recent Bing daily wallpapers and photographer attribution.", limitation: "Feed covers recent images, not a historical archive." },
-  "Wallpaper Engine": { description: "Search animated video wallpapers directly from the Steam Workshop. Results include creator, tags, resolution, file size and the original Workshop link.", limitation: "Searching is public. Downloading the original MP4/WebM requires a Steam account that owns Wallpaper Engine and a one-time QR login. Wallpaper Engine itself is not required." },
-};
+type BooruDefinition = { name: string; base_url: string; posts_path: string; adapter: string; description: string; limitation?: string; credentials: string[]; auth: string; rate_limit_ms?: number; referer?: boolean };
+const booruConfigFiles = import.meta.glob("./boorus/*.conf", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+export const BOORU_CONFIGS: BooruDefinition[] = Object.values(booruConfigFiles).map(raw => JSON.parse(raw) as BooruDefinition);
+export const SOURCES = BOORU_CONFIGS.map(config => config.name);
+export const SOURCE_INFO: Record<string, { description: string; limitation?: string; credentials?: string[] }> = Object.fromEntries(
+  BOORU_CONFIGS.map(config => [config.name, { description: config.description, limitation: config.limitation, credentials: config.credentials }])
+);
 
 export async function searchBoorus(
   source: string,
@@ -104,7 +74,7 @@ export type TagSuggestion = {
   providers?: string[];
 };
 
-const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "Xbooru", "Wallpaper Engine"];
+const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "IIBooru", "Safebooru.donmai.us", "Xbooru", "Wallpaper Engine"];
 
 export type UserSuggestion = { name: string };
 
