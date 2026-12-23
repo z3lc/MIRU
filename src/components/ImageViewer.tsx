@@ -182,6 +182,7 @@ export function ImageViewer({
                     key={`${mediaUrl}-${steamPlaybackRetry}`}
                     controls
                     autoPlay
+                    muted
                     loop
                     playsInline
                     preload="auto"
