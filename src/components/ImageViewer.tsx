@@ -185,7 +185,7 @@ export function ImageViewer({
                     loop
                     playsInline
                     preload="auto"
-                    poster={selected.previewUrl}
+                    poster={imageFor(selected)}
                     onError={() => setSteamPlaybackError(true)}
                   >
                     <source
@@ -195,7 +195,7 @@ export function ImageViewer({
                   </video>
                 ) : steamPlaybackError ? (
                   <div className="viewer-media-loading viewer-media-error">
-                    <img src={selected.previewUrl} alt="" />
+                    <img src={imageFor(selected)} alt="" />
                     <p>This video couldn't be played by the system's media player.</p>
                     <button type="button" onClick={() => { setSteamPlaybackError(false); setSteamPlaybackRetry(value => value + 1); }}>Retry playback</button>
                   </div>
