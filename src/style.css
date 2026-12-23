@@ -2547,3 +2547,54 @@ html { scrollbar-color: rgba(190,198,195,.28) transparent; }
 @media (prefers-reduced-motion: reduce) {
   .source-bar { scroll-behavior: auto; scroll-snap-type: none; }
 }
+
+
+/* Final polish: keep secondary actions quiet and settings descriptors consistent. */
+.reverse-search-upload-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1.5;
+}
+.reverse-search-inline-upload {
+  min-height: 0;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-hover);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: inherit;
+  font-weight: 650;
+  line-height: 1.5;
+  vertical-align: baseline;
+  transition: background 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+.reverse-search-inline-upload:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-pressed);
+  color: var(--ink);
+}
+.reverse-search-upload-button {
+  min-height: 34px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 650;
+  transition: background 130ms ease, border-color 130ms ease, color 130ms ease, transform 130ms ease;
+}
+.reverse-search-upload-button:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-pressed);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+.reverse-search-upload-button:active { transform: scale(.98); }
