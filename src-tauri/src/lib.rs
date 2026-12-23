@@ -1033,7 +1033,7 @@ async fn fetch_source(
             ("q", "index".to_string()),
             ("json", "1".to_string()),
             ("limit", config.page_size.to_string()),
-            ("pid", if source == "Xbooru" { page.to_string() } else { (page - 1).to_string() }),
+            ("pid", if source == "Xbooru" { page.to_string() } else { page.saturating_sub(1).to_string() }),
             ("tags", provider_tags.clone()),
         ],
         "e621" => vec![("limit", config.page_size.to_string()), ("page", page.to_string()), ("tags", provider_tags.clone()), ("mode", "extended".to_string())],
@@ -1603,13 +1603,14 @@ async fn search_boorus(
     let manager = app.state::<warp::WarpManager>();
 
     let mut cache_options = source_options.clone();
-    if source != "All" {
-        if let Some(directory) = booru_config_dir.as_deref() {
-            if let Ok(config) = booru_config::load(&source, Some(directory)) {
-                if let Ok(serialized) = serde_json::to_string(&config) {
-                    cache_options.entry(source.clone()).or_default().insert("__booru_config".into(), serialized);
-                }
-            }
+    if let Some(directory) = booru_config_dir.as_deref() {
+        let registry = if source == "All" {
+            booru_config::list(Some(directory)).ok().and_then(|configs| serde_json::to_string(&configs).ok())
+        } else {
+            booru_config::load(&source, Some(directory)).ok().and_then(|config| serde_json::to_string(&config).ok())
+        };
+        if let Some(serialized) = registry {
+            cache_options.entry("__booru_registry".into()).or_default().insert("fingerprint".into(), serialized);
         }
     }
     let search_key = cache_filename(&source, &tags, page, &cache_options, nsfw);
