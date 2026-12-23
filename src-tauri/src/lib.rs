@@ -2232,6 +2232,8 @@ pub fn run() {
             steam_workshop::steam_workshop_auth_status,
             steam_workshop::steam_workshop_disconnect,
             steam_workshop::download_steam_workshop_item,
+            steam_workshop::steam_workshop_preview,
+            steam_workshop::steam_workshop_preview_cleanup,
             favourites::favourite_store,
             favourites::favourite_list,
             favourites::favourite_remove,
