@@ -994,6 +994,11 @@ async fn fetch_source(
 
     let credentialled = !config.credentials.is_empty();
     let credentials = if credentialled { load_source_credentials(source)? } else { serde_json::json!({}) };
+    for field in &config.required_credentials {
+        if credentials.get(field).and_then(Value::as_str).unwrap_or("").is_empty() {
+            return Err(format!("{} requires {}. Configure it in Sources.", source, field));
+        }
+    }
     if source == "Rule34" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) {
         return Err("Rule34 requires a User ID and API key. Configure them in Sources.".into());
     }
@@ -1045,7 +1050,7 @@ async fn fetch_source(
         if !uid.is_empty() { request = request.query(&[("user_id", uid)]); }
         if !key.is_empty() { request = request.query(&[("api_key", key)]); }
     }
-    if source == "Danbooru" {
+    if config.auth == "basic" {
         let username = credentials["username"].as_str().unwrap_or("");
         let key = credentials["apiKey"].as_str().unwrap_or("");
         if !username.is_empty() && !key.is_empty() {
@@ -1054,13 +1059,6 @@ async fn fetch_source(
         }
     }
     if api_type == "e621" {
-        let username = credentials["username"].as_str().unwrap_or("");
-        let key = credentials["apiKey"].as_str().unwrap_or("");
-        if !username.is_empty() && !key.is_empty() {
-            use base64::Engine;
-            let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{key}"));
-            request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {encoded}"));
-        }
         static E621_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::time::Instant>> = std::sync::OnceLock::new();
         let limiter = E621_LAST.get_or_init(|| tokio::sync::Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(1)));
         let mut last = limiter.lock().await;
