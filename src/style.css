@@ -1331,3 +1331,270 @@ a { color: inherit; }
   backdrop-filter: blur(var(--glass-blur, 18px)) saturate(135%);
 }
 .post { transform: none; }
+
+
+/* MIRU 2.1.1 — fit, finish & motion */
+:root {
+  --motion-fast: 120ms;
+  --motion-ui: 175ms;
+  --motion-enter: 300ms;
+}
+
+/* Compact controls: keep the hit area, lose the inflated visual weight. */
+.settings-card button,
+.source-config-actions button,
+.source-actions button {
+  min-height: 31px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  font-size: 10px;
+}
+.settings-card .icon-button,
+.pin-setup-panel .icon-button {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 10px;
+}
+.primary-button,
+.secondary-button {
+  min-height: 33px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.settings-card .primary-button,
+.settings-card .secondary-button {
+  min-height: 32px;
+  padding: 6px 11px;
+}
+.primary-button {
+  box-shadow: 0 3px 10px rgba(119, 78, 173, .18), inset 0 1px rgba(255,255,255,.16);
+  transition: transform var(--motion-fast) var(--ease-spring), filter var(--motion-fast) ease, box-shadow var(--motion-fast) ease !important;
+}
+.primary-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(119, 78, 173, .25), inset 0 1px rgba(255,255,255,.2);
+}
+.primary-button:active:not(:disabled) { transform: translateY(0) scale(.975); }
+.secondary-button:hover:not(:disabled) { transform: translateY(-1px); }
+.settings-card button:focus-visible,
+.source-config-actions button:focus-visible,
+.source-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Settings should feel like one workspace, not a stack of labelled boxes. */
+.settings-sidebar-heading,
+.settings-sidebar-footer,
+.settings-page-heading .settings-eyebrow {
+  display: none;
+}
+.settings-page-heading { margin: 0 0 18px; }
+.settings-page-heading h1 { font-size: clamp(23px, 2.5vw, 29px); }
+.settings-page-heading p { margin-top: 6px; }
+.settings-page-heading:has(+ .security-pin-card) { display: none; }
+.settings-page { gap: 22px; }
+.settings-sidebar { padding: 9px; border-radius: 17px; }
+.settings-sidebar > button { min-height: 36px; padding: 7px 9px; border-radius: 10px; }
+.settings-main { width: 100%; }
+.settings-card {
+  border-radius: 17px;
+  box-shadow: 0 8px 26px rgba(0,0,0,.075), inset 0 1px rgba(255,255,255,.035);
+}
+.settings-card-heading { margin-bottom: 14px; }
+.settings-card-heading h2,
+.settings-card > h2,
+.source-actions h2 { font-size: 13px; }
+.security-pin-card .settings-card-heading { align-items: flex-start; }
+.security-pin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.security-note { max-width: 720px; margin-top: 13px; line-height: 1.6; }
+
+/* PIN entry: four deliberate slots, with the real input kept accessible and usable. */
+.pin-entry {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  gap: 0;
+}
+.pin-setup-entry { justify-content: center; }
+.pin-dots {
+  display: grid;
+  grid-template-columns: repeat(4, 46px);
+  gap: 9px;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+}
+.pin-dot {
+  position: relative;
+  display: grid;
+  width: 46px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.035);
+  box-shadow: inset 0 1px rgba(255,255,255,.035);
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms var(--ease-spring), box-shadow 180ms ease;
+}
+.pin-dot.filled {
+  border-color: rgba(200,168,255,.55);
+  background: var(--accent-wash);
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 3px 12px var(--accent-glow);
+  animation: pin-slot-fill 190ms var(--ease-spring) both;
+}
+.pin-dot.filled::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+.pin-entry:focus-within .pin-dot {
+  border-color: var(--line-strong);
+  background: rgba(190,160,235,.07);
+}
+.pin-entry:focus-within .pin-dot.filled {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+.pin-entry-input {
+  position: absolute !important;
+  z-index: 2;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 52px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  outline: 0;
+  background: transparent !important;
+  color: transparent !important;
+  caret-color: transparent !important;
+  opacity: .015;
+  cursor: text;
+  font-size: 1px !important;
+}
+.pin-entry-input:focus { box-shadow: none !important; }
+.pin-setup-field { gap: 8px; margin: 15px 0; }
+.pin-field-label { margin-bottom: 1px; font-size: 10px; font-weight: 700; }
+.pin-setup-hint { margin-top: 1px; font-size: 9px; }
+.pin-setup-panel {
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(90vh, 720px);
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 20px;
+  text-align: left;
+}
+.pin-setup-panel .settings-heading {
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+.pin-setup-panel .settings-heading h2 {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.pin-setup-panel .settings-eyebrow { display: none; }
+.pin-setup-intro { max-width: 340px; margin: 9px 0 16px; font-size: 10px; line-height: 1.55; }
+.pin-setup-panel .warning-actions { gap: 7px; margin-top: 18px; }
+.pin-setup-panel .warning-actions button { min-width: 76px; min-height: 33px; }
+.pin-setup-panel .confirm { box-shadow: 0 4px 12px rgba(119,78,173,.2), inset 0 1px rgba(255,255,255,.14); }
+.pin-gate-card {
+  width: min(360px, 100%);
+  padding: 30px 26px 25px;
+  border-radius: 25px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.32), inset 0 1px rgba(255,255,255,.09);
+  animation: surface-arrive 420ms var(--ease-out) both;
+}
+.pin-gate-card h1 { margin-top: 10px; }
+.pin-gate-card .pin-entry { margin: 22px auto 18px; }
+.pin-gate-card .pin-gate-submit { min-height: 39px; margin-top: 8px; }
+.pin-gate-card .pin-entry-input { background: transparent !important; }
+
+/* More character in the motion: short entrances, tactile response, no layout thrash. */
+@keyframes surface-arrive {
+  from { opacity: 0; transform: translateY(9px) scale(.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pin-slot-fill {
+  0% { transform: scale(.88); }
+  65% { transform: scale(1.055); }
+  100% { transform: scale(1); }
+}
+@keyframes tile-arrive {
+  from { opacity: 0; transform: translateY(7px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.settings-card { animation: surface-arrive 340ms var(--ease-out) both; }
+.settings-card:nth-of-type(2) { animation-delay: 35ms; }
+.settings-card:nth-of-type(3) { animation-delay: 65ms; }
+.settings-card:nth-of-type(4) { animation-delay: 95ms; }
+.settings-sidebar > button { transition: color 150ms ease, background 150ms ease, border-color 150ms ease, transform 170ms var(--ease-spring); }
+.settings-sidebar > button:hover { transform: translateX(2px); }
+.settings-sidebar > button:active { transform: scale(.98); }
+.source { transition: color 150ms ease, background 150ms ease, border-color 150ms ease, transform 180ms var(--ease-spring); }
+.source.active { box-shadow: inset 0 1px rgba(255,255,255,.1), 0 3px 12px rgba(125,88,180,.08); }
+.gallery-toolbar { animation: surface-arrive 320ms var(--ease-out) both; }
+.post { animation: tile-arrive 360ms var(--ease-out) both; }
+.post:nth-child(2) { animation-delay: 18ms; }
+.post:nth-child(3) { animation-delay: 32ms; }
+.post:nth-child(4) { animation-delay: 46ms; }
+.post:nth-child(5) { animation-delay: 60ms; }
+.post:nth-child(6) { animation-delay: 74ms; }
+.post:nth-child(7) { animation-delay: 88ms; }
+.post:nth-child(8) { animation-delay: 102ms; }
+.post:nth-child(n+9) { animation: none; }
+.post-heart { transition: opacity 150ms ease, transform 190ms var(--ease-spring), background 150ms ease, color 150ms ease; }
+.context-menu, .search-history, .search-panel-section, .tag-autocomplete, .downloads-panel {
+  animation: surface-arrive 180ms var(--ease-out) both;
+}
+.settings-backdrop .warning-panel {
+  animation: modal-arrive 220ms var(--ease-out) both;
+}
+@keyframes modal-arrive {
+  from { opacity: 0; transform: translate(-50%, -47%) scale(.975); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.post:hover { transition-duration: 150ms; }
+.post-image:active { transform: scale(.992); }
+.search:focus-within { box-shadow: 0 0 0 3px var(--accent-wash), 0 10px 28px rgba(0,0,0,.14); }
+.wallpaper-layer { will-change: opacity; }
+
+/* Keep small windows and narrow layouts inside their bounds. */
+.settings-page,
+.settings-main,
+.settings-card,
+.pin-setup-panel,
+.warning-panel { min-width: 0; box-sizing: border-box; }
+.settings-card-heading > div { min-width: 0; }
+.settings-card-heading p,
+.security-note,
+.pin-setup-intro { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .settings-sidebar > button:hover { transform: translateY(-1px); }
+  .settings-page-heading { margin-bottom: 12px; }
+  .pin-setup-panel { padding: 19px; }
+}
+@media (max-width: 390px) {
+  .pin-dots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: min(100%, 210px); }
+  .pin-dot { width: 100%; height: 48px; }
+  .pin-gate-card { padding: 25px 18px 21px; }
+  .security-pin-actions { align-items: stretch; }
+  .security-pin-actions button { flex: 1 1 auto; }
+}
