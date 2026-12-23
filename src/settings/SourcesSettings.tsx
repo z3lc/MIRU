@@ -6,7 +6,7 @@ import { SteamWorkshopSettings } from "./SteamWorkshopSettings";
 
 type Props = { availableSources: string[]; booruConfigs: BooruDefinition[]; settings: Settings; updateSettings: (patch: Partial<Settings>) => void; toggleSource: (name:string)=>void; };
 type ProviderStatus = "verified" | "partial" | "not-working";
-const LABELS: Record<string, string> = { userId: "User ID", username: "Username", apiKey: "API key" };
+const LABELS: Record<string, string> = { userId: "User ID", username: "Username", apiKey: "API key", password: "Password" };
 const LEGACY_SOURCES = ["Danbooru", "Yande.re", "Konachan", "Safebooru"];
 const VERIFIED_SOURCES = new Set(["Danbooru", "Yande.re", "Konachan", "Safebooru", "TBIB", "Genboard", "Sakugabooru", "Xbooru"]);
 const NOT_WORKING_SOURCES = new Set<string>([]);
@@ -66,8 +66,8 @@ function SourceConfig({ name, settings, updateSettings, info }: { name: string; 
       <label>Colour filter<input value={options.colors ?? ""} placeholder="Optional hex colour, e.g. 660000" onChange={event => setOption("colors", event.target.value.replace(/[^0-9a-f]/gi, "").slice(0, 6))} /></label>
     </div>}
     <div className="source-config-fields">{fields.map(field => <label key={field}>{LABELS[field] ?? field}
-      <span className="source-secret-input"><input type={field === "apiKey" && !shown[field] ? "password" : "text"} autoComplete="off" value={values[field] ?? ""} onChange={event => setValues(current => ({ ...current, [field]: event.target.value }))} placeholder={saved ? "Saved securely · enter to replace" : `Enter ${LABELS[field] ?? field}`} />
-      {field === "apiKey" && <button type="button" onClick={() => setShown(current => ({ ...current, [field]: !current[field] }))}>{shown[field] ? "Hide" : "Show"}</button>}</span>
+      <span className="source-secret-input"><input type={(field === "apiKey" || field === "password") && !shown[field] ? "password" : "text"} autoComplete="off" value={values[field] ?? ""} onChange={event => setValues(current => ({ ...current, [field]: event.target.value }))} placeholder={saved ? "Saved securely · enter to replace" : `Enter ${LABELS[field] ?? field}`} />
+      {(field === "apiKey" || field === "password") && <button type="button" onClick={() => setShown(current => ({ ...current, [field]: !current[field] }))}>{shown[field] ? "Hide" : "Show"}</button>}</span>
     </label>)}</div>
     <div className="source-config-actions"><button disabled={busy || !Object.values(values).some(Boolean)} onClick={save}>Save</button><button disabled={busy} onClick={test}>Test connection</button>{saved && <button disabled={busy} onClick={clear}>Clear</button>}
       {saved && <small>Credentials saved</small>}{status && <small className={`source-status ${status.startsWith("Error:") ? "is-error" : ""}`}>{status}</small>}</div>
