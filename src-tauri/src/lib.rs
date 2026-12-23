@@ -1024,14 +1024,14 @@ async fn fetch_source(
             ("s", "post".to_string()),
             ("q", "index".to_string()),
             ("json", "1".to_string()),
-            ("limit", "30".to_string()),
+            ("limit", "10".to_string()),
             ("pid", if source == "Xbooru" { page.to_string() } else { (page - 1).to_string() }),
             ("tags", provider_tags.clone()),
         ],
-        "e621" => vec![("limit", "30".to_string()), ("page", page.to_string()), ("tags", provider_tags.clone()), ("mode", "extended".to_string())],
+        "e621" => vec![("limit", "10".to_string()), ("page", page.to_string()), ("tags", provider_tags.clone()), ("mode", "extended".to_string())],
         "wallhaven" => {
             let wallhaven_tags = tags.split_whitespace().map(|tag| if tag.starts_with('-') || tag.starts_with('+') { tag.to_string() } else { format!("+{tag}") }).collect::<Vec<_>>().join(" ");
-            let mut values = vec![("per_page", "24".to_string()), ("page", page.to_string()), ("q", wallhaven_tags), ("categories", options.get("categories").cloned().unwrap_or_else(|| "111".into())), ("purity", if nsfw { options.get("purity").cloned().unwrap_or_else(|| "100".into()) } else { "100".into() }), ("sorting", options.get("sorting").cloned().unwrap_or_else(|| "date_added".into()))];
+            let mut values = vec![("per_page", "10".to_string()), ("page", page.to_string()), ("q", wallhaven_tags), ("categories", options.get("categories").cloned().unwrap_or_else(|| "111".into())), ("purity", if nsfw { options.get("purity").cloned().unwrap_or_else(|| "100".into()) } else { "100".into() }), ("sorting", options.get("sorting").cloned().unwrap_or_else(|| "date_added".into()))];
             if let Some(resolution) = options.get("resolution").filter(|value| !value.trim().is_empty()) { values.push(("atleast", resolution.clone())); }
             if let Some(ratio) = options.get("ratios").filter(|value| !value.trim().is_empty()) { values.push(("ratios", ratio.clone())); }
             if let Some(color) = options.get("colors").filter(|value| value.len() == 6 && value.chars().all(|character| character.is_ascii_hexdigit())) { values.push(("colors", color.clone())); }
@@ -1039,7 +1039,7 @@ async fn fetch_source(
         },
         "bing" => vec![("format", "js".to_string()), ("idx", "0".to_string()), ("n", "8".to_string()), ("mkt", "en-GB".to_string()), ("uhd", "1".to_string()), ("uhdwidth", "3840".to_string()), ("uhdheight", "2160".to_string())],
         _ => vec![
-            ("limit", "30".to_string()),
+            ("limit", "10".to_string()),
             ("page", page.to_string()),
             ("tags", provider_tags.clone()),
         ],
@@ -1155,7 +1155,7 @@ async fn fetch_source(
     } else { None };
     let posts = if api_type == "bing" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
     let total_pages = if api_type == "bing" { Some(1) } else { total_pages };
-    let limit = if api_type == "wallhaven" { 24usize } else if api_type == "bing" { 8usize } else { 30usize };
+    let limit = if api_type == "bing" { 8usize } else { 10usize };
     let has_results = !posts.is_empty();
     let end_reached = total_pages.map(|total| page >= total).unwrap_or(posts.len() < limit);
     let has_more = total_pages.map(|total| page < total).unwrap_or(posts.len() == limit && (source != "e621" && source != "e926" || page < 750));
