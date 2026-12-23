@@ -493,9 +493,8 @@ fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
     })
 }
 
-fn parse_xbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSuggestion>, String> {
-    // Xbooru's DAPI returns XML even when json=1 is requested:
-    // <tags type="array"><tag type="0" count="5632" name="Cat" .../></tags>
+fn parse_dapi_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSuggestion>, String> {
+    // Gelbooru-compatible DAPI endpoints may return XML even when json=1 is requested.
     let mut reader = quick_xml::Reader::from_str(body);
     reader.config_mut().trim_text(true);
     let mut suggestions = Vec::new();
@@ -785,7 +784,7 @@ fn parse_gelbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSugg
             return Ok(suggestions);
         }
     }
-    parse_xbooru_tag_suggestions(body, query)
+    parse_dapi_tag_suggestions(body, query)
 }
 
 async fn autocomplete_tags(
@@ -865,7 +864,7 @@ async fn autocomplete_tags(
         .map_err(|error| format!("Xbooru tag autocomplete returned an error: {error}"))?;
         let body = response.text().await
             .map_err(|error| format!("Could not read Xbooru tag suggestions: {error}"))?;
-        suggestions = parse_xbooru_tag_suggestions(&body, &query)?;
+        suggestions = parse_dapi_tag_suggestions(&body, &query)?;
     } else if config.adapter == "gelbooru" && !is_safebooru {
         let pattern = format!("{query}%");
         let mut request = client.get(format!("{base}/index.php")).query(&[
@@ -2513,7 +2512,7 @@ mod source_tests {
                 <tag type="0" count="99" name="dog" ambiguous="false" id="1"/>
                 <tag type="0" count="7" name="cat&amp;dog" ambiguous="false" id="2"/>
             </tags>"#;
-        let suggestions = parse_xbooru_tag_suggestions(body, "cat").unwrap();
+        let suggestions = parse_dapi_tag_suggestions(body, "cat").unwrap();
         assert_eq!(suggestions.len(), 4);
         assert_eq!(suggestions[0].name, "cat_soup");
         assert_eq!(suggestions[0].category.as_deref(), Some("copyright"));
@@ -2522,7 +2521,7 @@ mod source_tests {
         assert_eq!(suggestions[2].category.as_deref(), Some("general"));
         assert_eq!(suggestions[2].count, Some(2));
         assert_eq!(suggestions[3].name, "cat&dog");
-        assert!(parse_xbooru_tag_suggestions("<tags><tag", "cat").is_err());
+        assert!(parse_dapi_tag_suggestions("<tags><tag", "cat").is_err());
     }
 
     #[test]
