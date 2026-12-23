@@ -1065,7 +1065,12 @@ async fn fetch_source(
             "application/json, text/javascript, */*; q=0.01",
         );
 
-    if config.auth == "query" && api_type != "wallhaven" && source != "Xbooru" {
+    if config.auth == "moebooru" {
+        let username = credentials["username"].as_str().unwrap_or("");
+        let password_hash = credentials["apiKey"].as_str().unwrap_or("");
+        if !username.is_empty() { request = request.query(&[("login", username)]); }
+        if !password_hash.is_empty() { request = request.query(&[("password_hash", password_hash)]); }
+    } else if config.auth == "query" && api_type != "wallhaven" && source != "Xbooru" {
         let uid = credentials["userId"].as_str().unwrap_or("");
         let key = credentials["apiKey"].as_str().unwrap_or("");
         if !uid.is_empty() { request = request.query(&[("user_id", uid)]); }
@@ -1423,6 +1428,11 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
             let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{secret}"));
             request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {encoded}"));
         }
+    } else if config.auth == "moebooru" {
+        let username = credentials["username"].as_str().unwrap_or("");
+        let password_hash = credentials["apiKey"].as_str().unwrap_or("");
+        if !username.is_empty() { request = request.query(&[("login", username)]); }
+        if !password_hash.is_empty() { request = request.query(&[("password_hash", password_hash)]); }
     } else if config.auth == "query" && config.adapter != "wallhaven" {
         let user_id = credentials["userId"].as_str().unwrap_or("");
         let api_key = credentials["apiKey"].as_str().unwrap_or("");
