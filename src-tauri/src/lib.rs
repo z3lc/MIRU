@@ -1666,7 +1666,7 @@ let responses = futures_util::future::join_all(
 
         async move {
             let response = fetch_source(&client, &name, &tags, page, options, nsfw, config_dir.as_deref()).await;
-            (name.as_str(), response)
+            (name, response)
         }
     })
 )
