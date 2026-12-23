@@ -390,18 +390,19 @@ const warpUiMessage =
         
       )}
 
-      <SystemToast />
-
-      <DownloadToast
-  downloads={toastDownloads}
-  onOpen={() => {
-    setShowDownloads(true);
-    setSettingsOpen(false);
-    setShowFavourites(false);
-    setShowForYou(false);
-  }}
-  onDismiss={dismissToast}
-/>
+      <div className="toast-stack">
+        <SystemToast />
+        <DownloadToast
+          downloads={toastDownloads}
+          onOpen={() => {
+            setShowDownloads(true);
+            setSettingsOpen(false);
+            setShowFavourites(false);
+            setShowForYou(false);
+          }}
+          onDismiss={dismissToast}
+        />
+      </div>
     </main>
   );
 }
