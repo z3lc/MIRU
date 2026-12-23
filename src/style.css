@@ -2529,3 +2529,21 @@ html { scrollbar-color: rgba(190,198,195,.28) transparent; }
 .gallery-sort-menu .gallery-sort-check { margin-left: auto; color: var(--accent-strong); }
 .navigation-add-tab { display: flex; flex: 0 0 27px; align-items: center; justify-content: center; padding: 0; line-height: 1; }
 .navigation-add-tab .miru-symbol { display: block; font-size: 19px; line-height: 1; }
+
+
+/* Source picker: contained, touch-friendly horizontal scrolling. */
+.source-bar {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 8px;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+}
+.source-bar > .source {
+  scroll-snap-align: start;
+}
+@media (prefers-reduced-motion: reduce) {
+  .source-bar { scroll-behavior: auto; scroll-snap-type: none; }
+}
