@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { SOURCES, type BooruPost } from "../booru";
 import type { Settings } from "../types/settings";
 import { Gallery } from "./Gallery";
 import { GallerySortControl } from "./GallerySortControl";
