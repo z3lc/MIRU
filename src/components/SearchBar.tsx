@@ -143,7 +143,7 @@ export function SearchBar({
               }}
               title="Edit tag"
             >
-              {tag.toLowerCase().startsWith("user:") ? <UserRound size={12} aria-hidden="true" /> : <Hash size={12} aria-hidden="true" />}
+              {tag.toLowerCase().startsWith("user:") ? <span className="miru-symbol" style={{ fontSize: 12 }} aria-hidden="true">person</span> : <span className="miru-symbol" style={{ fontSize: 12 }} aria-hidden="true">tag</span>}
               {tag}
             </button>
             <button
@@ -249,7 +249,7 @@ export function SearchBar({
               onMouseEnter={() => setActiveSuggestion(index)}
               onClick={() => chooseSuggestion(suggestion)}
             >
-              <span className="tag-suggestion-name"><span className="tag-suggestion-icon">{suggestion.category === "user" ? <UserRound size={13} aria-hidden="true" /> : <Hash size={13} aria-hidden="true" />}</span>{suggestion.name}</span>
+              <span className="tag-suggestion-name"><span className="tag-suggestion-icon">{suggestion.category === "user" ? <span className="miru-symbol" style={{ fontSize: 13 }} aria-hidden="true">person</span> : <span className="miru-symbol" style={{ fontSize: 13 }} aria-hidden="true">tag</span>}</span>{suggestion.name}</span>
               {suggestion.category === "user" ? <span className="tag-suggestion-category">Danbooru user · press comma to confirm</span> : suggestion.count != null && (
                 <span className="tag-suggestion-count">
                   {suggestion.count.toLocaleString()} {suggestion.count === 1 ? "post" : "posts"}
@@ -303,7 +303,7 @@ export function SearchBar({
                 </button>
                 <button type="button" className="recent-search-remove" aria-label={`Remove ${search} from search history`} title="Remove from history" onMouseDown={event => event.preventDefault()} onClick={event => {
                   event.stopPropagation(); removeRecentSearch(search);
-                }}><X size={12} aria-hidden="true" /></button>
+                }}><span className="miru-symbol" style={{ fontSize: 12 }} aria-hidden="true">close</span></button>
               </div>
             ))}
           </div>
