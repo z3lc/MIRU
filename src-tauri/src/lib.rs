@@ -1808,6 +1808,8 @@ async fn search_boorus(
 ) -> SearchResult {
     let tags = normalize_tag_query(&tags).replace("profile:", "user:");
     let page = page.max(1);
+    // Sankaku uses ephemeral cursor tokens. Avoid disk cache hits that cannot restore those tokens.
+    let cache_enabled = cache_size_mb > 0 && !matches!(source.as_str(), "All" | "Sankaku Complex" | "Idol Complex");
     let cache_dir = app.path().app_cache_dir().ok();
     let booru_config_dir = app.path().app_config_dir().ok().map(|path| { let directory = path.join("boorus"); let _ = std::fs::create_dir_all(&directory); directory });
 
@@ -1843,7 +1845,7 @@ async fn search_boorus(
 
     // 2. Check the cache AFTER acquiring the lock.
     // Another identical search may have populated it while we waited.
-    if cache_size_mb > 0 {
+    if cache_enabled {
         if let Some(directory) = &cache_dir {
             let _ = std::fs::create_dir_all(directory);
 
