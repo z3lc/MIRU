@@ -21,10 +21,6 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
 
                 <section className="settings-card">
                   <h2>Rating preferences</h2>
-                  <p>
-                    Keep adult content disabled unless you explicitly enable it.
-                  </p>
-
                   <SettingRow
                     title="Enable NSFW posts"
                     description="Allow adult-rated content in search results."
