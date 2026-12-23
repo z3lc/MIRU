@@ -2464,3 +2464,34 @@ html { scrollbar-color: rgba(190,198,195,.28) transparent; }
   .downloads-card,
   .downloads-actions button { transition: none; }
 }
+
+
+/* Both notification sources share one top-right stack, so they never overlap. */
+.toast-stack {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 130;
+  display: grid;
+  gap: 8px;
+  width: min(330px, calc(100vw - 36px));
+  pointer-events: none;
+}
+.toast-stack .download-toasts,
+.toast-stack .system-toast-container {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  pointer-events: none;
+}
+.toast-stack .system-toast-container { z-index: auto; }
+@media (max-width: 520px) {
+  .toast-stack {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    width: min(330px, calc(100vw - 20px));
+  }
+}
