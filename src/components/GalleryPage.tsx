@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SOURCES, type BooruPost } from "../booru";
+import type { BooruPost } from "../booru";
 import type { Settings } from "../types/settings";
 import { Gallery } from "./Gallery";
 import { GallerySortControl } from "./GallerySortControl";
@@ -7,12 +7,12 @@ import { GalleryPagination } from "./GalleryPagination";
 import type { GallerySortMode } from "../hooks/useGalleryPosts";
 import type { SearchPagination } from "../booru";
 
-type Props = { validationMessage:string; source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; showFollowing:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
+type Props = { availableSources:string[]; validationMessage:string; source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; showFollowing:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
 const FAVOURITES_PAGE_SIZE = 24;
 
-export function GalleryPage({validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,showFollowing,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
+export function GalleryPage({availableSources,validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,showFollowing,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
   const [favouritesPage, setFavouritesPage] = useState(1);
-  const enabledSources = SOURCES.filter(name => settings.sources[name]);
+  const enabledSources = availableSources.filter(name => settings.sources[name]);
   const selectedSources = source === "All" ? enabledSources : source.split("|");
   const allSelected = enabledSources.length > 0 && enabledSources.every(name => selectedSources.includes(name));
   const favouritesPageCount = Math.max(1, Math.ceil(visiblePosts.length / FAVOURITES_PAGE_SIZE));
@@ -39,7 +39,7 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
               All
             </button>
 
-            {SOURCES.filter(name => settings.sources[name]).map(name => (
+            {availableSources.filter(name => settings.sources[name]).map(name => (
               <button
                 key={name}
                 className={selectedSources.includes(name) ? "source active" : "source"}
