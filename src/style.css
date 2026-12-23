@@ -1302,3 +1302,32 @@ a { color: inherit; }
 .reverse-search-results-heading h2 { margin: 0; font-size: 14px; }
 .reverse-search-results-heading span { color: var(--muted); font-size: 9px; }
 .provider-status-legend .provider-status { margin-left: 4px; }
+
+
+/* Existing appearance preferences remain first-class */
+.app::after {
+  background: rgba(10, 8, 15, calc(var(--wallpaper-dim, .55) * .7));
+}
+.app[data-theme="light"]::after {
+  background: rgba(244, 240, 248, calc(var(--wallpaper-dim, .55) * .62));
+}
+.night-mode .gallery-image,
+.night-mode .gallery-video {
+  filter: brightness(calc(1 - var(--night-dim, 45%) / 100));
+}
+.compact-gallery .gallery {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-auto-rows: 8px;
+  gap: 10px;
+}
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+.settings-card, .settings-sidebar {
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(135%);
+  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(135%);
+}
+.post { transform: none; }
