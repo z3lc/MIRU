@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { searchBoorus, SOURCES, BOORU_CONFIGS, getAvailableBooruConfigs, type BooruDefinition, type BooruPost, type SearchPagination } from "../booru";
+import { searchBoorus, BOORU_CONFIGS, getAvailableBooruConfigs, type BooruDefinition, type BooruPost, type SearchPagination } from "../booru";
 import { postKey } from "../lib/media";
 import { isIos } from "../lib/platform";
 import type { Settings } from "../types/settings";
