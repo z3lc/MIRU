@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { searchBoorus, SOURCES, type BooruPost, type SearchPagination } from "../booru";
+import { searchBoorus, SOURCES, getAvailableBooruConfigs, type BooruPost, type SearchPagination } from "../booru";
 import { postKey } from "../lib/media";
 import { isIos } from "../lib/platform";
 import type { Settings } from "../types/settings";
@@ -11,6 +11,8 @@ function readStored<T>(key: string, fallback: T): T {
 const emptyPagination = (page: number): SearchPagination => ({ page, hasMore: false, hasResults: false, endReached: false });
 
 export function useBooruSearch(settings: Settings, warpInitialised: boolean, warpConnected: boolean, followedArtists: string[] = [], onSearchStart: () => void = () => {}) {
+  const [availableSources, setAvailableSources] = useState<string[]>(SOURCES);
+  useEffect(() => { getAvailableBooruConfigs().then(configs => setAvailableSources(configs.map(config => config.name))).catch(() => setAvailableSources(SOURCES)); }, []);
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [searchRevision, setSearchRevision] = useState(0);
@@ -31,7 +33,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : showFollowing ? followedArtists.map(artist => `artist:${artist}`) : [submittedQuery.trim()];
   const recommendationQueries = useMemo(() => Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
   const hasUserSearch = !showFollowing && !showForYou && /(?:^|\s)(?:user|profile):[^\s]+/i.test(submittedQuery.trim());
-  const manuallySelectedSources = source === "All" ? SOURCES.filter(name => settings.sources[name]) : source.split("|").filter(name => SOURCES.includes(name) && settings.sources[name]);
+  const manuallySelectedSources = source === "All" ? availableSources.filter(name => settings.sources[name]) : source.split("|").filter(name => availableSources.includes(name) && settings.sources[name]);
   const selectedSources = hasUserSearch
     ? (manuallySelectedSources.includes("Danbooru") ? ["Danbooru"] : [])
     : manuallySelectedSources;
@@ -67,17 +69,17 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   }, []);
 
   const selectSource = useCallback((value: string) => {
-    const current = source === "All" ? SOURCES.filter(name => settings.sources[name]) : source.split("|").filter(name => SOURCES.includes(name) && settings.sources[name]);
+    const current = source === "All" ? availableSources.filter(name => settings.sources[name]) : source.split("|").filter(name => availableSources.includes(name) && settings.sources[name]);
     let next: string[];
     if (value === "All") {
-      next = SOURCES.filter(name => settings.sources[name]);
+      next = availableSources.filter(name => settings.sources[name]);
     } else if (source === "All") {
       next = [value];
     } else {
       next = current.includes(value) ? current.filter(name => name !== value) : [...current, value];
-      if (next.length === 0) next = SOURCES.filter(name => settings.sources[name]);
+      if (next.length === 0) next = availableSources.filter(name => settings.sources[name]);
     }
-    const allSelected = SOURCES.filter(name => settings.sources[name]).every(name => next.includes(name));
+    const allSelected = availableSources.filter(name => settings.sources[name]).every(name => next.includes(name));
     const nextSource = allSelected ? "All" : next.join("|");
     setSource(nextSource);
     setValidationMessage("");
@@ -263,6 +265,6 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, showFollowing, followedArtists.join("\\u0000"), activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
 
-  return { query, setQuery, source, setSource, selectSource, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
+  return { query, setQuery, source, setSource, selectSource, availableSources, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
     showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, removeRecentSearch, recommendationQueries, submitSearch, validationMessage, restoreSession };
 }
