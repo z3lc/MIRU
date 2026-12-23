@@ -91,15 +91,20 @@ export async function getUserSuggestions(source: string, query: string) {
 }
 
 export async function getTagSuggestions(source: string, query: string, contextTags: string[] = []) {
-  if (source !== "All") {
+  if (source !== "All" && !source.includes("|")) {
     return invoke<TagSuggestion[]>("autocomplete_tags", { source, query, contextTags });
   }
 
-  const configs = await getAvailableBooruConfigs();
-  const customProviders = configs
-    .filter(config => !AUTOCOMPLETE_PROVIDERS.includes(config.name) && ["danbooru", "moebooru", "gelbooru"].includes(config.adapter))
-    .map(config => config.name);
-  const providers = [...AUTOCOMPLETE_PROVIDERS, ...customProviders];
+  let providers: string[];
+  if (source === "All") {
+    const configs = await getAvailableBooruConfigs();
+    const customProviders = configs
+      .filter(config => !AUTOCOMPLETE_PROVIDERS.includes(config.name) && ["danbooru", "moebooru", "gelbooru"].includes(config.adapter))
+      .map(config => config.name);
+    providers = [...AUTOCOMPLETE_PROVIDERS, ...customProviders];
+  } else {
+    providers = source.split("|").filter(Boolean);
+  }
   const results = await Promise.allSettled(
     providers.map(async provider => ({
       provider,
