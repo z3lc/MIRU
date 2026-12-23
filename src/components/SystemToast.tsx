@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
 import { dismissToast, subscribeToToasts, type ToastNotice } from "../lib/toast";
 
 function ToastItem({toast}:{toast:ToastNotice}) {
@@ -10,11 +9,11 @@ function ToastItem({toast}:{toast:ToastNotice}) {
     const dismiss=window.setTimeout(()=>dismissToast(toast.id),7000);
     return ()=>{window.clearTimeout(exit);window.clearTimeout(dismiss);};
   },[toast.id]);
-  const Icon=toast.tone==="success"?CircleCheck:toast.tone==="warning"||toast.tone==="error"?CircleAlert:Info;
+  const icon=toast.tone==="success"?"check_circle":toast.tone==="warning"||toast.tone==="error"?"error":"info";
   return <article className={`download-toast system-toast tone-${toast.tone} ${exiting?"exiting":""}`}>
-    <span className="system-toast-icon"><Icon size={19}/></span>
+    <span className="system-toast-icon"><span className="miru-symbol" style={{fontSize:19}} aria-hidden="true">{icon}</span></span>
     <div className="download-toast-info"><strong>{toast.title}</strong><span>{toast.message}</span></div>
-    <button className="download-toast-action" onClick={()=>dismissToast(toast.id)} aria-label="Dismiss notification"><X size={16}/></button>
+    <button className="download-toast-action" onClick={()=>dismissToast(toast.id)} aria-label="Dismiss notification"><span className="miru-symbol" style={{fontSize:16}} aria-hidden="true">close</span></button>
   </article>;
 }
 
