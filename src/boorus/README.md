@@ -56,6 +56,9 @@ gallery source selector after the next app restart.
 - `gelbooru`: Gelbooru DAPI search parameters and query-string credentials.
 - `e621`: extended posts API and conservative request pacing.
 - `wallhaven`: Wallhaven search API.
+- `philomena`: Philomena v1 image search and tag search APIs (for example Derpibooru and Ponybooru).
+- `booru_on_rails`: Booru-on-Rails v3 post and tag search APIs (for example Twibooru).
+- `anime_pictures`: Anime-Pictures v3 post search and result counts; gallery media currently uses generated previews and prefix autocomplete is not available.
 - `bing` and `steam`: reserved for MIRU's built-in special integrations.
 
 ## Fields
