@@ -100,7 +100,7 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
           <div className="reverse-search-prompt">
             <span className="reverse-search-icon"><span className="miru-symbol" aria-hidden="true">image</span></span>
             <h1>{posts.length ? "Search another image" : "Reverse Image Search"}</h1>
-            <p>Drag a file or click <button className="reverse-search-inline-upload" onClick={() => void pickFile()}>here</button> to upload a file.</p>
+            <p className="reverse-search-upload-hint">Drag a file or <button type="button" className="reverse-search-inline-upload" onClick={() => void pickFile()}>browse for one</button>.</p>
             {filename && <span>{filename}</span>}
             <small>JPEG, PNG, GIF or WebP · up to 25 MB</small>
             <button className="reverse-search-upload-button" onClick={() => void pickFile()}><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">upload</span> Choose image</button>
