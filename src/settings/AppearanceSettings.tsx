@@ -192,8 +192,12 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                 </section>
 
                 <section className="settings-card">
-                  <h2>Gallery</h2>
-                  <p>Fine-tune how posts appear.</p>
+                  <div className="settings-card-heading">
+                    <div>
+                      <h2>Gallery</h2>
+                      <p>Fine-tune how posts appear.</p>
+                    </div>
+                  </div>
 
                   <SettingRow
                     title="Compact gallery"
