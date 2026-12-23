@@ -308,7 +308,7 @@ fn normalize_rating(post: &Value, source: &str) -> String {
 
 fn post_url(source: &str, base: &str, id: u64) -> String {
     match source {
-        "Yande.re" | "Konachan" | "Sakugabooru" => {
+        "Yande.re" | "Konachan" | "Sakugabooru" | "IIBooru" => {
             format!("{}/post/show/{}", base, id)
         }
         "Rule34" => format!("https://rule34.xxx/index.php?page=post&s=view&id={}", id),
@@ -378,6 +378,9 @@ let preview_url = first_string(
     ],
 ).if_empty_then(nested_url("preview")).if_empty_then(e621_file("preview", "jpg")).if_empty_then(e621_file("preview", "webp")).if_empty_then(wallhaven_thumb("small"));
 
+let sample_url = absolute_url(sample_url);
+let preview_url = absolute_url(preview_url);
+
     let tag_categories = extract_categories(post);
     let mut tags = extract_tags(post);
     if tags.is_empty() { tags = tag_categories.as_ref().into_iter().flat_map(|c| c.values()).flatten().cloned().collect(); }
@@ -388,6 +391,7 @@ let preview_url = first_string(
             &[
                 "tag_string_artist",
                 "artist",
+                "author",
             ],
         );
 
@@ -604,7 +608,8 @@ struct TagSuggestion {
 
 async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u64> {
     let base = match source {
-        "Danbooru" => "https://danbooru.donmai.us",
+        "Danbooru" | "Safebooru.donmai.us" => "https://safebooru.donmai.us",
+        "IIBooru" => "https://iibooru.org",
         "Yande.re" => "https://yande.re",
         "Konachan" => "https://konachan.net",
         "Sakugabooru" => "https://www.sakugabooru.com",
@@ -644,7 +649,7 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         last_requests.insert(source.to_string(), std::time::Instant::now());
     }
 
-    let response = if source == "Danbooru" {
+    let response = if source == "Danbooru" || source == "Safebooru.donmai.us" {
         client.get(format!("{base}/counts/posts.json"))
             .query(&[("tags", tags)])
             .send().await
@@ -676,7 +681,7 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         return None;
     }
 
-    let count = if source == "Danbooru" {
+    let count = if source == "Danbooru" || source == "Safebooru.donmai.us" {
         match response.json::<Value>().await {
             Ok(payload) => payload.get("counts")
                 .and_then(|counts| counts.get("posts"))
@@ -781,6 +786,8 @@ async fn autocomplete_tags(
 
     let (base, is_danbooru, is_safebooru, is_xbooru) = match source.as_str() {
         "Danbooru" => ("https://danbooru.donmai.us", true, false, false),
+        "Safebooru.donmai.us" => ("https://safebooru.donmai.us", true, false, false),
+        "IIBooru" => ("https://iibooru.org", false, false, false),
         "Yande.re" => ("https://yande.re", false, false, false),
         "Konachan" => ("https://konachan.net", false, false, false),
         "Sakugabooru" => ("https://www.sakugabooru.com", false, false, false),
@@ -1083,7 +1090,7 @@ async fn fetch_source(
     if config.referer {
         request = request.header(reqwest::header::REFERER, format!("{base}/"));
     }
-    if config.rate_limit_ms > 0 {
+    if config.rate_limit_ms > 0 && !matches!(source, "e621" | "Rule34" | "Wallhaven") {
         static PROVIDER_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
         let last_requests = PROVIDER_LAST.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
         let mut last_requests = last_requests.lock().await;
