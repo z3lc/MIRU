@@ -84,7 +84,11 @@ function applyChange(change:Change) {
     else {
       try {
         const parsed:unknown=JSON.parse(change.value);
-        const valid=key==="miru-recent-searches" ? Array.isArray(parsed) && parsed.every(item=>typeof item==="string") : !!parsed && typeof parsed==="object" && Array.isArray((parsed as {tabs?:unknown}).tabs);
+        const valid=key==="miru-settings"
+          ? !!parsed && typeof parsed==="object" && !Array.isArray(parsed)
+          : key==="miru-recent-searches"
+            ? Array.isArray(parsed) && parsed.every(item=>typeof item==="string")
+            : !!parsed && typeof parsed==="object" && !Array.isArray(parsed) && Array.isArray((parsed as {tabs?:unknown}).tabs);
         if(!valid) return;
         localStorage.setItem(key,mergeDocument(key,localStorage.getItem(key),change.value));
       } catch { return; }
