@@ -777,6 +777,26 @@ async fn autocomplete_users(
 }
 
 #[tauri::command]
+fn parse_gelbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSuggestion>, String> {
+    if let Ok(payload) = serde_json::from_str::<Value>(body) {
+        let entries = payload.as_array()
+            .or_else(|| payload.get("tag").and_then(Value::as_array));
+        if let Some(entries) = entries {
+            let mut suggestions = Vec::new();
+            for entry in entries.iter().take(10) {
+                let name = entry.get("name").and_then(Value::as_str).unwrap_or("").trim();
+                if name.is_empty() || !name.to_lowercase().starts_with(query) { continue; }
+                let category = entry.get("type").or_else(|| entry.get("category"))
+                    .map(|value| value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string()));
+                let count = entry.get("count").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()));
+                suggestions.push(TagSuggestion { name: name.to_string(), category, count });
+            }
+            return Ok(suggestions);
+        }
+    }
+    parse_xbooru_tag_suggestions(body, query)
+}
+
 async fn autocomplete_tags(
     app: AppHandle,
     source: String,
@@ -813,7 +833,7 @@ async fn autocomplete_tags(
     }
     let base = config.base_url.as_str();
     let is_danbooru = config.adapter == "danbooru";
-    let is_safebooru = config.adapter == "gelbooru" && source != "Xbooru";
+    let is_safebooru = source == "Safebooru";
     let is_xbooru = source == "Xbooru";
 
 
@@ -841,6 +861,27 @@ async fn autocomplete_tags(
         let body = response.text().await
             .map_err(|error| format!("Could not read Xbooru tag suggestions: {error}"))?;
         suggestions = parse_xbooru_tag_suggestions(&body, &query)?;
+    } else if config.adapter == "gelbooru" {
+        let pattern = format!("{query}%");
+        let mut request = client.get(format!("{base}/index.php")).query(&[
+            ("page", "dapi"), ("s", "tag"), ("q", "index"),
+            ("json", "1"), ("limit", "10"), ("name_pattern", pattern.as_str()),
+            ("orderby", "count"), ("order", "DESC"),
+        ]);
+        if config.auth == "query" {
+            let credentials = load_source_credentials(&source).unwrap_or_else(|_| serde_json::json!({}));
+            let user_id = credentials["userId"].as_str().unwrap_or("");
+            let api_key = credentials["apiKey"].as_str().unwrap_or("");
+            if !user_id.is_empty() { request = request.query(&[("user_id", user_id)]); }
+            if !api_key.is_empty() { request = request.query(&[("api_key", api_key)]); }
+        }
+        let response = request.send().await
+            .map_err(|error| format!("Gelbooru tag autocomplete request failed: {error}"))?
+            .error_for_status()
+            .map_err(|error| format!("Gelbooru tag autocomplete returned an error: {error}"))?;
+        let body = response.text().await
+            .map_err(|error| format!("Could not read Gelbooru tag suggestions: {error}"))?;
+        suggestions = parse_gelbooru_tag_suggestions(&body, &query)?;
     } else if is_safebooru {
         // Safebooru's Gelbooru-style tag browser exposes prefix suggestions
         // as links on its tag-list page rather than a JSON autocomplete API.
