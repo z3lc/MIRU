@@ -674,6 +674,11 @@ async fn count_tag_query(client: &Client, config: &booru_config::BooruConfig, so
         ]),
         _ => return None,
     };
+    if config.adapter == "sankaku" {
+        request = request.header("api-version", "2")
+            .header("client-type", "non-premium")
+            .header("platform", "web-app");
+    }
     if config.adapter == "gelbooru" && config.auth == "query" {
         // Counts use the same secure credentials as ordinary DAPI searches.
         if let Ok(credentials) = load_source_credentials(source) {
@@ -1594,6 +1599,9 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
         }
         "anime_pictures" => {
             request = request.query(&[("posts_per_page", "1"), ("page", "0"), ("lang", "en"), ("ldate", "0")]);
+        }
+        "sankaku" => {
+            request = request.query(&[("limit", "1"), ("page", "1"), ("lang", "en"), ("default_threshold", "1"), ("hide_posts_in_books", "in-larger-tags")]);
         }
         "gelbooru" => {
             request = request.query(&[
