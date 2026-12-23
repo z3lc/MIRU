@@ -69,7 +69,7 @@ gallery source selector after the next app restart.
 - `required_credentials`: subset of credentials that must be saved before searching.
 - `auth`: `none`, `basic`, or `query`.
 - `page_size`: 1 to 100 posts per request (default 10).
-- `rate_limit_ms`: minimum spacing between requests to this provider.
+- `rate_limit_ms`: minimum spacing between requests to this provider (default 500 ms).
 - `referer`: send the provider's own origin as the Referer header.
 
 Credentials are stored in the operating system's secure credential store, not
