@@ -44,7 +44,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
               {isFollowingArtist(contextMenu.post.artist) ? "Unfollow artist" : "Follow artist"}
             </button>}
 
-            <button
+            <button type="button"
               onClick={() => {
                 toggleSaved(contextMenu.post);
                 setContextMenu(null);
@@ -54,7 +54,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
               {saved.includes(postKey(contextMenu.post)) ? "Remove saved status" : "Mark as Saved"}
             </button>
 
-            <button
+            <button type="button"
               onClick={() => {
                 void saveImage(contextMenu.post);
                 setContextMenu(null);
@@ -65,7 +65,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
               <small>Download</small>
             </button>
 
-            {contextMenu.post.source !== "Wallpaper Engine" && <button
+            {contextMenu.post.source !== "Wallpaper Engine" && <button type="button"
   onClick={() => {
     void addToPhotoPrism(contextMenu.post);
     setContextMenu(null);
@@ -76,7 +76,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
   <small>Upload original</small>
 </button>}
 
-            <button
+            <button type="button"
               onClick={() => {
                 toggleFavourite(contextMenu.post);
                 setContextMenu(null);
@@ -88,7 +88,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 : "Add to favourites"}
             </button>
 
-            <button
+            <button type="button"
               onClick={() => {
                 window.open(
                   contextMenu.post.imageUrl,
@@ -102,7 +102,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
               {contextMenu.post.source === "Wallpaper Engine" ? "Open thumbnail" : "Open full image"}
             </button>
 
-            <button
+            <button type="button"
               onClick={() => {
                 if (contextMenu.origin === "viewer") {
                   void invoke("plugin:shell|open", { path: contextMenu.post.postUrl, with: null });
@@ -116,7 +116,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
               View original post
             </button>
 
-            <button
+            <button type="button"
               onClick={() => {
                 navigator.clipboard.writeText(contextMenu.post.imageUrl);
                 setContextMenu(null);
@@ -128,7 +128,7 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
 
             <div className="context-divider" />
 
-            <button
+            <button type="button"
               className="context-danger"
               onClick={() => hidePost(contextMenu.post)}
             >
