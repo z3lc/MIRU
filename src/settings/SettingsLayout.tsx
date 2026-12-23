@@ -7,10 +7,9 @@ export function SettingsLayout({ section, onSectionChange, children }: { section
   const [aboutClicks, setAboutClicks] = useState(0);
   const handleAboutClick = () => {
     onSectionChange("about");
-    setAboutClicks(current => {
-      if (current + 1 >= 7) setDeveloperUnlocked(true);
-      return current + 1;
-    });
+    const nextClicks = aboutClicks + 1;
+    setAboutClicks(nextClicks);
+    if (nextClicks >= 7) setDeveloperUnlocked(true);
   };
   return (
     <section className="settings-page">
