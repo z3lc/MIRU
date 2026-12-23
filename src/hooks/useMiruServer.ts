@@ -12,6 +12,7 @@ function mergeDocument(key:string, currentRaw:string|null, incomingRaw:string):s
   let current:unknown=null, incoming:unknown=null;
   try { current=currentRaw?JSON.parse(currentRaw):null; } catch { /* Ignore malformed local data. */ }
   try { incoming=JSON.parse(incomingRaw); } catch { return currentRaw??incomingRaw; }
+  if(key===SETTINGS_KEY) return incomingRaw;
   if(key==="miru-recent-searches") {
     const local=Array.isArray(current)?current.filter((v):v is string=>typeof v==="string"):[];
     const remote=Array.isArray(incoming)?incoming.filter((v):v is string=>typeof v==="string"):[];
