@@ -53,6 +53,8 @@ export function SearchBar({
   const requestSequence = useRef(0);
   const draftParts = tagDraft.trim().split(/\s+/).filter(Boolean);
   const currentToken = draftParts[draftParts.length - 1] ?? "";
+  const selectedSourceNames = source === "All" ? ["All"] : source.split("|");
+  const autocompleteSource = selectedSourceNames.length > 1 ? "All" : selectedSourceNames[0];
   const userMode = /^(?:user|profile):/i.test(currentToken);
   const userPrefix = currentToken.toLowerCase().startsWith("profile:") ? "profile:" : "user:";
   const autocompleteQuery = userMode ? currentToken.slice(userPrefix.length) : currentToken;
@@ -71,7 +73,7 @@ export function SearchBar({
 
   useEffect(() => {
     const requestId = ++requestSequence.current;
-    if (!AUTOCOMPLETE_SOURCES.includes(source) || (userMode ? autocompleteQuery.length < 2 : currentToken.length < 3)) {
+    if (!AUTOCOMPLETE_SOURCES.includes(autocompleteSource) || (userMode ? autocompleteQuery.length < 2 : currentToken.length < 3)) {
       setSuggestions([]);
       setSuggestionsLoading(false);
       setSuggestionsError("");
@@ -86,8 +88,8 @@ export function SearchBar({
       try {
         const contextTags = [...searchTags, ...draftParts.slice(0, -1)];
         const results = userMode
-          ? (await getUserSuggestions(source, autocompleteQuery)).map(user => ({ name: `${userPrefix}${user.name}`, category: "user" }))
-          : await getTagSuggestions(source, currentToken, contextTags);
+          ? (await getUserSuggestions(selectedSourceNames.includes("Danbooru") ? "Danbooru" : autocompleteSource, autocompleteQuery)).map(user => ({ name: `${userPrefix}${user.name}`, category: "user" }))
+          : await getTagSuggestions(autocompleteSource, currentToken, contextTags);
         if (!cancelled && requestId === requestSequence.current) {
           setSuggestions(results);
           setActiveSuggestion(0);
@@ -107,7 +109,7 @@ export function SearchBar({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [source, currentToken, userMode, autocompleteQuery, searchTags.join(" "), draftParts.slice(0, -1).join(" ")]);
+  }, [source, autocompleteSource, selectedSourceNames.join("|"), currentToken, userMode, autocompleteQuery, searchTags.join(" "), draftParts.slice(0, -1).join(" ")]);
 
   function chooseSuggestion(suggestion: TagSuggestion) {
     const precedingTags = draftParts.slice(0, -1);
@@ -237,7 +239,7 @@ export function SearchBar({
         <section className="search-panel-section autocomplete-section">
           <div className="search-panel-heading">{userMode ? "USERS" : "TAGS"}</div>
           <div className="tag-autocomplete" role="listbox" aria-label={userMode ? "User suggestions" : "Tag suggestions"}>
-          {userMode && suggestions.length === 0 && !suggestionsLoading && <div className="tag-autocomplete-status">{source === "All" || source === "Danbooru" ? "Type at least two characters of a Danbooru username." : "Switch to All or Danbooru to search users."}</div>}
+          {userMode && suggestions.length === 0 && !suggestionsLoading && <div className="tag-autocomplete-status">{selectedSourceNames.includes("All") || selectedSourceNames.includes("Danbooru") ? "Type at least two characters of a Danbooru username." : "Switch to All or Danbooru to search users."}</div>}
           {suggestions.map((suggestion, index) => (
             <button
               key={suggestion.name}
