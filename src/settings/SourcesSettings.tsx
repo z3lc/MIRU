@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Settings } from "../types/settings";
-import { SOURCES, SOURCE_INFO, type BooruDefinition } from "../booru";
+import { SOURCE_INFO, type BooruDefinition } from "../booru";
 import { SteamWorkshopSettings } from "./SteamWorkshopSettings";
 
 type Props = { availableSources: string[]; booruConfigs: BooruDefinition[]; settings: Settings; updateSettings: (patch: Partial<Settings>) => void; toggleSource: (name:string)=>void; };
