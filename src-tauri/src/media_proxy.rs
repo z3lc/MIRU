@@ -19,6 +19,7 @@ const MEDIA_HOSTS: &[&str] = &[
     "assets.yande.re",
     "cdn.donmai.us",
     "danbooru.donmai.us",
+    "iibooru.org",
     "konachan.com",
     "konachan.net",
     "safebooru.org",
@@ -80,7 +81,7 @@ pub async fn fetch_original<R: Runtime>(
     app: tauri::AppHandle<R>,
     url: &reqwest::Url,
 ) -> Result<(Vec<u8>, String), String> {
-    if !permitted_url(url) {
+    if !permitted_url_for_app(&app, url) {
         return Err("Media URL is not permitted.".into());
     }
 
@@ -142,7 +143,7 @@ pub async fn fetch_original_uncached<R: Runtime>(
 }
 
 pub fn remove_cached<R: Runtime>(app: &tauri::AppHandle<R>, url: &reqwest::Url) {
-    if !permitted_url(url) { return; }
+    if !permitted_url_for_app(app, url) { return; }
     if let Ok(directory) = app.path().app_cache_dir() {
         let _ = fs::remove_file(cache_path(&directory.join("media-cache"), url.as_str()));
     }
@@ -164,7 +165,7 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
     let Ok(mut url) = reqwest::Url::parse(&decoded) else {
         return response(StatusCode::BAD_REQUEST, "text/plain", Vec::new());
     };
-    if !permitted_url(&url) {
+    if !permitted_url_for_app(&app, &url) {
         return response(StatusCode::FORBIDDEN, "text/plain", Vec::new());
     }
 
@@ -210,7 +211,7 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
             let Ok(next) = url.join(location) else {
                 return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new());
             };
-            if !permitted_url(&next) {
+            if !permitted_url_for_app(&app, &next) {
                 return response(StatusCode::FORBIDDEN, "text/plain", Vec::new());
             }
             url = next;
@@ -257,9 +258,31 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
 }
 
 pub fn permitted_url(url: &reqwest::Url) -> bool {
+    permitted_url_with_hosts(url, &[])
+}
+
+fn permitted_url_for_app<R: Runtime>(app: &tauri::AppHandle<R>, url: &reqwest::Url) -> bool {
+    static CUSTOM_HOSTS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    let hosts = CUSTOM_HOSTS.get_or_init(|| {
+        let directory = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
+        crate::booru_config::list(directory.as_deref()).unwrap_or_default().into_iter()
+            .flat_map(|config| {
+                let mut hosts = config.media_hosts;
+                if let Ok(base) = reqwest::Url::parse(&config.base_url) {
+                    if let Some(host) = base.host_str() { hosts.push(host.to_string()); }
+                }
+                hosts
+            })
+            .collect()
+    });
+    permitted_url_with_hosts(url, hosts)
+}
+
+fn permitted_url_with_hosts(url: &reqwest::Url, extra_hosts: &[String]) -> bool {
     url.scheme() == "https"
         && url.host_str().is_some_and(|host| {
             MEDIA_HOSTS.iter().any(|allowed| host.eq_ignore_ascii_case(allowed))
+                || extra_hosts.iter().any(|allowed| host.eq_ignore_ascii_case(allowed))
         })
         && url.username().is_empty()
         && url.password().is_none()
