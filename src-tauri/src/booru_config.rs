@@ -115,7 +115,7 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     for host in &config.media_hosts {
         let parsed = reqwest::Url::parse(&format!("https://{host}"))
             .map_err(|_| format!("{} has an invalid media host: {host}", config.name))?;
-        if parsed.host_str().is_none() || parsed.path() != "/" || parsed.username() != "" || parsed.password().is_some() {
+        if parsed.host_str().is_none() || parsed.path() != "/" || parsed.username() != "" || parsed.password().is_some() || parsed.port_or_known_default() != Some(443) {
             return Err(format!("{} has an invalid media host: {host}", config.name));
         }
     }
