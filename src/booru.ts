@@ -81,7 +81,7 @@ export type TagSuggestion = {
   providers?: string[];
 };
 
-const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "IIBooru", "Safebooru.donmai.us", "Xbooru", "Wallpaper Engine"];
+const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "Sakugabooru", "Genboard", "IIBooru", "Safebooru.donmai.us", "Xbooru", "HypnoHub", "Wallpaper Engine"];
 
 export type UserSuggestion = { name: string };
 
@@ -97,7 +97,7 @@ export async function getTagSuggestions(source: string, query: string, contextTa
 
   const configs = await getAvailableBooruConfigs();
   const customProviders = configs
-    .filter(config => !AUTOCOMPLETE_PROVIDERS.includes(config.name) && ["danbooru", "moebooru"].includes(config.adapter))
+    .filter(config => !AUTOCOMPLETE_PROVIDERS.includes(config.name) && ["danbooru", "moebooru", "gelbooru"].includes(config.adapter))
     .map(config => config.name);
   const providers = [...AUTOCOMPLETE_PROVIDERS, ...customProviders];
   const results = await Promise.allSettled(
