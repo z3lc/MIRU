@@ -1401,7 +1401,7 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
 fn cache_filename(source: &str, tags: &str, page: u32, source_options: &std::collections::HashMap<String, std::collections::HashMap<String, String>>, nsfw: bool) -> String {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
 
-    "miru-cache-v6".hash(&mut hasher);
+    "miru-cache-v7".hash(&mut hasher);
     source.hash(&mut hasher);
     tags.hash(&mut hasher);
     page.hash(&mut hasher);
@@ -1521,7 +1521,17 @@ async fn search_boorus(
     // 1. Get a shared lock for this exact search.
     let manager = app.state::<warp::WarpManager>();
 
-    let search_key = cache_filename(&source, &tags, page, &source_options, nsfw);
+    let mut cache_options = source_options.clone();
+    if source != "All" {
+        if let Some(directory) = booru_config_dir.as_deref() {
+            if let Ok(config) = booru_config::load(&source, Some(directory)) {
+                if let Ok(serialized) = serde_json::to_string(&config) {
+                    cache_options.entry(source.clone()).or_default().insert("__booru_config".into(), serialized);
+                }
+            }
+        }
+    }
+    let search_key = cache_filename(&source, &tags, page, &cache_options, nsfw);
 
     let search_lock = match manager.search_lock(&search_key) {
         Ok(lock) => lock,
@@ -1543,7 +1553,7 @@ async fn search_boorus(
         if let Some(directory) = &cache_dir {
             let _ = std::fs::create_dir_all(directory);
 
-            let filename = cache_filename(&source, &tags, page, &source_options, nsfw);
+            let filename = cache_filename(&source, &tags, page, &cache_options, nsfw);
             let path = directory.join(filename);
 
             if let Some(cached) = read_cache(&path) {
