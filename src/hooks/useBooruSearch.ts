@@ -31,20 +31,21 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : showFollowing ? followedArtists.map(artist => `artist:${artist}`) : [submittedQuery.trim()];
   const recommendationQueries = useMemo(() => Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
   const hasUserSearch = !showFollowing && !showForYou && /(?:^|\s)(?:user|profile):[^\s]+/i.test(submittedQuery.trim());
+  const manuallySelectedSources = source === "All" ? SOURCES.filter(name => settings.sources[name]) : source.split("|").filter(name => SOURCES.includes(name) && settings.sources[name]);
   const selectedSources = hasUserSearch
-    ? ((source === "All" || source === "Danbooru") && settings.sources.Danbooru ? ["Danbooru"] : [])
-    : source === "All" ? SOURCES.filter(name => settings.sources[name]) : settings.sources[source] ? [source] : [];
+    ? (manuallySelectedSources.includes("Danbooru") ? ["Danbooru"] : [])
+    : manuallySelectedSources;
   const submitSearch = useCallback((value = query) => {
     const clean = value.trim();
     setShowForYou(false);
     setShowFollowing(false);
     const tagCount = clean ? clean.split(/[\s,]+/).filter(Boolean).length : 0;
-    if (source === "Danbooru" && tagCount > 2) { setValidationMessage("Danbooru only supports searches with 2 or fewer tags."); return; }
+    if (selectedSources.length === 1 && selectedSources[0] === "Danbooru" && tagCount > 2) { setValidationMessage("Danbooru only supports searches with 2 or fewer tags."); return; }
     const key = `${source}\u0000${clean}`;
     if (key === lastSubmission.current && page === 1 && !loading) return;
     lastSubmission.current = key;
     setValidationMessage(""); setSubmittedQuery(clean); setPage(1); setSearchRevision(revision => revision + 1);
-  }, [query, source, submittedQuery, page, loading]);
+  }, [query, source, submittedQuery, page, loading, selectedSources.join("|")]);
   const identity = JSON.stringify([source, selectedSources, activeQueries, showFollowing, settings.nsfw, settings.cacheSizeMb, (settings.warpEnabled && !isIos()), settings.sourceOptions]);
   const appliedIdentity = useRef(identity);
   const pageCache = useRef(new Map<string, Map<number, { posts: BooruPost[]; errors: string[]; pagination: SearchPagination }>>());
@@ -66,7 +67,19 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   }, []);
 
   const selectSource = useCallback((value: string) => {
-    setSource(value);
+    const current = source === "All" ? SOURCES.filter(name => settings.sources[name]) : source.split("|").filter(name => SOURCES.includes(name) && settings.sources[name]);
+    let next: string[];
+    if (value === "All") {
+      next = SOURCES.filter(name => settings.sources[name]);
+    } else if (source === "All") {
+      next = [value];
+    } else {
+      next = current.includes(value) ? current.filter(name => name !== value) : [...current, value];
+      if (next.length === 0) next = SOURCES.filter(name => settings.sources[name]);
+    }
+    const allSelected = SOURCES.filter(name => settings.sources[name]).every(name => next.includes(name));
+    const nextSource = allSelected ? "All" : next.join("|");
+    setSource(nextSource);
     setValidationMessage("");
     if (showForYou) {
       setSearchRevision(revision => revision + 1);
@@ -75,7 +88,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     const clean = submittedQuery.trim();
     if (!clean) return;
     const tagCount = clean.split(/[\s,]+/).filter(Boolean).length;
-    if (value === "Danbooru" && tagCount > 2) {
+    if (next.length === 1 && next[0] === "Danbooru" && tagCount > 2) {
       setPosts([]);
       setErrors([]);
       setValidationMessage("Danbooru only supports searches with 2 or fewer tags.");
@@ -83,7 +96,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     }
     lastSubmission.current = `${value}\u0000${clean}`;
     setSearchRevision(revision => revision + 1);
-  }, [showForYou, submittedQuery]);
+  }, [showForYou, submittedQuery, source, settings.sources]);
 
   const openForYou = useCallback(() => {
     setShowFollowing(false);
