@@ -14,14 +14,15 @@ gallery source selector after the next app restart.
 ```json
 {
   "name": "My Moebooru",
-  "base_url": "https://example.org",
+  "url": "https://example.org",
   "posts_path": "/post.json",
   "adapter": "moebooru",
   "description": "My personal image archive.",
   "limitation": "Optional notes shown in Sources.",
-  "credentials": [],
-  "required_credentials": [],
-  "auth": "none",
+  "authenticated": false,
+  "user_needed": false,
+  "pass_needed": false,
+  "api_key_needed": false,
   "page_size": 10,
   "rate_limit_ms": 1000,
   "referer": false
@@ -33,12 +34,14 @@ gallery source selector after the next app restart.
 ```json
 {
   "name": "My Private Danbooru",
-  "base_url": "https://booru.example.org",
+  "url": "https://booru.example.org",
   "posts_path": "/posts.json",
   "adapter": "danbooru",
   "description": "Private archive.",
-  "credentials": ["username", "apiKey"],
-  "required_credentials": ["username", "apiKey"],
+  "authenticated": true,
+  "user_needed": true,
+  "pass_needed": true,
+  "api_key_needed": false,
   "auth": "basic",
   "page_size": 10,
   "rate_limit_ms": 1000
@@ -57,11 +60,12 @@ gallery source selector after the next app restart.
 ## Fields
 
 - `name`: unique source name shown in MIRU.
-- `base_url`: site origin, without credentials.
+- `url` (or `base_url`): site origin, without credentials.
 - `posts_path`: API path beginning with `/`.
 - `adapter`: one of the supported adapters above.
 - `description`, `limitation`: source information shown in Settings.
-- `credentials`: fields exposed in the secure credential form: `username`, `userId`, `apiKey`.
+- `authenticated`, `user_needed`, `user_id_needed`, `pass_needed`, `api_key_needed`: convenient booleans that generate the secure credential fields and required-field checks. Alternatively, specify `credentials` and `required_credentials` directly.
+- `credentials`: secure fields supported are `username`, `userId`, `password`, and `apiKey`.
 - `required_credentials`: subset of credentials that must be saved before searching.
 - `auth`: `none`, `basic`, or `query`.
 - `page_size`: 1 to 100 posts per request (default 10).
