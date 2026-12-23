@@ -8,7 +8,7 @@ type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) =>
 type ProviderStatus = "verified" | "partial" | "not-working";
 const LABELS: Record<string, string> = { userId: "User ID", username: "Username", apiKey: "API key" };
 const LEGACY_SOURCES = ["Danbooru", "Yande.re", "Konachan", "Safebooru"];
-const VERIFIED_SOURCES = new Set(["Danbooru", "Yande.re", "Konachan", "Safebooru", "TBIB", "Genboard", "Sakugabooru", "Xbooru", "Wallpaper Engine"]);
+const VERIFIED_SOURCES = new Set(["Danbooru", "Yande.re", "Konachan", "Safebooru", "TBIB", "Genboard", "Sakugabooru", "Xbooru"]);
 const NOT_WORKING_SOURCES = new Set<string>([]);
 const PROVIDER_GROUPS = [
   { title: "Anime", description: "Anime illustrations, characters, series and general booru archives.", sources: ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "Xbooru", "Genboard", "HypnoHub"] },
