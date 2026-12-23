@@ -52,7 +52,7 @@ export function SearchBar({
   const draftParts = tagDraft.trim().split(/\s+/).filter(Boolean);
   const currentToken = draftParts[draftParts.length - 1] ?? "";
   const selectedSourceNames = source === "All" ? ["All"] : source.split("|");
-  const autocompleteSource = selectedSourceNames.length > 1 ? "All" : selectedSourceNames[0];
+  const autocompleteSource = selectedSourceNames.length > 1 ? source : selectedSourceNames[0];
   const userMode = /^(?:user|profile):/i.test(currentToken);
   const userPrefix = currentToken.toLowerCase().startsWith("profile:") ? "profile:" : "user:";
   const autocompleteQuery = userMode ? currentToken.slice(userPrefix.length) : currentToken;
