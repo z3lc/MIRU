@@ -76,7 +76,7 @@ fn normalize_config(config: &mut BooruConfig) {
         }
     }
     if config.authenticated && config.auth == "none" {
-        config.auth = if config.pass_needed { "basic".into() } else { "query".into() };
+        config.auth = if config.pass_needed || (config.api_key_needed && matches!(config.adapter.as_str(), "danbooru" | "e621")) { "basic".into() } else { "query".into() };
     }
 }
 
