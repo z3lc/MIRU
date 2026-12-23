@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 type ServerController = {
   serverUrl:string; setServerUrl:(value:string)=>void; online:boolean|null; paired:boolean; busy:boolean;
   lastSync:number|null; error:string; pair:(code:string,name:string)=>Promise<void>; unpair:()=>Promise<void>;
