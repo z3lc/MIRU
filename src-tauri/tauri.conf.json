@@ -20,7 +20,13 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$APPCACHE/steam-workshop-preview/**"
+        ]
+      }
     }
   },
   "bundle": {
@@ -36,7 +42,8 @@
       "binaries/aether"
     ],
     "resources": [
-      "resources/aether/"
+      "resources/aether/",
+      "resources/steamroom/"
     ],
     "linux": {
       "deb": {

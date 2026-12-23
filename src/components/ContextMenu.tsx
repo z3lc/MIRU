@@ -18,8 +18,8 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
           <div
             className="context-menu"
             style={{
-              left: contextMenu.x,
-              top: contextMenu.y,
+              left: Math.max(12, Math.min(contextMenu.x, window.innerWidth - 300)),
+              top: Math.max(12, Math.min(contextMenu.y, window.innerHeight - 520)),
             }}
             onClick={event => event.stopPropagation()}
           >
@@ -38,56 +38,56 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
 
             <div className="context-divider" />
 
-            {contextMenu.post.artist && contextMenu.post.artist !== "unknown" && <button onClick={() => { toggleFollowArtist(contextMenu.post); setContextMenu(null); }}>
-              <span>♙</span>
+            {contextMenu.post.source !== "Wallpaper Engine" && contextMenu.post.artist && contextMenu.post.artist !== "unknown" && <button type="button" onClick={() => { toggleFollowArtist(contextMenu.post); setContextMenu(null); }}>
+              <span className="miru-symbol" aria-hidden="true">person</span>
               {isFollowingArtist(contextMenu.post.artist) ? "Unfollow artist" : "Follow artist"}
             </button>}
 
-            <button
+            <button type="button"
               onClick={() => {
                 toggleSaved(contextMenu.post);
                 setContextMenu(null);
               }}
             >
-              <span>✓</span>
+              <span className="miru-symbol" aria-hidden="true">check</span>
               {saved.includes(postKey(contextMenu.post)) ? "Remove saved status" : "Mark as Saved"}
             </button>
 
-            <button
+            <button type="button"
               onClick={() => {
                 void saveImage(contextMenu.post);
                 setContextMenu(null);
               }}
             >
-              <span>↓</span>
-              Save image
+              <span className="miru-symbol" aria-hidden="true">download</span>
+              {contextMenu.post.source === "Wallpaper Engine" ? "Download video" : "Save image"}
               <small>Download</small>
             </button>
 
-            <button
+            {contextMenu.post.source !== "Wallpaper Engine" && <button type="button"
   onClick={() => {
     void addToPhotoPrism(contextMenu.post);
     setContextMenu(null);
   }}
 >
-  <span>☁</span>
+  <span className="miru-symbol" aria-hidden="true">cloud_upload</span>
   Add to PhotoPrism
   <small>Upload original</small>
-</button>
+</button>}
 
-            <button
+            <button type="button"
               onClick={() => {
                 toggleFavourite(contextMenu.post);
                 setContextMenu(null);
               }}
             >
-              <span>♥</span>
+              <span className="miru-symbol" aria-hidden="true">favorite</span>
               {favourites.includes(postKey(contextMenu.post))
                 ? "Remove favourite"
                 : "Add to favourites"}
             </button>
 
-            <button
+            <button type="button"
               onClick={() => {
                 window.open(
                   contextMenu.post.imageUrl,
@@ -97,11 +97,11 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <span>↗</span>
-              Open full image
+              <span className="miru-symbol" aria-hidden="true">open_in_new</span>
+              {contextMenu.post.source === "Wallpaper Engine" ? "Open thumbnail" : "Open full image"}
             </button>
 
-            <button
+            <button type="button"
               onClick={() => {
                 if (contextMenu.origin === "viewer") {
                   void invoke("plugin:shell|open", { path: contextMenu.post.postUrl, with: null });
@@ -111,27 +111,27 @@ export function ContextMenu({contextMenu,setContextMenu,saveImage,addToPhotoPris
                 setContextMenu(null);
               }}
             >
-              <span>◉</span>
+              <span className="miru-symbol" aria-hidden="true">description</span>
               View original post
             </button>
 
-            <button
+            <button type="button"
               onClick={() => {
                 navigator.clipboard.writeText(contextMenu.post.imageUrl);
                 setContextMenu(null);
               }}
             >
-              <span>▣</span>
+              <span className="miru-symbol" aria-hidden="true">content_copy</span>
               Copy image URL
             </button>
 
             <div className="context-divider" />
 
-            <button
+            <button type="button"
               className="context-danger"
               onClick={() => hidePost(contextMenu.post)}
             >
-              <span>⊘</span>
+              <span className="miru-symbol" aria-hidden="true">visibility_off</span>
               Hide this post
             </button>
           </div>

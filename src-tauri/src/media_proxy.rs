@@ -18,7 +18,12 @@ const MEDIA_HOSTS: &[&str] = &[
     "files.yande.re",
     "assets.yande.re",
     "cdn.donmai.us",
+    "v.sankakucomplex.com",
+    "s.sankakucomplex.com",
+    "iv.sankakucomplex.com",
+    "is.sankakucomplex.com",
     "danbooru.donmai.us",
+    "iibooru.org",
     "konachan.com",
     "konachan.net",
     "safebooru.org",
@@ -52,6 +57,8 @@ const MEDIA_HOSTS: &[&str] = &[
     "img.rule34.xxx",
     "api.rule34.xxx",
     "www.bing.com",
+    "images.steamusercontent.com",
+    "steamuserimages-a.akamaihd.net",
     "tse1.mm.bing.net",
     "tse2.mm.bing.net",
     "tse3.mm.bing.net",
@@ -78,7 +85,7 @@ pub async fn fetch_original<R: Runtime>(
     app: tauri::AppHandle<R>,
     url: &reqwest::Url,
 ) -> Result<(Vec<u8>, String), String> {
-    if !permitted_url(url) {
+    if !permitted_url_for_app(&app, url) {
         return Err("Media URL is not permitted.".into());
     }
 
@@ -117,7 +124,7 @@ pub async fn fetch_original_uncached<R: Runtime>(
     app: tauri::AppHandle<R>,
     url: &reqwest::Url,
 ) -> Result<(Vec<u8>, String), String> {
-    if !permitted_url(url) {
+    if !permitted_url_for_app(&app, url) {
         return Err("Media URL is not permitted.".into());
     }
     let uri = format!("miru-media://localhost/{}", encode_component(url.as_str()));
@@ -140,7 +147,7 @@ pub async fn fetch_original_uncached<R: Runtime>(
 }
 
 pub fn remove_cached<R: Runtime>(app: &tauri::AppHandle<R>, url: &reqwest::Url) {
-    if !permitted_url(url) { return; }
+    if !permitted_url_for_app(app, url) { return; }
     if let Ok(directory) = app.path().app_cache_dir() {
         let _ = fs::remove_file(cache_path(&directory.join("media-cache"), url.as_str()));
     }
@@ -162,7 +169,7 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
     let Ok(mut url) = reqwest::Url::parse(&decoded) else {
         return response(StatusCode::BAD_REQUEST, "text/plain", Vec::new());
     };
-    if !permitted_url(&url) {
+    if !permitted_url_for_app(&app, &url) {
         return response(StatusCode::FORBIDDEN, "text/plain", Vec::new());
     }
 
@@ -208,7 +215,7 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
             let Ok(next) = url.join(location) else {
                 return response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new());
             };
-            if !permitted_url(&next) {
+            if !permitted_url_for_app(&app, &next) {
                 return response(StatusCode::FORBIDDEN, "text/plain", Vec::new());
             }
             url = next;
@@ -255,9 +262,31 @@ async fn serve<R: Runtime>(app: tauri::AppHandle<R>, request: http::Request<Vec<
 }
 
 pub fn permitted_url(url: &reqwest::Url) -> bool {
+    permitted_url_with_hosts(url, &[])
+}
+
+fn permitted_url_for_app<R: Runtime>(app: &tauri::AppHandle<R>, url: &reqwest::Url) -> bool {
+    static CUSTOM_HOSTS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    let hosts = CUSTOM_HOSTS.get_or_init(|| {
+        let directory = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
+        crate::booru_config::list(directory.as_deref()).unwrap_or_default().into_iter()
+            .flat_map(|config| {
+                let mut hosts = config.media_hosts;
+                if let Ok(base) = reqwest::Url::parse(&config.base_url) {
+                    if let Some(host) = base.host_str() { hosts.push(host.to_string()); }
+                }
+                hosts
+            })
+            .collect()
+    });
+    permitted_url_with_hosts(url, hosts)
+}
+
+fn permitted_url_with_hosts(url: &reqwest::Url, extra_hosts: &[String]) -> bool {
     url.scheme() == "https"
         && url.host_str().is_some_and(|host| {
             MEDIA_HOSTS.iter().any(|allowed| host.eq_ignore_ascii_case(allowed))
+                || extra_hosts.iter().any(|allowed| host.eq_ignore_ascii_case(allowed))
         })
         && url.username().is_empty()
         && url.password().is_none()
@@ -382,12 +411,22 @@ mod tests {
         assert!(permitted_url(&reqwest::Url::parse("https://files.yande.re/image/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://assets.yande.re/image/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://cdn.donmai.us/original/abc.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://v.sankakucomplex.com/data/preview/abc.avif?token=test").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://s.sankakucomplex.com/data/sample/abc.avif?token=test").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://iv.sankakucomplex.com/data/preview/abc.avif?token=test").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://is.sankakucomplex.com/data/sample/abc.avif?token=test").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://iibooru.org/data/image/test.jpg").unwrap()));
+        let custom_hosts = vec!["media.custom-booru.example".to_string()];
+        assert!(permitted_url_with_hosts(&reqwest::Url::parse("https://media.custom-booru.example/image.jpg").unwrap(), &custom_hosts));
+        assert!(!permitted_url_with_hosts(&reqwest::Url::parse("http://media.custom-booru.example/image.jpg").unwrap(), &custom_hosts));
         assert!(permitted_url(&reqwest::Url::parse("https://wimg.rule34.xxx/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://img.genshiken-itb.org/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://img3.gelbooru.com/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://xbooru.com/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://hypnohub.net/images/1/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://tse1.mm.bing.net/th?id=abc").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://images.steamusercontent.com/ugc/123/preview.jpg").unwrap()));
+        assert!(permitted_url(&reqwest::Url::parse("https://steamuserimages-a.akamaihd.net/ugc/123/preview.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://api-cdn.rule34.xxx/images/1/abc.jpg").unwrap()));
         assert!(!permitted_url(&reqwest::Url::parse("http://files.yande.re/image/abc.jpg").unwrap()));
         assert!(!permitted_url(&reqwest::Url::parse("https://evil.example/image/abc.jpg").unwrap()));

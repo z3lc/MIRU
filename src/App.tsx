@@ -61,7 +61,7 @@ function AppContent() {
   const networkInitialised = warpInitialised && wireguard.initialised;
   const following = useFollowing();
   const search = useBooruSearch(settings, networkInitialised, warpStatus.connected, following.followedArtists, clearSelectionForSearch);
-  const { query, setQuery, source, selectSource, posts, setPosts, errors, loading, page, setPage,
+  const { query, setQuery, source, selectSource, availableSources, booruConfigs, posts, setPosts, errors, loading, page, setPage,
     showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, removeRecentSearch, recommendationQueries, submitSearch, validationMessage, restoreSession } = search;
   const { searchTags, setSearchTags, tagDraft, setTagDraft, searchInputRef, commitSearchTags, commitSearchTag, removeSearchTag, changeQuery } = useSearchTags(setQuery, setPage);
   const searchTabs = useSearchTabs();
@@ -235,7 +235,7 @@ const warpUiMessage =
       data-theme={settings.theme}
       
       style={{
-        "--night-dim": `${settings.nightDim}%`,
+        "--night-brightness": 1 - settings.nightDim / 100,
         "--wallpaper-dim": settings.wallpaperDim / 100,
         "--glass-blur": `${settings.glassBlur}px`,
       } as React.CSSProperties}
@@ -274,7 +274,7 @@ const warpUiMessage =
 {!settingsOpen && !showDownloads && !showReverseImageSearch && (
     <>
 
-<SearchBar source={source} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} removeRecentSearch={removeRecentSearch} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={handleSubmitSearch} />
+<SearchBar source={source} autocompleteSources={availableSources.filter(name => settings.sources[name])} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} removeRecentSearch={removeRecentSearch} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={handleSubmitSearch} />
 
     </>
   )}
@@ -312,7 +312,7 @@ const warpUiMessage =
   <DownloadsPage downloads={downloads} setDownloads={setDownloads} />
 ) : settingsOpen ? (
   <SettingsLayout section={settingsSection} onSectionChange={setSettingsSection}>
-            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <section className="settings-card about-panel"><img src={logoUrl} alt="MIRU logo" /><p>Made with &lt;3 by Zel</p><a href="https://github.com/z3lc/MIRU" target="_blank" rel="noreferrer">GitHub repository ↗</a></section>}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
+            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <section className="settings-card about-panel"><img src={logoUrl} alt="MIRU logo" /><p>Made with &lt;3 by Zel</p><a href="https://github.com/z3lc/MIRU" target="_blank" rel="noreferrer">GitHub repository ↗</a></section>}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings availableSources={availableSources} booruConfigs={booruConfigs} settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
   <>
     <div className="settings-page-heading">
       <span className="settings-eyebrow">CONNECT YOUR SERVICES</span>
@@ -329,7 +329,7 @@ const warpUiMessage =
         <ReverseImageSearchPage settings={settings} posts={reversePosts} setPosts={setReversePosts} favourites={favourites} saved={saved} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} />
       ) : (
         <>
-          <GalleryPage validationMessage={validationMessage} source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} showFollowing={showFollowing} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} />
+          <GalleryPage availableSources={availableSources} validationMessage={validationMessage} source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} showFollowing={showFollowing} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} />
         </>
       )}
 
@@ -390,18 +390,19 @@ const warpUiMessage =
         
       )}
 
-      <SystemToast />
-
-      <DownloadToast
-  downloads={toastDownloads}
-  onOpen={() => {
-    setShowDownloads(true);
-    setSettingsOpen(false);
-    setShowFavourites(false);
-    setShowForYou(false);
-  }}
-  onDismiss={dismissToast}
-/>
+      <div className="toast-stack">
+        <SystemToast />
+        <DownloadToast
+          downloads={toastDownloads}
+          onOpen={() => {
+            setShowDownloads(true);
+            setSettingsOpen(false);
+            setShowFavourites(false);
+            setShowForYou(false);
+          }}
+          onDismiss={dismissToast}
+        />
+      </div>
     </main>
   );
 }

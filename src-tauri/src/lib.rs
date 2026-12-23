@@ -24,6 +24,8 @@ mod media_proxy;
 mod favourites;
 mod photoprism_filename;
 mod wireguard;
+mod steam_workshop;
+mod booru_config;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +34,8 @@ pub(crate) struct BooruPost {
     #[serde(skip_serializing_if = "Option::is_none")]
     source_id: Option<String>,
     source: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
     post_url: String,
     image_url: String,
 
@@ -57,6 +61,10 @@ pub(crate) struct BooruPost {
     created_at: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     file_size: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    download_url: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -283,24 +291,38 @@ fn extract_categories(post: &Value) -> Option<std::collections::HashMap<String, 
 }
 
 fn normalize_rating(post: &Value, source: &str) -> String {
+    normalize_rating_with_adapter(post, source, "")
+}
+
+fn normalize_rating_with_adapter(post: &Value, source: &str, adapter: &str) -> String {
     let raw = first_string(post, &["rating", "purity"]).trim().to_lowercase();
-    if source == "Wallhaven" {
+    if source == "Wallhaven" || adapter == "wallhaven" {
         return match raw.as_str() { "sfw" => "safe", "sketchy" => "questionable", "nsfw" => "explicit", _ => "unknown" }.into();
     }
-    match (source, raw.as_str()) {
-        ("Danbooru", "g") => "safe".into(),
-        ("Danbooru", "s" | "q") => "questionable".into(),
-        ("Danbooru", "e") => "explicit".into(),
-        (_, "g" | "s" | "safe" | "general") => "safe".into(),
-        (_, "q" | "questionable" | "sensitive") => "questionable".into(),
-        (_, "e" | "explicit") => "explicit".into(),
+    if adapter == "danbooru" || source == "Danbooru" {
+        return match raw.as_str() { "g" => "safe", "s" | "q" => "questionable", "e" => "explicit", _ => "unknown" }.into();
+    }
+    if adapter == "philomena" || adapter == "booru_on_rails" {
+        let tags = extract_tags(post);
+        if tags.iter().any(|tag| tag.eq_ignore_ascii_case("explicit")) { return "explicit".into(); }
+        if tags.iter().any(|tag| tag.eq_ignore_ascii_case("suggestive") || tag.eq_ignore_ascii_case("questionable")) { return "questionable".into(); }
+        if tags.iter().any(|tag| tag.eq_ignore_ascii_case("safe")) { return "safe".into(); }
+    }
+    if adapter == "anime_pictures" {
+        return if number_value(&post["erotics"]) == 0 { "safe".into() } else { "questionable".into() };
+    }
+    match raw.as_str() {
+        "g" | "s" | "safe" | "general" => "safe".into(),
+        "q" | "questionable" | "sensitive" | "suggestive" => "questionable".into(),
+        "e" | "explicit" => "explicit".into(),
         _ => "unknown".into(),
     }
 }
 
-fn post_url(source: &str, base: &str, id: u64) -> String {
+fn post_url(source: &str, base: &str, id: u64, adapter: &str) -> String {
+    if adapter == "moebooru" { return format!("{}/post/show/{}", base, id); }
     match source {
-        "Yande.re" | "Konachan" | "Sakugabooru" => {
+        "Yande.re" | "Konachan" | "Sakugabooru" | "IIBooru" => {
             format!("{}/post/show/{}", base, id)
         }
         "Rule34" => format!("https://rule34.xxx/index.php?page=post&s=view&id={}", id),
@@ -320,11 +342,22 @@ fn post_url(source: &str, base: &str, id: u64) -> String {
 }
 
 fn normalize(post: &Value, source: &str, base: &str) -> Option<BooruPost> {
+    normalize_with_adapter(post, source, base, "")
+}
+
+fn normalize_with_adapter(post: &Value, source: &str, base: &str, adapter: &str) -> Option<BooruPost> {
     let provider_id = string_value(&post["id"]);
     let numeric_id = number_value(&post["id"]);
     let id = if numeric_id == 0 && !provider_id.is_empty() { let mut h = std::collections::hash_map::DefaultHasher::new(); provider_id.hash(&mut h); h.finish() } else { numeric_id };
 
 let nested_url = |key: &str| post.get(key).and_then(|value| value.get("url")).and_then(Value::as_str).unwrap_or("").to_string();
+let representation = |key: &str| post.get("representations").and_then(|value| value.get(key)).and_then(Value::as_str).unwrap_or("").to_string();
+let anime_picture_preview = |suffix: &str| {
+    let hash = string_value(&post["md5"]);
+    if adapter == "anime_pictures" && hash.len() >= 3 {
+        format!("https://opreviews.anime-pictures.net/{}/{}_{}.avif", &hash[..3], hash, suffix)
+    } else { String::new() }
+};
 let e621_file = |section: &str, field: &str| post.get("files").and_then(|files| files.get(section)).and_then(|value| value.get(field)).and_then(Value::as_str).unwrap_or("").to_string();
 let wallhaven_thumb = |key: &str| post.get("thumbs").and_then(|value| value.get(key)).and_then(Value::as_str).unwrap_or("").to_string();
 
@@ -337,7 +370,7 @@ let mut image_url = first_string(
         "sample_url",
         "path",
     ],
-).if_empty_then(nested_url("file")).if_empty_then(e621_file("original", "url"));
+).if_empty_then(nested_url("file")).if_empty_then(e621_file("original", "url")).if_empty_then(representation("full")).if_empty_then(first_string(post, &["preview_url"])).if_empty_then(anime_picture_preview("bp"));
 
 if source == "TBIB" && image_url.is_empty() {
     let directory = string_value(&post["directory"]);
@@ -356,7 +389,7 @@ let sample_url = first_string(
         "jpeg_url",
         "file_url",
     ],
-).if_empty_then(nested_url("sample")).if_empty_then(e621_file("sample", "jpg")).if_empty_then(e621_file("sample", "webp")).if_empty_then(wallhaven_thumb("large"));
+).if_empty_then(nested_url("sample")).if_empty_then(e621_file("sample", "jpg")).if_empty_then(e621_file("sample", "webp")).if_empty_then(wallhaven_thumb("large")).if_empty_then(representation("large")).if_empty_then(representation("medium")).if_empty_then(first_string(post, &["preview_url"])).if_empty_then(anime_picture_preview("cp"));
 
 let preview_url = first_string(
     post,
@@ -368,7 +401,19 @@ let preview_url = first_string(
         "jpeg_url",
         "file_url",
     ],
-).if_empty_then(nested_url("preview")).if_empty_then(e621_file("preview", "jpg")).if_empty_then(e621_file("preview", "webp")).if_empty_then(wallhaven_thumb("small"));
+).if_empty_then(nested_url("preview")).if_empty_then(e621_file("preview", "jpg")).if_empty_then(e621_file("preview", "webp")).if_empty_then(wallhaven_thumb("small")).if_empty_then(representation("thumb")).if_empty_then(representation("small")).if_empty_then(anime_picture_preview("sp"));
+
+let absolute_url = |url: String| {
+    if url.is_empty() || url.starts_with("https://") || url.starts_with("http://") {
+        url
+    } else if url.starts_with("//") {
+        format!("https:{url}")
+    } else {
+        format!("{}/{}", base.trim_end_matches('/'), url.trim_start_matches('/'))
+    }
+};
+let sample_url = absolute_url(sample_url);
+let preview_url = absolute_url(preview_url);
 
     let tag_categories = extract_categories(post);
     let mut tags = extract_tags(post);
@@ -380,11 +425,14 @@ let preview_url = first_string(
             &[
                 "tag_string_artist",
                 "artist",
+                "author",
             ],
         );
 
         if !direct.is_empty() {
             direct
+        } else if !first_string(&post["author"], &["name", "display_name"]).is_empty() {
+            first_string(&post["author"], &["name", "display_name"])
         } else if let Some(artists) = tag_categories.as_ref().and_then(|categories| categories.get("artist")) {
             artists.join(", ")
         } else {
@@ -403,7 +451,7 @@ let preview_url = first_string(
     };
 
     // Prefer the API's explicit file extension.
-    let api_extension = first_string(post, &["file_ext", "file_extension"]).if_empty_then(first_string(&post["files"]["meta"], &["ext"]));
+    let api_extension = first_string(post, &["file_ext", "file_extension", "format", "ext"]).if_empty_then(first_string(&post["files"]["meta"], &["ext"]));
 
  let api_file_type = if !api_extension.is_empty() {
     media_extension(&format!(
@@ -416,7 +464,11 @@ let preview_url = first_string(
 
 let url_file_type = media_extension(&image_url);
 
-let file_type = if api_file_type != "IMAGE" {
+let file_type = if matches!(adapter, "anime_pictures" | "sankaku") {
+    // These adapters currently expose preview media in search results. Keep the
+    // advertised extension aligned with the AVIF bytes rather than the original file.
+    url_file_type
+} else if api_file_type != "IMAGE" {
     api_file_type
 } else {
     url_file_type
@@ -428,13 +480,14 @@ let file_type = if api_file_type != "IMAGE" {
         id,
         source_id: if provider_id.is_empty() { None } else { Some(provider_id.clone()) },
         source: source.to_string(),
-        post_url: if source == "Wallhaven" { format!("{}/w/{}", base, provider_id) } else { post_url(source, base, id) },
+        title: None,
+        post_url: if source == "Wallhaven" || adapter == "wallhaven" { format!("{}/w/{}", base, provider_id) } else if adapter == "anime_pictures" { format!("https://anime-pictures.net/posts/{}", provider_id) } else if adapter == "philomena" { format!("{}/images/{}", base, provider_id) } else if adapter == "booru_on_rails" { format!("{}/posts/{}", base, provider_id) } else if adapter == "sankaku" && source == "Sankaku Complex" { format!("https://sankaku.app/posts/{}", provider_id) } else if adapter == "sankaku" && source == "Idol Complex" { format!("https://www.idolcomplex.com/posts/{}", provider_id) } else { post_url(source, base, id, adapter) },
         image_url: image_url.clone(),
         sample_url: if sample_url.is_empty() { image_url.clone() } else { sample_url },
         preview_url: if preview_url.is_empty() { image_url.clone() } else { preview_url },
         tags,
-        rating: normalize_rating(post, source),
-        score: post["score"].as_i64().or_else(|| post["favorites"].as_i64()).unwrap_or(0),
+        rating: normalize_rating_with_adapter(post, source, adapter),
+        score: post["score"].as_i64().or_else(|| post["score"].as_f64().map(|value| value as i64)).or_else(|| post["total_score"].as_i64()).or_else(|| post["upvotes"].as_i64()).or_else(|| post["fav_count"].as_i64()).or_else(|| post["favorites"].as_i64()).unwrap_or(0),
         artist,
         width: number_u32(post, &["image_width", "width", "dimension_x"]).max(number_u32(&post["file"], &["width"])).max(number_u32(&post["files"]["original"], &["width"])),
         height: number_u32(post, &["image_height", "height", "dimension_y"]).max(number_u32(&post["file"], &["height"])).max(number_u32(&post["files"]["original"], &["height"])),
@@ -443,24 +496,28 @@ let file_type = if api_file_type != "IMAGE" {
         tag_categories,
         md5: { let value = first_string(post, &["md5", "hash"]).if_empty_then(first_string(&post["file"], &["md5"])).if_empty_then(first_string(&post["files"]["meta"], &["md5"])); if value.is_empty() { None } else { Some(value) } },
         colors: post.get("colors").and_then(Value::as_array).map(|values| values.iter().filter_map(Value::as_str).map(str::to_string).collect()).filter(|values: &Vec<String>| !values.is_empty()),
-        created_at: ["created_at", "created_at_i", "posted_at"].iter().find_map(|key| post.get(*key).filter(|value| !value.is_null()).cloned()),
-        file_size: { let size = number_value(&post["file_size"]).max(number_value(&post["files"]["meta"]["size"])); if size == 0 { None } else { Some(size) } },
+        created_at: post.get("created_at").and_then(|value| value.get("s")).cloned().or_else(|| ["created_at", "created_at_i", "posted_at", "pubtime"].iter().find_map(|key| post.get(*key).filter(|value| !value.is_null()).cloned())),
+        file_size: { let size = number_value(&post["file_size"]).max(number_value(&post["size"])).max(number_value(&post["files"]["meta"]["size"])); if size == 0 { None } else { Some(size) } },
+        description: { let value = first_string(post, &["description"]); if value.is_empty() { None } else { Some(value) } },
+        download_url: None,
     })
 }
 
 fn extract_posts(data: Value) -> Vec<Value> {
     match data {
         Value::Array(posts) => posts,
-        Value::Object(object) => match object.get("post").or_else(|| object.get("data")) {
-            Some(Value::Array(posts)) => posts.clone(), Some(Value::Object(post)) => vec![Value::Object(post.clone())], _ => Vec::new(),
+        Value::Object(object) => match object.get("post").or_else(|| object.get("data")).or_else(|| object.get("posts")).or_else(|| object.get("images")) {
+            Some(Value::Array(posts)) => posts.clone(),
+            Some(Value::Object(post)) => vec![Value::Object(post.clone())],
+            _ => Vec::new(),
         },
         _ => Vec::new(),
     }
 }
 
 fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
-    // Xbooru returns HTTP 200 with an empty body for valid searches with no matches.
-    if matches!(source, "Xbooru" | "Safebooru" | "TBIB") && body.trim().is_empty() {
+    // Some compatible APIs return HTTP 200 with an empty body for no matches.
+    if body.trim().is_empty() {
         return Ok(Value::Array(Vec::new()));
     }
     serde_json::from_str(body).map_err(|error| {
@@ -469,9 +526,8 @@ fn parse_provider_json(body: &str, source: &str) -> Result<Value, String> {
     })
 }
 
-fn parse_xbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSuggestion>, String> {
-    // Xbooru's DAPI returns XML even when json=1 is requested:
-    // <tags type="array"><tag type="0" count="5632" name="Cat" .../></tags>
+fn parse_dapi_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSuggestion>, String> {
+    // Gelbooru-compatible DAPI endpoints may return XML even when json=1 is requested.
     let mut reader = quick_xml::Reader::from_str(body);
     reader.config_mut().trim_text(true);
     let mut suggestions = Vec::new();
@@ -583,7 +639,7 @@ fn normalize_tag_query(input: &str) -> String {
 
 
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct TagSuggestion {
     name: String,
@@ -591,20 +647,7 @@ struct TagSuggestion {
     count: Option<u64>,
 }
 
-async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u64> {
-    let base = match source {
-        "Danbooru" => "https://danbooru.donmai.us",
-        "Yande.re" => "https://yande.re",
-        "Konachan" => "https://konachan.net",
-        "Sakugabooru" => "https://www.sakugabooru.com",
-        "Genboard" => "https://img.genshiken-itb.org",
-        "Xbooru" => "https://xbooru.com",
-        // Safebooru's DAPI count endpoint is currently returning HTTP 404.
-        // Avoid repeatedly calling a route that is not working.
-        "Safebooru" => return None,
-        _ => return None,
-    };
-
+async fn count_tag_query(client: &Client, config: &booru_config::BooruConfig, source: &str, tags: &str) -> Option<u64> {
     static COUNT_CACHE: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, Option<u64>)>>> = std::sync::OnceLock::new();
     let cache = COUNT_CACHE.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
     let cache_key = format!("{source}:{tags}");
@@ -612,43 +655,53 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         let cache = cache.lock().await;
         if let Some((created, value)) = cache.get(&cache_key) {
             let ttl = if value.is_some() { 600 } else { 60 };
-            if created.elapsed() < std::time::Duration::from_secs(ttl) {
-                return *value;
-            }
+            if created.elapsed() < std::time::Duration::from_secs(ttl) { return *value; }
         }
     }
 
-    // Keep count requests to one per second per provider. Danbooru explicitly
-    // recommends around this sustained rate for API clients.
-    static COUNT_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
-    let last_requests = COUNT_LAST.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
-    {
-        let mut last_requests = last_requests.lock().await;
-        if let Some(last) = last_requests.get(source) {
-            let elapsed = last.elapsed();
-            if elapsed < std::time::Duration::from_secs(1) {
-                tokio::time::sleep(std::time::Duration::from_secs(1) - elapsed).await;
-            }
-        }
-        last_requests.insert(source.to_string(), std::time::Instant::now());
-    }
-
-    let response = if source == "Danbooru" {
-        client.get(format!("{base}/counts/posts.json"))
-            .query(&[("tags", tags)])
-            .send().await
-    } else if source == "Xbooru" {
-        client.get(format!("{base}/index.php"))
-            .query(&[("page", "dapi"), ("s", "post"), ("q", "index"), ("limit", "1"), ("pid", "0"), ("tags", tags)])
-            .send().await
-    } else {
-        client.get(format!("{base}/post.xml"))
-            .query(&[("tags", tags), ("limit", "1")])
-            .send().await
+    let base = config.base_url.as_str();
+    let mut request = match config.adapter.as_str() {
+        "danbooru" => client.get(format!("{base}/counts/posts.json")).query(&[("tags", tags)]),
+        "moebooru" => client.get(format!("{base}/post.xml")).query(&[("tags", tags), ("limit", "1")]),
+        "gelbooru" => client.get(format!("{base}/index.php")).query(&[
+            ("page", "dapi"), ("s", "post"), ("q", "index"), ("limit", "1"), ("tags", tags),
+        ]),
+        "philomena" => client.get(format!("{base}/api/v1/json/search/images")).query(&[
+            ("q", tags), ("per_page", "1"), ("page", "1"),
+        ]),
+        "booru_on_rails" => client.get(format!("{base}/api/v3/search/posts")).query(&[
+            ("q", tags), ("per_page", "1"), ("page", "1"),
+        ]),
+        "sankaku" => client.get(format!("{base}/tags")).query(&[("name", tags), ("limit", "1")]),
+        "anime_pictures" => client.get(format!("{base}/api/v3/posts")).query(&[
+            ("search_tag", tags), ("page", "0"), ("posts_per_page", "1"), ("lang", "en"), ("ldate", "0"),
+        ]),
+        _ => return None,
     };
+    if config.adapter == "sankaku" {
+        request = request.header("api-version", "2")
+            .header("client-type", "non-premium")
+            .header("platform", "web-app");
+    }
+    if config.adapter == "gelbooru" && config.auth == "query" {
+        // Counts use the same secure credentials as ordinary DAPI searches.
+        if let Ok(credentials) = load_source_credentials(source) {
+            let user_id = credentials["userId"].as_str().unwrap_or("");
+            let api_key = credentials["apiKey"].as_str().unwrap_or("");
+            if !user_id.is_empty() { request = request.query(&[("user_id", user_id)]); }
+            if !api_key.is_empty() { request = request.query(&[("api_key", api_key)]); }
+        }
+    }
 
-    let response = match response {
-        Ok(response) => response,
+    pace_provider(source, config.rate_limit_ms).await;
+    let response = match request.send().await {
+        Ok(response) if response.status().is_success() => response,
+        Ok(response) => {
+            #[cfg(debug_assertions)]
+            eprintln!("[MIRU tag count] source={source} HTTP {}", response.status());
+            cache.lock().await.insert(cache_key, (std::time::Instant::now(), None));
+            return None;
+        }
         Err(error) => {
             #[cfg(debug_assertions)]
             eprintln!("[MIRU tag count] source={source} request failed: {error}");
@@ -657,56 +710,31 @@ async fn count_tag_query(client: &Client, source: &str, tags: &str) -> Option<u6
         }
     };
 
-    let status = response.status();
-    if !status.is_success() {
-        #[cfg(debug_assertions)]
-        eprintln!("[MIRU tag count] source={source} HTTP {status} tags={tags:?}");
-        cache.lock().await.insert(cache_key, (std::time::Instant::now(), None));
-        return None;
-    }
-
-    let count = if source == "Danbooru" {
-        match response.json::<Value>().await {
-            Ok(payload) => payload.get("counts")
-                .and_then(|counts| counts.get("posts"))
-                .and_then(|posts| posts.as_u64().or_else(|| posts.as_str()?.parse().ok())),
-            Err(error) => {
-                #[cfg(debug_assertions)]
-                eprintln!("[MIRU tag count] source={source} invalid JSON: {error}");
-                None
-            }
-        }
-    } else {
-        match response.text().await {
-            Ok(body) => {
-                // Moebooru and Safebooru return the total as an attribute on
-                // the XML root: <posts count="123" offset="0">.
-                let root_start = body.find("<posts")?;
-                let root_end = body[root_start..].find('>')? + root_start;
-                let root = &body[root_start..root_end];
-                let count_start = root.find("count=")? + "count=".len();
-                let quote = root.as_bytes().get(count_start).copied()?;
-                if quote != b'"' {
-                    None
-                } else {
-                    let value_start = count_start + 1;
-                    let value_end = root[value_start..].find('"')? + value_start;
-                    root[value_start..value_end].parse().ok()
-                }
-            }
-            Err(error) => {
-                #[cfg(debug_assertions)]
-                eprintln!("[MIRU tag count] source={source} XML read failed: {error}");
-                None
-            }
-        }
+    let count = match config.adapter.as_str() {
+        "danbooru" => response.json::<Value>().await.ok()
+            .and_then(|payload| payload.get("counts").and_then(|value| value.get("posts")).and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))),
+        "philomena" | "booru_on_rails" => response.json::<Value>().await.ok()
+            .and_then(|payload| payload.get("total").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))),
+        "anime_pictures" => response.json::<Value>().await.ok()
+            .and_then(|payload| payload.get("posts_count").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))),
+        "sankaku" => response.json::<Value>().await.ok()
+            .and_then(|payload| payload.as_array().and_then(|entries| entries.first()).and_then(|entry| entry.get("post_count").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok())))),
+        "moebooru" | "gelbooru" => response.text().await.ok().and_then(|body| {
+            let root_start = body.find("<posts")?;
+            let root_end = body[root_start..].find('>')? + root_start;
+            let root = &body[root_start..root_end];
+            let count_start = root.find("count=")? + "count=".len();
+            let quote = root.as_bytes().get(count_start).copied()?;
+            if quote != b'"' { return None; }
+            let value_start = count_start + 1;
+            let value_end = root[value_start..].find('"')? + value_start;
+            root[value_start..value_end].parse().ok()
+        }),
+        _ => None,
     };
 
     #[cfg(debug_assertions)]
-    if count.is_none() {
-        eprintln!("[MIRU tag count] source={source} could not parse count for tags={tags:?}");
-    }
-
+    if count.is_none() { eprintln!("[MIRU tag count] source={source} could not parse count for tags={tags:?}"); }
     cache.lock().await.insert(cache_key, (std::time::Instant::now(), count));
     count
 }
@@ -753,6 +781,26 @@ async fn autocomplete_users(
     }).collect())
 }
 
+fn parse_gelbooru_tag_suggestions(body: &str, query: &str) -> Result<Vec<TagSuggestion>, String> {
+    if let Ok(payload) = serde_json::from_str::<Value>(body) {
+        let entries = payload.as_array()
+            .or_else(|| payload.get("tag").and_then(Value::as_array));
+        if let Some(entries) = entries {
+            let mut suggestions = Vec::new();
+            for entry in entries.iter().take(10) {
+                let name = entry.get("name").and_then(Value::as_str).unwrap_or("").trim();
+                if name.is_empty() || !name.to_lowercase().starts_with(query) { continue; }
+                let category = entry.get("type").or_else(|| entry.get("category"))
+                    .map(|value| value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string()));
+                let count = entry.get("count").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()));
+                suggestions.push(TagSuggestion { name: name.to_string(), category, count });
+            }
+            return Ok(suggestions);
+        }
+    }
+    parse_dapi_tag_suggestions(body, query)
+}
+
 #[tauri::command]
 async fn autocomplete_tags(
     app: AppHandle,
@@ -768,23 +816,103 @@ async fn autocomplete_tags(
         return Ok(Vec::new());
     }
 
-    let (base, is_danbooru, is_safebooru, is_xbooru) = match source.as_str() {
-        "Danbooru" => ("https://danbooru.donmai.us", true, false, false),
-        "Yande.re" => ("https://yande.re", false, false, false),
-        "Konachan" => ("https://konachan.net", false, false, false),
-        "Sakugabooru" => ("https://www.sakugabooru.com", false, false, false),
-        "Genboard" => ("https://img.genshiken-itb.org", false, false, false),
-        "Safebooru" => ("https://safebooru.org", false, true, false),
-        "Xbooru" => ("https://xbooru.com", false, false, true),
-        _ => return Ok(Vec::new()),
+    static TAG_AUTOCOMPLETE_CACHE: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, Vec<TagSuggestion>)>>> = std::sync::OnceLock::new();
+    let tag_cache = TAG_AUTOCOMPLETE_CACHE.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let cache_key = format!("{}:{}:{}", source, query, context_tags.join("\u{1f}"));
+    {
+        let cache = tag_cache.lock().await;
+        if let Some((created, suggestions)) = cache.get(&cache_key) {
+            if created.elapsed() < std::time::Duration::from_secs(120) {
+                return Ok(suggestions.clone());
+            }
+        }
+    }
+
+    let config_dir = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
+    let config = match booru_config::load(&source, config_dir.as_deref()) {
+        Ok(config) => config,
+        Err(_) => return Ok(Vec::new()),
     };
+    if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "philomena" | "booru_on_rails" | "sankaku" | "anime_pictures") && source != "Wallpaper Engine" {
+        return Ok(Vec::new());
+    }
+    let credentials = if config.credentials.is_empty() {
+        serde_json::json!({})
+    } else {
+        load_source_credentials(&source).unwrap_or_else(|_| serde_json::json!({}))
+    };
+    for field in &config.required_credentials {
+        if credentials.get(field).and_then(Value::as_str).unwrap_or("").is_empty() {
+            return Err(format!("{} requires {}. Configure it in Sources.", source, field));
+        }
+    }
+    let base = config.base_url.as_str();
+    let is_danbooru = config.adapter == "danbooru";
+    let is_safebooru = source == "Safebooru";
+    let is_xbooru = source == "Xbooru";
+
 
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
     let client = manager.build_booru_client(&wireguard)?;
     let mut suggestions = Vec::new();
+    pace_provider(&source, if config.adapter == "booru_on_rails" { 1000 } else { config.rate_limit_ms }).await;
+    static AUTOCOMPLETE_REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
+    let permits = AUTOCOMPLETE_REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
+    let _permit = permits.acquire().await.map_err(|_| "Autocomplete request queue is unavailable.".to_string())?;
 
-    if is_xbooru {
+    if source == "Wallpaper Engine" {
+        return steam_workshop::autocomplete_tags(&client, &query).await;
+    }
+
+    if config.adapter == "anime_pictures" {
+        // The public Anime-Pictures API currently exposes tag listing but no confirmed
+        // prefix-search endpoint. Keep search counts working without inventing suggestions.
+        return Ok(Vec::new());
+    } else if config.adapter == "sankaku" {
+        let response = client.get(format!("{base}/tags"))
+            .query(&[("name", query.as_str()), ("limit", "10")])
+            .header("api-version", "2")
+            .header("client-type", "non-premium")
+            .header("platform", "web-app")
+            .header(reqwest::header::ACCEPT, "application/json")
+            .send().await
+            .map_err(|error| format!("{} tag autocomplete request failed: {error}", source))?
+            .error_for_status()
+            .map_err(|error| format!("{} tag autocomplete returned an error: {error}", source))?;
+        let entries: Value = response.json().await
+            .map_err(|error| format!("Could not read {} tag suggestions: {error}", source))?;
+        for entry in entries.as_array().into_iter().flatten() {
+            let name = first_string(entry, &["tagName", "name_en", "name"]).trim().to_string();
+            if name.is_empty() { continue; }
+            let count = ["post_count", "count"].iter().find_map(|key| entry.get(*key)
+                .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok())));
+            suggestions.push(TagSuggestion { name, category: None, count });
+            if suggestions.len() == 10 { break; }
+        }
+    } else if config.adapter == "philomena" || config.adapter == "booru_on_rails" {
+        let pattern = format!("{query}*");
+        let endpoint = if config.adapter == "philomena" { "/api/v1/json/search/tags" } else { "/api/v3/search/tags" };
+        let response = client.get(format!("{base}{endpoint}"))
+            .query(&[("q", pattern.as_str()), ("per_page", "10")])
+            .header(reqwest::header::ACCEPT, "application/json")
+            .send().await
+            .map_err(|error| format!("{} tag autocomplete request failed: {error}", source))?
+            .error_for_status()
+            .map_err(|error| format!("{} tag autocomplete returned an error: {error}", source))?;
+        let payload: Value = response.json().await
+            .map_err(|error| format!("Could not read {} tag suggestions: {error}", source))?;
+        let entries = payload.get("tags").and_then(Value::as_array).cloned().unwrap_or_default();
+        for entry in entries {
+            let name = first_string(&entry, &["name", "value"]).trim().to_string();
+            if name.is_empty() || !name.to_lowercase().starts_with(&query) { continue; }
+            let category = entry.get("category").and_then(Value::as_str).map(str::to_string);
+            let count = ["images", "posts"].iter().find_map(|key| entry.get(*key)
+                .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok())));
+            suggestions.push(TagSuggestion { name, category, count });
+            if suggestions.len() == 10 { break; }
+        }
+    } else if is_xbooru {
         // Use Xbooru's Gelbooru-compatible DAPI tag list, including post counts.
         let pattern = format!("{query}%");
         let response = client.get(format!("{base}/index.php")).query(&[
@@ -798,7 +926,27 @@ async fn autocomplete_tags(
         .map_err(|error| format!("Xbooru tag autocomplete returned an error: {error}"))?;
         let body = response.text().await
             .map_err(|error| format!("Could not read Xbooru tag suggestions: {error}"))?;
-        suggestions = parse_xbooru_tag_suggestions(&body, &query)?;
+        suggestions = parse_dapi_tag_suggestions(&body, &query)?;
+    } else if config.adapter == "gelbooru" && !is_safebooru {
+        let pattern = format!("{query}%");
+        let mut request = client.get(format!("{base}/index.php")).query(&[
+            ("page", "dapi"), ("s", "tag"), ("q", "index"),
+            ("json", "1"), ("limit", "10"), ("name_pattern", pattern.as_str()),
+            ("orderby", "count"), ("order", "DESC"),
+        ]);
+        if config.auth == "query" {
+            let user_id = credentials["userId"].as_str().unwrap_or("");
+            let api_key = credentials["apiKey"].as_str().unwrap_or("");
+            if !user_id.is_empty() { request = request.query(&[("user_id", user_id)]); }
+            if !api_key.is_empty() { request = request.query(&[("api_key", api_key)]); }
+        }
+        let response = request.send().await
+            .map_err(|error| format!("Gelbooru tag autocomplete request failed: {error}"))?
+            .error_for_status()
+            .map_err(|error| format!("Gelbooru tag autocomplete returned an error: {error}"))?;
+        let body = response.text().await
+            .map_err(|error| format!("Could not read Gelbooru tag suggestions: {error}"))?;
+        suggestions = parse_gelbooru_tag_suggestions(&body, &query)?;
     } else if is_safebooru {
         // Safebooru's Gelbooru-style tag browser exposes prefix suggestions
         // as links on its tag-list page rather than a JSON autocomplete API.
@@ -864,7 +1012,7 @@ async fn autocomplete_tags(
             }
         }
     } else {
-        let request = if is_danbooru {
+        let mut request = if is_danbooru {
             client.get(format!("{base}/autocomplete.json")).query(&[
                 ("search[type]", "tag_query"),
                 ("search[query]", query.as_str()),
@@ -878,6 +1026,20 @@ async fn autocomplete_tags(
                 ("order", "count"),
             ])
         };
+        if config.auth == "basic" {
+            let username = credentials["username"].as_str().unwrap_or("");
+            let secret = credentials["password"].as_str().filter(|value| !value.is_empty())
+                .unwrap_or_else(|| credentials["apiKey"].as_str().unwrap_or(""));
+            if !username.is_empty() && !secret.is_empty() {
+                let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{secret}"));
+                request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {encoded}"));
+            }
+        } else if config.auth == "moebooru" {
+            let username = credentials["username"].as_str().unwrap_or("");
+            let password_hash = credentials["apiKey"].as_str().unwrap_or("");
+            if !username.is_empty() { request = request.query(&[("login", username)]); }
+            if !password_hash.is_empty() { request = request.query(&[("password_hash", password_hash)]); }
+        }
 
         let response = request
             .header(reqwest::header::ACCEPT, "application/json")
@@ -901,10 +1063,12 @@ async fn autocomplete_tags(
             }
             let category = entry.get("category").or_else(|| entry.get("type"))
                 .map(|value| value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string()));
+            let count = entry.get("count").or_else(|| entry.get("post_count"))
+                .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()));
             suggestions.push(TagSuggestion {
                 name: name.to_string(),
                 category,
-                count: None,
+                count,
             });
             if suggestions.len() == 10 { break; }
         }
@@ -920,20 +1084,35 @@ async fn autocomplete_tags(
     // Do not issue three extra post-count requests for those suggestions.
     // For other providers, enrich the strongest suggestions where supported.
     if !is_xbooru {
-    for suggestion in suggestions.iter_mut().take(3) {
+    for suggestion in suggestions.iter_mut().filter(|suggestion| suggestion.count.is_none()).take(3) {
         let mut tags = context.clone();
         if !tags.iter().any(|tag| tag.eq_ignore_ascii_case(&suggestion.name)) {
             tags.push(suggestion.name.clone());
         }
         let query = tags.join(" ");
-        if let Some(count) = count_tag_query(&client, source_ref, &query).await {
+        if let Some(count) = count_tag_query(&client, &config, source_ref, &query).await {
             suggestion.count = Some(count);
         }
     }
     }
+    tag_cache.lock().await.insert(cache_key, (std::time::Instant::now(), suggestions.clone()));
     Ok(suggestions)
 }
 
+
+async fn pace_provider(source: &str, interval_ms: u64) {
+    if interval_ms == 0 { return; }
+    static PROVIDER_NEXT: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
+    let next_requests = PROVIDER_NEXT.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let delay = {
+        let mut next_requests = next_requests.lock().await;
+        let now = std::time::Instant::now();
+        let start_at = next_requests.get(source).copied().unwrap_or(now).max(now);
+        next_requests.insert(source.to_string(), start_at + std::time::Duration::from_millis(interval_ms));
+        start_at.saturating_duration_since(now)
+    };
+    if !delay.is_zero() { tokio::time::sleep(delay).await; }
+}
 
 async fn fetch_source(
     client: &Client,
@@ -942,47 +1121,27 @@ async fn fetch_source(
     page: u32,
     options: std::collections::HashMap<String, String>,
     nsfw: bool,
+    config_dir: Option<&std::path::Path>,
 ) -> Result<ProviderSearch, String> {
-    let (base, endpoint, api_type) = match source {
-        "Danbooru" => (
-            "https://danbooru.donmai.us",
-            "/posts.json",
-            "danbooru",
-        ),
-        "Yande.re" => (
-            "https://yande.re",
-            "/post.json",
-            "moebooru",
-        ),
-        "Konachan" => (
-            "https://konachan.com",
-            "/post.json",
-            "moebooru",
-        ),
-        "Safebooru" => (
-            "https://safebooru.org",
-            "/index.php",
-            "gelbooru",
-        ),
-        "Gelbooru" => ("https://gelbooru.com", "/index.php", "gelbooru"),
-        "Rule34" => ("https://api.rule34.xxx", "/index.php", "gelbooru"),
-        "TBIB" => ("https://tbib.org", "/index.php", "gelbooru"),
-        "Sakugabooru" => ("https://www.sakugabooru.com", "/post.json", "moebooru"),
-        "e621" => ("https://e621.net", "/posts.json", "e621"),
-        "e926" => ("https://e926.net", "/posts.json", "e621"),
-        "Wallhaven" => ("https://wallhaven.cc", "/api/v1/search", "wallhaven"),
-        "Xbooru" => ("https://xbooru.com", "/index.php", "gelbooru"),
-        "Genboard" => ("https://img.genshiken-itb.org", "/post.json", "moebooru"),
-        "HypnoHub" => ("https://hypnohub.net", "/index.php", "gelbooru"),
-        "Bing Wallpapers" => ("https://www.bing.com", "/HPImageArchive.aspx", "bing"),
-        _ => return Err("Unknown source".to_string()),
-    };
+    if source == "Wallpaper Engine" {
+        return steam_workshop::fetch_source(client, tags, page, nsfw).await;
+    }
 
+    let config = booru_config::load(source, config_dir)?;
+    if config.adapter == "steam" {
+        return steam_workshop::fetch_source(client, tags, page, nsfw).await;
+    }
+    let base = config.base_url.as_str();
+    let endpoint = config.posts_path.as_str();
+    let api_type = config.adapter.as_str();
     let url = format!("{base}{endpoint}");
     // Danbooru namespaces artist tags. Most Gelbooru/Moebooru/e621-style
     // APIs search artist tags by their plain tag name instead.
-    let provider_tags = if source == "Danbooru" {
+    let provider_tags = if api_type == "danbooru" {
         tags.to_string()
+    } else if matches!(api_type, "philomena" | "booru_on_rails" | "anime_pictures") {
+        // These APIs use human-readable tag names with spaces, not underscore slugs.
+        tags.replace('_', " ")
     } else {
         tags.split_whitespace().map(|tag| {
             tag.strip_prefix("~artist:")
@@ -991,28 +1150,64 @@ async fn fetch_source(
         }).collect::<Vec<_>>().join(" ")
     };
 
-    let credentialled = ["Danbooru", "Gelbooru", "Rule34", "e621", "Wallhaven"].contains(&source);
+    let credentialled = !config.credentials.is_empty();
     let credentials = if credentialled { load_source_credentials(source)? } else { serde_json::json!({}) };
+    for field in &config.required_credentials {
+        if credentials.get(field).and_then(Value::as_str).unwrap_or("").is_empty() {
+            return Err(format!("{} requires {}. Configure it in Sources.", source, field));
+        }
+    }
     if source == "Rule34" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) {
         return Err("Rule34 requires a User ID and API key. Configure them in Sources.".into());
     }
     if source == "Gelbooru" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) {
         return Err("Gelbooru requires a User ID and API key. Configure them in Sources.".into());
     }
-    let params = match api_type {
+    static SANKAKU_CURSOR_CACHE: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::collections::HashMap<u32, String>>>> = std::sync::OnceLock::new();
+    let sankaku_cursors = SANKAKU_CURSOR_CACHE.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let cursor_key = format!("{source}:{provider_tags}");
+    let mut params = match api_type {
+        "philomena" => vec![
+            ("q", provider_tags.clone()),
+            ("per_page", config.page_size.to_string()),
+            ("page", page.to_string()),
+        ],
+        "booru_on_rails" => vec![
+            ("q", provider_tags.clone()),
+            ("per_page", config.page_size.to_string()),
+            ("page", page.to_string()),
+        ],
+        "sankaku" => vec![
+            ("lang", "en".to_string()),
+            ("default_threshold", "1".to_string()),
+            ("hide_posts_in_books", "in-larger-tags".to_string()),
+            ("limit", config.page_size.to_string()),
+            ("page", page.to_string()),
+            ("tags", provider_tags.clone()),
+        ],
+        "anime_pictures" => {
+            let mut values = vec![
+                ("page", page.saturating_sub(1).to_string()),
+                ("posts_per_page", config.page_size.to_string()),
+                ("lang", "en".to_string()),
+                ("ldate", "0".to_string()),
+            ];
+            if !provider_tags.is_empty() { values.push(("search_tag", provider_tags.clone())); }
+            values
+        },
         "gelbooru" => vec![
             ("page", "dapi".to_string()),
             ("s", "post".to_string()),
             ("q", "index".to_string()),
             ("json", "1".to_string()),
-            ("limit", "30".to_string()),
-            ("pid", if source == "Xbooru" { page.to_string() } else { (page - 1).to_string() }),
+            ("limit", config.page_size.to_string()),
+            ("pid", if source == "Xbooru" { page.to_string() } else { page.saturating_sub(1).to_string() }),
             ("tags", provider_tags.clone()),
         ],
-        "e621" => vec![("limit", "30".to_string()), ("page", page.to_string()), ("tags", provider_tags.clone()), ("mode", "extended".to_string())],
+        "e621" => vec![("limit", config.page_size.to_string()), ("page", page.to_string()), ("tags", provider_tags.clone()), ("mode", "extended".to_string())],
         "wallhaven" => {
             let wallhaven_tags = tags.split_whitespace().map(|tag| if tag.starts_with('-') || tag.starts_with('+') { tag.to_string() } else { format!("+{tag}") }).collect::<Vec<_>>().join(" ");
-            let mut values = vec![("per_page", "24".to_string()), ("page", page.to_string()), ("q", wallhaven_tags), ("categories", options.get("categories").cloned().unwrap_or_else(|| "111".into())), ("purity", if nsfw { options.get("purity").cloned().unwrap_or_else(|| "100".into()) } else { "100".into() }), ("sorting", options.get("sorting").cloned().unwrap_or_else(|| "date_added".into()))];
+            let mut values = vec![("per_page", config.page_size.to_string()), ("page", page.to_string()), ("q", wallhaven_tags), ("categories", options.get("categories").cloned().unwrap_or_else(|| "111".into())), ("purity", if nsfw { options.get("purity").cloned().unwrap_or_else(|| "100".into()) } else { "100".into() }), ("sorting", options.get("sorting").cloned().unwrap_or_else(|| "date_added".into()))];
             if let Some(resolution) = options.get("resolution").filter(|value| !value.trim().is_empty()) { values.push(("atleast", resolution.clone())); }
             if let Some(ratio) = options.get("ratios").filter(|value| !value.trim().is_empty()) { values.push(("ratios", ratio.clone())); }
             if let Some(color) = options.get("colors").filter(|value| value.len() == 6 && value.chars().all(|character| character.is_ascii_hexdigit())) { values.push(("colors", color.clone())); }
@@ -1020,11 +1215,23 @@ async fn fetch_source(
         },
         "bing" => vec![("format", "js".to_string()), ("idx", "0".to_string()), ("n", "8".to_string()), ("mkt", "en-GB".to_string()), ("uhd", "1".to_string()), ("uhdwidth", "3840".to_string()), ("uhdheight", "2160".to_string())],
         _ => vec![
-            ("limit", "30".to_string()),
+            ("limit", config.page_size.to_string()),
             ("page", page.to_string()),
             ("tags", provider_tags.clone()),
         ],
     };
+    if api_type == "sankaku" {
+        if page == 1 {
+            sankaku_cursors.lock().await.remove(&cursor_key);
+        } else {
+            let cursor = sankaku_cursors.lock().await.get(&cursor_key)
+                .and_then(|pages| pages.get(&page).cloned());
+            let Some(cursor) = cursor else {
+                return Err("Sankaku pagination cursor is missing. Restart the search from page 1.".into());
+            };
+            params.push(("next", cursor));
+        }
+    }
 
     let mut request = client
         .get(&url)
@@ -1037,59 +1244,42 @@ async fn fetch_source(
             reqwest::header::ACCEPT,
             "application/json, text/javascript, */*; q=0.01",
         );
+    if api_type == "sankaku" {
+        request = request.header("api-version", "2")
+            .header("client-type", "non-premium")
+            .header("platform", "web-app");
+    }
 
-    if api_type == "gelbooru" && source != "Xbooru" {
+    if config.auth == "moebooru" {
+        let username = credentials["username"].as_str().unwrap_or("");
+        let password_hash = credentials["apiKey"].as_str().unwrap_or("");
+        if !username.is_empty() { request = request.query(&[("login", username)]); }
+        if !password_hash.is_empty() { request = request.query(&[("password_hash", password_hash)]); }
+    } else if config.auth == "query" && api_type != "wallhaven" && source != "Xbooru" {
         let uid = credentials["userId"].as_str().unwrap_or("");
         let key = credentials["apiKey"].as_str().unwrap_or("");
         if !uid.is_empty() { request = request.query(&[("user_id", uid)]); }
         if !key.is_empty() { request = request.query(&[("api_key", key)]); }
     }
-    if source == "Danbooru" {
+    if config.auth == "basic" {
         let username = credentials["username"].as_str().unwrap_or("");
-        let key = credentials["apiKey"].as_str().unwrap_or("");
-        if !username.is_empty() && !key.is_empty() {
-            let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{key}"));
+        let secret = credentials["password"].as_str().filter(|value| !value.is_empty())
+            .unwrap_or_else(|| credentials["apiKey"].as_str().unwrap_or(""));
+        if !username.is_empty() && !secret.is_empty() {
+            let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{secret}"));
             request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {encoded}"));
         }
-    }
-    if api_type == "e621" {
-        let username = credentials["username"].as_str().unwrap_or("");
-        let key = credentials["apiKey"].as_str().unwrap_or("");
-        if !username.is_empty() && !key.is_empty() {
-            use base64::Engine;
-            let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{key}"));
-            request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {encoded}"));
-        }
-        static E621_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::time::Instant>> = std::sync::OnceLock::new();
-        let limiter = E621_LAST.get_or_init(|| tokio::sync::Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(1)));
-        let mut last = limiter.lock().await;
-        let elapsed = last.elapsed();
-        if elapsed < std::time::Duration::from_millis(600) { tokio::time::sleep(std::time::Duration::from_millis(600) - elapsed).await; }
-        *last = std::time::Instant::now();
-    }
-    if source == "Rule34" {
-        static RULE34_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::time::Instant>> = std::sync::OnceLock::new();
-        let limiter = RULE34_LAST.get_or_init(|| tokio::sync::Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(2)));
-        let mut last = limiter.lock().await;
-        let elapsed = last.elapsed();
-        if elapsed < std::time::Duration::from_secs(1) { tokio::time::sleep(std::time::Duration::from_secs(1) - elapsed).await; }
-        *last = std::time::Instant::now();
     }
     if api_type == "wallhaven" {
         let key = credentials["apiKey"].as_str().unwrap_or("");
         if !key.is_empty() { request = request.query(&[("apikey", key)]); }
-        static WALLHAVEN_LAST: std::sync::OnceLock<tokio::sync::Mutex<std::time::Instant>> = std::sync::OnceLock::new();
-        let limiter = WALLHAVEN_LAST.get_or_init(|| tokio::sync::Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(2)));
-        let mut last = limiter.lock().await;
-        let elapsed = last.elapsed();
-        if elapsed < std::time::Duration::from_millis(1400) { tokio::time::sleep(std::time::Duration::from_millis(1400) - elapsed).await; }
-        *last = std::time::Instant::now();
     }
 
-    // Identify the originating site to providers that use referrer checks.
-    if source == "Yande.re" || source == "Konachan" {
+    if config.referer {
         request = request.header(reqwest::header::REFERER, format!("{base}/"));
     }
+
+    pace_provider(source, config.rate_limit_ms).await;
 
     static REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
     let permits = REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
@@ -1123,6 +1313,9 @@ async fn fetch_source(
     let data: Value = parse_provider_json(&body, source)
         .map_err(|error| format!("{error} (HTTP {status}, Content-Type: {content_type})"))?;
 
+    if data.is_object() && !["post", "data", "posts", "images"].iter().any(|key| data.get(*key).is_some()) {
+        return Err(format!("{source}: API returned an unexpected JSON object."));
+    }
     if let Some(message) = data.as_str() {
         if message.to_lowercase().contains("auth") || message.to_lowercase().contains("api key") { return Err("Authentication required or credentials rejected.".into()); }
         return Err("Provider returned an API error instead of post data.".into());
@@ -1131,15 +1324,31 @@ async fn fetch_source(
         return Err("Provider reported an API search error.".into());
     }
 
-    let total_pages = if api_type == "wallhaven" {
-        data.get("meta").and_then(|meta| meta.get("last_page")).and_then(|value| value.as_u64()).and_then(|value| u32::try_from(value).ok())
-    } else { None };
+    let sankaku_has_more = if api_type == "sankaku" {
+        let next = data.get("meta").and_then(|meta| meta.get("next")).and_then(Value::as_str).map(str::to_string);
+        let mut cursors = sankaku_cursors.lock().await;
+        let pages = cursors.entry(cursor_key.clone()).or_default();
+        pages.retain(|cursor_page, _| *cursor_page <= page);
+        if let Some(token) = next.as_ref() {
+            pages.insert(page.saturating_add(1), token.clone());
+        } else {
+            pages.remove(&page.saturating_add(1));
+        }
+        next.is_some()
+    } else { false };
+    let total_pages = match api_type {
+        "wallhaven" => data.get("meta").and_then(|meta| meta.get("last_page")).and_then(|value| value.as_u64()).and_then(|value| u32::try_from(value).ok()),
+        "philomena" | "booru_on_rails" => data.get("total").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))
+            .map(|total| ((total + config.page_size as u64 - 1) / config.page_size as u64).min(u32::MAX as u64) as u32),
+        "anime_pictures" => data.get("posts_count").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))
+            .map(|total| ((total + config.page_size as u64 - 1) / config.page_size as u64).min(u32::MAX as u64) as u32),
+        _ => None,
+    };
     let posts = if api_type == "bing" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
     let total_pages = if api_type == "bing" { Some(1) } else { total_pages };
-    let limit = if api_type == "wallhaven" { 24usize } else if api_type == "bing" { 8usize } else { 30usize };
-    let has_results = !posts.is_empty();
-    let end_reached = total_pages.map(|total| page >= total).unwrap_or(posts.len() < limit);
-    let has_more = total_pages.map(|total| page < total).unwrap_or(posts.len() == limit && (source != "e621" && source != "e926" || page < 750));
+    let limit = if api_type == "bing" { 8usize } else { config.page_size as usize };
+    let end_reached = if api_type == "sankaku" { !sankaku_has_more } else { total_pages.map(|total| page >= total).unwrap_or(posts.len() < limit) };
+    let has_more = if api_type == "sankaku" { sankaku_has_more } else { total_pages.map(|total| page < total).unwrap_or(posts.len() == limit && (source != "e621" && source != "e926" || page < 750)) };
     trace_raw_duplicate_ids("raw-api", source, tags, page, &posts);
 
     let normalized_posts: Vec<BooruPost> = posts
@@ -1151,12 +1360,13 @@ async fn fetch_source(
                 let full = first_string(post, &["url"]);
                 let full = if full.starts_with("http") { full } else { format!("https://www.bing.com{full}") };
                 let thumb = full.clone();
-                return Some(BooruPost { id, source_id: Some(string_value(&post["startdate"])), source: source.into(), post_url: first_string(post, &["copyrightlink"]), image_url: full.clone(), sample_url: full.clone(), preview_url: thumb, tags: Vec::new(), rating: "safe".into(), score: 0, artist: first_string(post, &["copyright"]), width: 0, height: 0, file_type: media_extension(&full), media_kind: media_kind(&media_extension(&full)), tag_categories: None, md5: None, colors: None, created_at: Some(post["startdate"].clone()), file_size: None });
+                return Some(BooruPost { id, source_id: Some(string_value(&post["startdate"])), source: source.into(), title: None, post_url: first_string(post, &["copyrightlink"]), image_url: full.clone(), sample_url: full.clone(), preview_url: thumb, tags: Vec::new(), rating: "safe".into(), score: 0, artist: first_string(post, &["copyright"]), width: 0, height: 0, file_type: media_extension(&full), media_kind: media_kind(&media_extension(&full)), tag_categories: None, md5: None, colors: None, created_at: Some(post["startdate"].clone()), file_size: None, description: None, download_url: None });
             }
-            normalize(post, source, base)
+            normalize_with_adapter(post, source, base, api_type)
         })
         .collect();
     trace_duplicate_posts("normalized-provider-results", source, tags, page, &normalized_posts);
+    let has_results = !normalized_posts.is_empty();
 
     Ok(ProviderSearch {
         posts: normalized_posts,
@@ -1356,56 +1566,130 @@ fn source_credentials_present(source: String) -> Result<bool, String> {
 
 #[tauri::command]
 async fn source_test_connection(app: AppHandle, source: String, credentials: Value) -> Result<String, String> {
+    let config_dir = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
+    let config = booru_config::load(&source, config_dir.as_deref())?;
+    if matches!(config.adapter.as_str(), "bing" | "steam") {
+        return Ok("This source uses a specialised feed and does not need account testing.".into());
+    }
+
     let saved = load_source_credentials(&source).unwrap_or_else(|_| serde_json::json!({}));
     let mut credentials = credentials;
     if let (Some(saved), Some(provided)) = (saved.as_object(), credentials.as_object_mut()) {
-        for (key, value) in saved { if provided.get(key).is_none_or(|v| v.as_str().unwrap_or("").is_empty()) { provided.insert(key.clone(), value.clone()); } }
+        for (key, value) in saved {
+            if provided.get(key).is_none_or(|value| value.as_str().unwrap_or("").is_empty()) {
+                provided.insert(key.clone(), value.clone());
+            }
+        }
     }
-    let (base, endpoint) = match source.as_str() {
-        "Danbooru" => ("https://danbooru.donmai.us", "/posts.json"),
-        "Gelbooru" | "TBIB" => (if source == "Gelbooru" { "https://gelbooru.com" } else { "https://tbib.org" }, "/index.php"),
-        "Rule34" => ("https://api.rule34.xxx", "/index.php"),
-        "e621" => ("https://e621.net", "/posts.json"), "e926" => ("https://e926.net", "/posts.json"),
-        "Wallhaven" => ("https://wallhaven.cc", "/api/v1/search"),
-        "Yande.re" => ("https://yande.re", "/post.json"), "Konachan" => ("https://konachan.com", "/post.json"),
-        "Safebooru" => ("https://safebooru.org", "/index.php"),
-        "Sakugabooru" => ("https://www.sakugabooru.com", "/post.json"), _ => return Err("Unknown source.".into()),
-    };
-    if source == "Rule34" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) { return Err("Rule34 requires a User ID and API key.".into()); }
-    if source == "Gelbooru" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) { return Err("Gelbooru requires a User ID and API key.".into()); }
+    for field in &config.required_credentials {
+        if credentials.get(field).and_then(Value::as_str).unwrap_or("").is_empty() {
+            return Err(format!("{} requires {}.", source, field));
+        }
+    }
+
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(15))?;
-    let mut request = client.get(format!("{base}{endpoint}"));
-    match source.as_str() {
-        "Danbooru" => { request = request.query(&[("limit", "1")]); if let (Some(user), Some(key)) = (credentials["username"].as_str(), credentials["apiKey"].as_str()) { let value = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{key}")); request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {value}")); } },
-        "Gelbooru" | "Rule34" | "TBIB" | "Safebooru" => { request = request.query(&[("page", "dapi"), ("s", "post"), ("q", "index"), ("json", "1"), ("limit", "1")]);
-            if let Some(uid) = credentials["userId"].as_str() { request = request.query(&[("user_id", uid)]); }
-            if let Some(key) = credentials["apiKey"].as_str() { request = request.query(&[("api_key", key)]); }
-        },
-        "e621" => { request = request.query(&[("limit", "1")]); if let (Some(user), Some(key)) = (credentials["username"].as_str(), credentials["apiKey"].as_str()) { let v = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{key}")); request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {v}")); } },
-        "Wallhaven" => { request = request.query(&[("per_page", "1"), ("purity", "100")]); if let Some(key) = credentials["apiKey"].as_str() { request = request.query(&[("apikey", key)]); } },
-        _ => { request = request.query(&[("limit", "1")]); }
+    let client = manager.build_booru_client(&wireguard)?;
+    let mut request = client.get(format!("{}{}", config.base_url, config.posts_path))
+        .header(reqwest::header::USER_AGENT, concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (desktop booru client)"))
+        .header(reqwest::header::ACCEPT, "application/json, text/javascript, */*; q=0.01");
+
+    match config.adapter.as_str() {
+        "philomena" => {
+            request = request.query(&[("q", "safe"), ("per_page", "1"), ("page", "1")]);
+        }
+        "booru_on_rails" => {
+            request = request.query(&[("q", "safe"), ("per_page", "1"), ("page", "1")]);
+        }
+        "anime_pictures" => {
+            request = request.query(&[("posts_per_page", "1"), ("page", "0"), ("lang", "en"), ("ldate", "0")]);
+        }
+        "sankaku" => {
+            request = request.query(&[("limit", "1"), ("page", "1"), ("lang", "en"), ("default_threshold", "1"), ("hide_posts_in_books", "in-larger-tags")]);
+        }
+        "gelbooru" => {
+            request = request.query(&[
+                ("page", "dapi"), ("s", "post"), ("q", "index"),
+                ("json", "1"), ("limit", "1"), ("pid", "0"),
+            ]);
+        }
+        "wallhaven" => {
+            request = request.query(&[("per_page", "1"), ("purity", "100")]);
+        }
+        _ => {
+            request = request.query(&[("limit", "1"), ("page", "1")]);
+        }
     }
-    let response = request.send().await.map_err(|_| "Network request failed. Check your connection.".to_string())?;
+
+    if config.auth == "basic" {
+        let username = credentials["username"].as_str().unwrap_or("");
+        let secret = credentials["password"].as_str().filter(|value| !value.is_empty())
+            .unwrap_or_else(|| credentials["apiKey"].as_str().unwrap_or(""));
+        if !username.is_empty() && !secret.is_empty() {
+            let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{username}:{secret}"));
+            request = request.header(reqwest::header::AUTHORIZATION, format!("Basic {encoded}"));
+        }
+    } else if config.auth == "moebooru" {
+        let username = credentials["username"].as_str().unwrap_or("");
+        let password_hash = credentials["apiKey"].as_str().unwrap_or("");
+        if !username.is_empty() { request = request.query(&[("login", username)]); }
+        if !password_hash.is_empty() { request = request.query(&[("password_hash", password_hash)]); }
+    } else if config.auth == "query" && config.adapter != "wallhaven" {
+        let user_id = credentials["userId"].as_str().unwrap_or("");
+        let api_key = credentials["apiKey"].as_str().unwrap_or("");
+        if !user_id.is_empty() { request = request.query(&[("user_id", user_id)]); }
+        if !api_key.is_empty() { request = request.query(&[("api_key", api_key)]); }
+    }
+    if config.adapter == "wallhaven" {
+        let api_key = credentials["apiKey"].as_str().unwrap_or("");
+        if !api_key.is_empty() { request = request.query(&[("apikey", api_key)]); }
+    }
+    if config.adapter == "sankaku" {
+        request = request.header("api-version", "2")
+            .header("client-type", "non-premium")
+            .header("platform", "web-app");
+    }
+    if config.referer {
+        request = request.header(reqwest::header::REFERER, format!("{}/", config.base_url));
+    }
+
+    pace_provider(&source, config.rate_limit_ms).await;
+    let response = request.send().await
+        .map_err(|_| "Network request failed. Check your connection.".to_string())?;
     let status = response.status();
-    if status.is_success() {
-        let bytes = response.bytes().await.map_err(|_| "Could not read the API response.".to_string())?;
-        let value: Value = serde_json::from_slice(&bytes).map_err(|_| "Provider returned an invalid API response.".to_string())?;
-        if let Some(message) = value.as_str() { if message.to_lowercase().contains("auth") || message.to_lowercase().contains("key") { return Err("Authentication failed. Check the credentials and account permissions.".into()); } return Err("Provider returned an API error instead of post data.".into()); }
-        if value.get("success").and_then(Value::as_bool) == Some(false) { return Err("Provider reported an API error.".into()); }
-        Ok("Connection successful.".into())
+    if status.as_u16() == 401 || status.as_u16() == 403 {
+        return Err("Authentication failed or access was denied. Check the credentials and account permissions.".into());
     }
-    else if status.as_u16() == 401 || status.as_u16() == 403 { Err("Authentication failed or access was denied. Check the credentials and account permissions.".into()) }
-    else if status.as_u16() == 429 || status.as_u16() == 503 { Err("Provider rate limit reached or service temporarily unavailable.".into()) }
-    else if status.is_server_error() { Err(format!("Provider service error (HTTP {status}).")) }
-    else { Err(format!("Provider rejected the connection test (HTTP {status}).")) }
+    if status.as_u16() == 429 || status.as_u16() == 503 {
+        return Err("Provider rate limit reached or service temporarily unavailable.".into());
+    }
+    if !status.is_success() {
+        return Err(format!("Provider rejected the connection test (HTTP {status})."));
+    }
+
+    let body = response.text().await
+        .map_err(|_| "Could not read the API response.".to_string())?;
+    if body.trim().is_empty() {
+        return Ok("Connection successful. The provider returned an empty result.".into());
+    }
+    let value: Value = serde_json::from_str(&body)
+        .map_err(|_| "Provider returned an invalid API response.".to_string())?;
+    if let Some(message) = value.as_str() {
+        if message.to_lowercase().contains("auth") || message.to_lowercase().contains("key") {
+            return Err("Authentication failed. Check the credentials and account permissions.".into());
+        }
+        return Err("Provider returned an API error instead of post data.".into());
+    }
+    if value.get("success").and_then(Value::as_bool) == Some(false) {
+        return Err("Provider reported an API error.".into());
+    }
+    Ok("Connection successful.".into())
 }
 
 fn cache_filename(source: &str, tags: &str, page: u32, source_options: &std::collections::HashMap<String, std::collections::HashMap<String, String>>, nsfw: bool) -> String {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
 
-   "miru-cache-v5".hash(&mut hasher);
+    "miru-cache-v7".hash(&mut hasher);
     source.hash(&mut hasher);
     tags.hash(&mut hasher);
     page.hash(&mut hasher);
@@ -1421,7 +1705,7 @@ fn read_cache(path: &std::path::Path) -> Option<SearchResult> {
 
 let version = cached["version"].as_u64()?;
 
-if version != 5 {
+if version != 7 {
     return None;
 }
 
@@ -1431,7 +1715,9 @@ let saved_at = cached["savedAt"].as_u64()?;
         .ok()?
         .as_secs();
 
-if now.saturating_sub(saved_at) > 24 * 60 * 60 {
+let partial = cached["result"]["errors"].as_array().map(|errors| !errors.is_empty()).unwrap_or(false);
+    let max_age = if partial { 30 } else { 60 * 60 };
+    if now.saturating_sub(saved_at) > max_age {
         let _ = std::fs::remove_file(path);
         return None;
     }
@@ -1446,7 +1732,7 @@ fn write_cache(path: &std::path::Path, result: &SearchResult) {
         .as_secs();
 
 let cached = serde_json::json!({
-    "version": 5,
+    "version": 7,
     "savedAt": saved_at,
     "result": result,
 });
@@ -1517,12 +1803,26 @@ async fn search_boorus(
 ) -> SearchResult {
     let tags = normalize_tag_query(&tags).replace("profile:", "user:");
     let page = page.max(1);
+    // Sankaku uses ephemeral cursor tokens. Avoid disk cache hits that cannot restore those tokens.
+    let cache_enabled = cache_size_mb > 0 && !matches!(source.as_str(), "All" | "Sankaku Complex" | "Idol Complex");
     let cache_dir = app.path().app_cache_dir().ok();
+    let booru_config_dir = app.path().app_config_dir().ok().map(|path| { let directory = path.join("boorus"); let _ = std::fs::create_dir_all(&directory); directory });
 
     // 1. Get a shared lock for this exact search.
     let manager = app.state::<warp::WarpManager>();
 
-    let search_key = cache_filename(&source, &tags, page, &source_options, nsfw);
+    let mut cache_options = source_options.clone();
+    if let Some(directory) = booru_config_dir.as_deref() {
+        let registry = if source == "All" {
+            booru_config::list(Some(directory)).ok().and_then(|configs| serde_json::to_string(&configs).ok())
+        } else {
+            booru_config::load(&source, Some(directory)).ok().and_then(|config| serde_json::to_string(&config).ok())
+        };
+        if let Some(serialized) = registry {
+            cache_options.entry("__booru_registry".into()).or_default().insert("fingerprint".into(), serialized);
+        }
+    }
+    let search_key = cache_filename(&source, &tags, page, &cache_options, nsfw);
 
     let search_lock = match manager.search_lock(&search_key) {
         Ok(lock) => lock,
@@ -1540,11 +1840,11 @@ async fn search_boorus(
 
     // 2. Check the cache AFTER acquiring the lock.
     // Another identical search may have populated it while we waited.
-    if cache_size_mb > 0 {
+    if cache_enabled {
         if let Some(directory) = &cache_dir {
             let _ = std::fs::create_dir_all(directory);
 
-            let filename = cache_filename(&source, &tags, page, &source_options, nsfw);
+            let filename = cache_filename(&source, &tags, page, &cache_options, nsfw);
             let path = directory.join(filename);
 
             if let Some(cached) = read_cache(&path) {
@@ -1554,10 +1854,11 @@ async fn search_boorus(
         }
     }
     
-    let sources: Vec<&str> = if source == "All" {
-        vec!["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven", "Xbooru", "Genboard", "HypnoHub", "Bing Wallpapers"]
+    let sources: Vec<String> = if source == "All" {
+        booru_config::list(booru_config_dir.as_deref()).unwrap_or_default()
+            .into_iter().map(|config| config.name).collect()
     } else {
-        vec![source.as_str()]
+        vec![source.clone()]
     };
     let source_count = sources.len();
 
@@ -1579,11 +1880,12 @@ let responses = futures_util::future::join_all(
     sources.into_iter().map(|name| {
         let client = client.clone();
         let tags = tags.clone();
-        let options = source_options.get(name).cloned().unwrap_or_default();
+        let options = source_options.get(&name).cloned().unwrap_or_default();
         let nsfw = nsfw;
+        let config_dir = booru_config_dir.clone();
 
         async move {
-            let response = fetch_source(&client, name, &tags, page, options, nsfw).await;
+            let response = fetch_source(&client, &name, &tags, page, options, nsfw, config_dir.as_deref()).await;
             (name, response)
         }
     })
@@ -1612,10 +1914,10 @@ let responses = futures_util::future::join_all(
     let result = SearchResult { posts, errors, pagination: SearchPagination { page, total_pages, has_more, has_results, end_reached } };
     trace_duplicate_posts("rust-combined-results", &source, &tags, page, &result.posts);
 
-    // 6. Cache only completely successful searches.
-    if result.errors.is_empty() && cache_size_mb > 0 {
+    // Cache partial results briefly so an unavailable provider is not hammered on every repeat search.
+    if cache_size_mb > 0 {
         if let Some(directory) = &cache_dir {
-            let filename = cache_filename(&source, &tags, page, &source_options, nsfw);
+            let filename = cache_filename(&source, &tags, page, &cache_options, nsfw);
             let path = directory.join(filename);
 
             write_cache(&path, &result);
@@ -2138,10 +2440,12 @@ async fn iqdb_search_bytes(app: AppHandle, image: Vec<u8>, filename: String, nsf
     let candidates = parse_iqdb_candidates(&body)?;
     if candidates.is_empty() { return Ok(IqdbSearchResult { posts: Vec::new(), errors: Vec::new() }); }
 
+    let config_dir = app.path().app_config_dir().ok().map(|path| path.join("boorus"));
     let tasks = candidates.into_iter().take(20).map(|candidate| {
         let client = client.clone();
+        let config_dir = config_dir.clone();
         async move {
-            let result = fetch_source(&client, &candidate.source, &format!("id:{}", candidate.id), 1, std::collections::HashMap::new(), nsfw).await;
+            let result = fetch_source(&client, &candidate.source, &format!("id:{}", candidate.id), 1, std::collections::HashMap::new(), nsfw, config_dir.as_deref()).await;
             match result {
                 Ok(result) => result.posts.into_iter()
                     .find(|post| post.id.to_string() == candidate.id || post.source_id.as_deref() == Some(candidate.id.as_str()))
@@ -2184,6 +2488,16 @@ async fn iqdb_search_file(app: AppHandle, path: String, nsfw: bool) -> Result<Iq
     iqdb_search_bytes(app, image, filename, nsfw).await
 }
 
+#[tauri::command]
+fn list_booru_configs(app: AppHandle) -> Result<Vec<booru_config::BooruConfig>, String> {
+    let directory = app.path().app_config_dir()
+        .map_err(|error| format!("Could not locate MIRU's configuration directory: {error}"))?
+        .join("boorus");
+    std::fs::create_dir_all(&directory)
+        .map_err(|error| format!("Could not prepare the custom booru directory: {error}"))?;
+    booru_config::list(Some(&directory))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -2191,10 +2505,12 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("miru-favourite", favourites::protocol_handler)
         .manage(warp::WarpManager::default())
         .manage(wireguard::WireGuardManager::default())
+        .manage(steam_workshop::SteamWorkshopState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
             search_boorus,
+            list_booru_configs,
             iqdb_search_image,
             iqdb_search_file,
             autocomplete_tags,
@@ -2208,6 +2524,12 @@ pub fn run() {
             source_credentials_present,
             source_test_connection,
             download_image,
+            steam_workshop::steam_workshop_login_start,
+            steam_workshop::steam_workshop_auth_status,
+            steam_workshop::steam_workshop_disconnect,
+            steam_workshop::download_steam_workshop_item,
+            steam_workshop::steam_workshop_preview,
+            steam_workshop::steam_workshop_preview_cleanup,
             favourites::favourite_store,
             favourites::favourite_list,
             favourites::favourite_remove,
@@ -2341,7 +2663,7 @@ mod source_tests {
                 <tag type="0" count="99" name="dog" ambiguous="false" id="1"/>
                 <tag type="0" count="7" name="cat&amp;dog" ambiguous="false" id="2"/>
             </tags>"#;
-        let suggestions = parse_xbooru_tag_suggestions(body, "cat").unwrap();
+        let suggestions = parse_dapi_tag_suggestions(body, "cat").unwrap();
         assert_eq!(suggestions.len(), 4);
         assert_eq!(suggestions[0].name, "cat_soup");
         assert_eq!(suggestions[0].category.as_deref(), Some("copyright"));
@@ -2350,7 +2672,7 @@ mod source_tests {
         assert_eq!(suggestions[2].category.as_deref(), Some("general"));
         assert_eq!(suggestions[2].count, Some(2));
         assert_eq!(suggestions[3].name, "cat&dog");
-        assert!(parse_xbooru_tag_suggestions("<tags><tag", "cat").is_err());
+        assert!(parse_dapi_tag_suggestions("<tags><tag", "cat").is_err());
     }
 
     #[test]

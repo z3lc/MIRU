@@ -1,5 +1,5 @@
-import { SOURCES, type BooruPost } from "../booru";
-import { Hash, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { BooruPost } from "../booru";
 import type { Settings } from "../types/settings";
 import { Gallery } from "./Gallery";
 import { GallerySortControl } from "./GallerySortControl";
@@ -7,23 +7,52 @@ import { GalleryPagination } from "./GalleryPagination";
 import type { GallerySortMode } from "../hooks/useGalleryPosts";
 import type { SearchPagination } from "../booru";
 
-type Props = { validationMessage:string; source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; showFollowing:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
-export function GalleryPage({validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,showFollowing,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
+type Props = { availableSources:string[]; validationMessage:string; source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; showFollowing:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
+const FAVOURITES_PAGE_SIZE = 24;
+
+export function GalleryPage({availableSources,validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,showFollowing,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
+  const [favouritesPage, setFavouritesPage] = useState(1);
+  const enabledSources = availableSources.filter(name => settings.sources[name]);
+  const selectedSources = source === "All" ? enabledSources : source.split("|");
+  const allSelected = enabledSources.length > 0 && enabledSources.every(name => selectedSources.includes(name));
+  const favouritesPageCount = Math.max(1, Math.ceil(visiblePosts.length / FAVOURITES_PAGE_SIZE));
+  const pagePosts = showFavourites
+    ? visiblePosts.slice((favouritesPage - 1) * FAVOURITES_PAGE_SIZE, favouritesPage * FAVOURITES_PAGE_SIZE)
+    : visiblePosts;
+
+  useEffect(() => {
+    setFavouritesPage(1);
+  }, [showFavourites, visiblePosts.length]);
+
+  useEffect(() => {
+    if (favouritesPage > favouritesPageCount) setFavouritesPage(favouritesPageCount);
+  }, [favouritesPage, favouritesPageCount]);
+
   return (
     <>
 <div className="gallery-toolbar">
-<nav className="source-bar">
+<nav
+  className="source-bar"
+  aria-label="Booru sources"
+  onWheel={(event) => {
+    const bar = event.currentTarget;
+    if (bar.scrollWidth > bar.clientWidth && Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      event.preventDefault();
+      bar.scrollLeft += event.deltaY;
+    }
+  }}
+>
             <button
-              className={source === "All" ? "source active" : "source"}
+              className={allSelected ? "source active" : "source"}
               onClick={() => changeSource("All")}
             >
               All
             </button>
 
-            {SOURCES.filter(name => settings.sources[name]).map(name => (
+            {availableSources.filter(name => settings.sources[name]).map(name => (
               <button
                 key={name}
-                className={source === name ? "source active" : "source"}
+                className={selectedSources.includes(name) ? "source active" : "source"}
                 onClick={() => changeSource(name)}
               >
                 {name}
@@ -43,7 +72,7 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
 
           {loading && posts.length === 0 && (
             <div className="loading">
-              <img className="loading-image" src="/loading.webp" alt="MIRU is loading" />
+              <span className="spinner" role="status" aria-label="Loading" />
             </div>
           )}
 
@@ -66,12 +95,12 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
           {showForYou && recommendationQueries.length > 0 && (
             <section className="recommendation-tags" aria-label="Tags used for For You recommendations">
               <span>Based on</span>
-              <div>{recommendationQueries.map(tag => <span className="search-tag recommendation-tag" key={tag}>{tag.startsWith("user:") ? <UserRound size={12} aria-hidden="true" /> : <Hash size={12} aria-hidden="true" />}{tag}</span>)}</div>
+              <div>{recommendationQueries.map(tag => <span className="search-tag recommendation-tag" key={tag}>{tag.startsWith("user:") ? <span className="miru-symbol" style={{ fontSize: 12 }} aria-hidden="true">person</span> : <span className="miru-symbol" style={{ fontSize: 12 }} aria-hidden="true">tag</span>}{tag}</span>)}</div>
             </section>
           )}
 
           <Gallery
-            posts={visiblePosts}
+            posts={pagePosts}
             favourites={favourites}
             saved={saved}
             settings={settings}
@@ -82,6 +111,13 @@ export function GalleryPage({validationMessage,source,settings,errors,loading,po
             toggleFavourite={toggleFavourite}
           />
 
+            {showFavourites && favouritesPageCount > 1 && (
+              <nav className="pagination favourites-pagination" aria-label="Favourite pages">
+                <button type="button" disabled={favouritesPage <= 1} onClick={() => setFavouritesPage(current => Math.max(1, current - 1))}>‹</button>
+                <span className="pagination-total">Page {favouritesPage} of {favouritesPageCount} · {visiblePosts.length} favourites</span>
+                <button type="button" disabled={favouritesPage >= favouritesPageCount} onClick={() => setFavouritesPage(current => Math.min(favouritesPageCount, current + 1))}>›</button>
+              </nav>
+            )}
             {!showFavourites && (posts.length > 0 || page > 1) && <GalleryPagination page={page} loading={loading} pagination={pagination} knownPages={knownPages} navigateToPage={navigateToPage} />}
   </>
   );

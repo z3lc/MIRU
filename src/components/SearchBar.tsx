@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { getTagSuggestions, getUserSuggestions, type TagSuggestion } from "../booru";
-import { Hash, UserRound, X } from "lucide-react";
 
 type Props = {
   source: string;
+  autocompleteSources: string[];
   searchTags: string[];
   tagDraft: string;
   setTagDraft: (value: string) => void;
@@ -26,8 +26,6 @@ type Props = {
   submitSearch: (value?: string) => void;
 };
 
-const AUTOCOMPLETE_SOURCES = ["All", "Danbooru", "Yande.re", "Konachan", "Safebooru", "Sakugabooru", "Genboard", "Xbooru"];
-
 function categoryLabel(category?: string | null) {
   if (!category) return "";
   const labels: Record<string, string> = {
@@ -41,7 +39,7 @@ function categoryLabel(category?: string | null) {
 }
 
 export function SearchBar({
-  source, searchTags, tagDraft, setTagDraft, inputRef, commitSearchTags,
+  source, autocompleteSources, searchTags, tagDraft, setTagDraft, inputRef, commitSearchTags,
   commitSearchTag, removeSearchTag, setSearchTags, setQuery, setPage,
   historyOpen, setHistoryOpen, recentSearches, removeRecentSearch, changeQuery, setShowForYou,
   setShowFavourites, setShowFollowing, submitSearch,
@@ -54,6 +52,8 @@ export function SearchBar({
   const requestSequence = useRef(0);
   const draftParts = tagDraft.trim().split(/\s+/).filter(Boolean);
   const currentToken = draftParts[draftParts.length - 1] ?? "";
+  const selectedSourceNames = source === "All" ? autocompleteSources : source.split("|");
+  const autocompleteSource = selectedSourceNames.length > 1 ? selectedSourceNames.join("|") : selectedSourceNames[0] ?? "";
   const userMode = /^(?:user|profile):/i.test(currentToken);
   const userPrefix = currentToken.toLowerCase().startsWith("profile:") ? "profile:" : "user:";
   const autocompleteQuery = userMode ? currentToken.slice(userPrefix.length) : currentToken;
@@ -72,7 +72,7 @@ export function SearchBar({
 
   useEffect(() => {
     const requestId = ++requestSequence.current;
-    if (!AUTOCOMPLETE_SOURCES.includes(source) || (userMode ? autocompleteQuery.length < 2 : currentToken.length < 3)) {
+    if (userMode ? autocompleteQuery.length < 2 : currentToken.length < 3) {
       setSuggestions([]);
       setSuggestionsLoading(false);
       setSuggestionsError("");
@@ -87,8 +87,8 @@ export function SearchBar({
       try {
         const contextTags = [...searchTags, ...draftParts.slice(0, -1)];
         const results = userMode
-          ? (await getUserSuggestions(source, autocompleteQuery)).map(user => ({ name: `${userPrefix}${user.name}`, category: "user" }))
-          : await getTagSuggestions(source, currentToken, contextTags);
+          ? (await getUserSuggestions(selectedSourceNames.includes("Danbooru") ? "Danbooru" : autocompleteSource, autocompleteQuery)).map(user => ({ name: `${userPrefix}${user.name}`, category: "user" }))
+          : await getTagSuggestions(autocompleteSource, currentToken, contextTags);
         if (!cancelled && requestId === requestSequence.current) {
           setSuggestions(results);
           setActiveSuggestion(0);
@@ -108,7 +108,7 @@ export function SearchBar({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [source, currentToken, userMode, autocompleteQuery, searchTags.join(" "), draftParts.slice(0, -1).join(" ")]);
+  }, [source, autocompleteSource, selectedSourceNames.join("|"), currentToken, userMode, autocompleteQuery, searchTags.join(" "), draftParts.slice(0, -1).join(" ")]);
 
   function chooseSuggestion(suggestion: TagSuggestion) {
     const precedingTags = draftParts.slice(0, -1);
@@ -144,7 +144,7 @@ export function SearchBar({
               }}
               title="Edit tag"
             >
-              {tag.toLowerCase().startsWith("user:") ? <UserRound size={12} aria-hidden="true" /> : <Hash size={12} aria-hidden="true" />}
+              {tag.toLowerCase().startsWith("user:") ? <span className="miru-symbol" style={{ fontSize: 12 }} aria-hidden="true">person</span> : <span className="miru-symbol" style={{ fontSize: 12 }} aria-hidden="true">tag</span>}
               {tag}
             </button>
             <button
@@ -238,7 +238,7 @@ export function SearchBar({
         <section className="search-panel-section autocomplete-section">
           <div className="search-panel-heading">{userMode ? "USERS" : "TAGS"}</div>
           <div className="tag-autocomplete" role="listbox" aria-label={userMode ? "User suggestions" : "Tag suggestions"}>
-          {userMode && suggestions.length === 0 && !suggestionsLoading && <div className="tag-autocomplete-status">{source === "All" || source === "Danbooru" ? "Type at least two characters of a Danbooru username." : "Switch to All or Danbooru to search users."}</div>}
+          {userMode && suggestions.length === 0 && !suggestionsLoading && <div className="tag-autocomplete-status">{selectedSourceNames.includes("All") || selectedSourceNames.includes("Danbooru") ? "Type at least two characters of a Danbooru username." : "Switch to All or Danbooru to search users."}</div>}
           {suggestions.map((suggestion, index) => (
             <button
               key={suggestion.name}
@@ -250,7 +250,7 @@ export function SearchBar({
               onMouseEnter={() => setActiveSuggestion(index)}
               onClick={() => chooseSuggestion(suggestion)}
             >
-              <span className="tag-suggestion-name"><span className="tag-suggestion-icon">{suggestion.category === "user" ? <UserRound size={13} aria-hidden="true" /> : <Hash size={13} aria-hidden="true" />}</span>{suggestion.name}</span>
+              <span className="tag-suggestion-name"><span className="tag-suggestion-icon">{suggestion.category === "user" ? <span className="miru-symbol" style={{ fontSize: 13 }} aria-hidden="true">person</span> : <span className="miru-symbol" style={{ fontSize: 13 }} aria-hidden="true">tag</span>}</span>{suggestion.name}</span>
               {suggestion.category === "user" ? <span className="tag-suggestion-category">Danbooru user · press comma to confirm</span> : suggestion.count != null && (
                 <span className="tag-suggestion-count">
                   {suggestion.count.toLocaleString()} {suggestion.count === 1 ? "post" : "posts"}
@@ -304,7 +304,7 @@ export function SearchBar({
                 </button>
                 <button type="button" className="recent-search-remove" aria-label={`Remove ${search} from search history`} title="Remove from history" onMouseDown={event => event.preventDefault()} onClick={event => {
                   event.stopPropagation(); removeRecentSearch(search);
-                }}><X size={12} aria-hidden="true" /></button>
+                }}><span className="miru-symbol" style={{ fontSize: 12 }} aria-hidden="true">close</span></button>
               </div>
             ))}
           </div>

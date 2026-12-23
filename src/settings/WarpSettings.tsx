@@ -1,15 +1,14 @@
-import { Cloud } from "lucide-react";
 import type { Settings, WarpStatus } from "../types/settings";
 import { SettingRow } from "../components/SettingRow";
 import { isIos } from "../lib/platform";
 type Props = { settings:Settings; status:WarpStatus; uiStatus:string; uiLabel:string; uiMessage:string; initialised:boolean; busy:boolean; testing:boolean; lastTest:string|null; changeEnabled:(enabled:boolean)=>Promise<void>; testConnection:()=>Promise<void> };
 export function WarpSettings({settings,status,uiStatus,uiLabel,uiMessage,initialised,busy,testing,lastTest,changeEnabled,testConnection}:Props) {
-  if (isIos()) return <section className="settings-card"><div className="settings-card-heading"><div><h2 className="integration-heading"><Cloud aria-hidden="true" /> Cloudflare WARP</h2><p>WARP routing is unavailable on iOS because MIRU's tunnel uses a Linux desktop sidecar.</p></div><span className="photoprism-status">Unavailable</span></div></section>;
+  if (isIos()) return <section className="settings-card"><div className="settings-card-heading"><div><h2 className="integration-heading"><span className="miru-symbol" aria-hidden="true">cloud</span> Cloudflare WARP</h2><p>WARP routing is unavailable on iOS because MIRU's tunnel uses a Linux desktop sidecar.</p></div><span className="photoprism-status">Unavailable</span></div></section>;
   return (
 <section className="settings-card">
   <div className="settings-card-heading">
     <div>
-      <h2 className="integration-heading"><Cloud aria-hidden="true" /> Cloudflare WARP</h2>
+      <h2 className="integration-heading"><span className="miru-symbol" aria-hidden="true">cloud</span> Cloudflare WARP</h2>
       <p>
         Route MIRU's booru searches through an encrypted
         Cloudflare WARP tunnel.

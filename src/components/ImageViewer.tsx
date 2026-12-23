@@ -1,8 +1,57 @@
-import { useLayoutEffect } from "react";
-import { Hash } from "lucide-react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type { BooruPost } from "../booru";
 import { imageReferrerPolicy, postKey } from "../lib/media";
 import { deactivateGalleryMediaPreviews } from "./GalleryMedia";
+
+type SteamPreviewRequest = {
+  promise: Promise<string>;
+  consumers: number;
+  path: string | null;
+};
+
+const steamPreviewRequests = new Map<string, SteamPreviewRequest>();
+
+function acquireSteamPreview(postId: string) {
+  let request = steamPreviewRequests.get(postId);
+  if (!request) {
+    request = { promise: Promise.resolve(""), consumers: 0, path: null };
+    const current = request;
+    current.promise = invoke<string>("steam_workshop_preview", { publishedFileId: postId })
+      .then(path => {
+        current.path = path;
+        if (current.consumers === 0) {
+          steamPreviewRequests.delete(postId);
+          void invoke("steam_workshop_preview_cleanup", { path }).catch(error =>
+            console.warn("Could not clean up an unused Steam preview:", error)
+          );
+        }
+        return path;
+      })
+      .catch(error => {
+        steamPreviewRequests.delete(postId);
+        throw error;
+      });
+    steamPreviewRequests.set(postId, current);
+  }
+
+  request.consumers += 1;
+  let released = false;
+  return {
+    promise: request.promise,
+    release: () => {
+      if (released) return;
+      released = true;
+      request!.consumers = Math.max(0, request!.consumers - 1);
+      if (request!.consumers === 0 && request!.path) {
+        steamPreviewRequests.delete(postId);
+        void invoke("steam_workshop_preview_cleanup", { path: request!.path }).catch(error =>
+          console.warn("Could not clean up the temporary Steam preview:", error)
+        );
+      }
+    },
+  };
+}
 
 type Props = {
   selected: BooruPost | null;
@@ -24,34 +73,80 @@ type Props = {
   toggleFollowArtist: (post: BooruPost) => void;
 };
 
-function formatFileSize(bytes?: number) {
-  if (!bytes || bytes <= 0) return "Unknown";
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function formatDate(value?: string | number) {
-  if (!value) return "Unknown";
-  const date = typeof value === "number"
-    ? new Date(value < 1e12 ? value * 1000 : value)
-    : new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
-}
-
 export function ImageViewer({
-  selected, imageFor, closeViewer, moveViewer, changeQuery, submitSearch,
-  setShowForYou, setShowFavourites, setShowFollowing, setShowReverseImageSearch, toggleFavourite, favourites,
-  saveImage, addToPhotoPrism, openPostActions, isFollowingArtist, toggleFollowArtist,
+  selected,
+  imageFor,
+  closeViewer,
+  changeQuery,
+  submitSearch,
+  setShowForYou,
+  setShowFavourites,
+  setShowFollowing,
+  setShowReverseImageSearch,
+  toggleFavourite,
+  favourites,
+  addToPhotoPrism,
 }: Props) {
+  const [steamPreview, setSteamPreview] = useState<{ postId: string; path: string; url: string } | null>(null);
+  const [steamPreviewState, setSteamPreviewState] = useState<"idle" | "loading" | "error">("idle");
+  const [steamPreviewRetry, setSteamPreviewRetry] = useState(0);
+  const [steamPlaybackError, setSteamPlaybackError] = useState(false);
+  const [steamPlaybackRetry, setSteamPlaybackRetry] = useState(0);
+
   useLayoutEffect(() => {
     if (selected) deactivateGalleryMediaPreviews();
   }, [selected]);
 
+  useEffect(() => {
+    if (!selected) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeViewer();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selected, closeViewer]);
+
+  useEffect(() => {
+    if (!selected || selected.source !== "Wallpaper Engine") {
+      setSteamPreview(null);
+      setSteamPreviewState("idle");
+      return;
+    }
+
+    let active = true;
+    const postId = selected.sourceId || String(selected.id);
+    const preview = acquireSteamPreview(postId);
+    setSteamPreview(null);
+    setSteamPreviewState("loading");
+    setSteamPlaybackError(false);
+
+    void preview.promise
+      .then(path => {
+        if (!active) return;
+        setSteamPreview({ postId, path, url: convertFileSrc(path) });
+        setSteamPreviewState("idle");
+      })
+      .catch(error => {
+        if (active) {
+          console.error("Could not load the Wallpaper Engine preview:", error);
+          setSteamPreviewState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+      preview.release();
+    };
+  }, [selected?.source, selected?.sourceId, selected?.id, steamPreviewRetry]);
+
   if (!selected) return null;
 
   const favourite = favourites.includes(postKey(selected));
-  const mediaUrl = imageFor(selected);
+  const isWallpaperEngine = selected.source === "Wallpaper Engine";
+  const mediaUrl = isWallpaperEngine
+    ? (steamPreview?.postId === (selected.sourceId || String(selected.id)) ? steamPreview.url : "")
+    : imageFor(selected);
+
   const searchFor = (tag: string) => {
     const nextQuery = changeQuery(tag);
     setShowForYou(false);
@@ -64,69 +159,92 @@ export function ImageViewer({
 
   return (
     <div className="viewer" onClick={closeViewer}>
-      <section className="viewer-panel" role="dialog" aria-modal="true" aria-label={`Post ${selected.id} from ${selected.source}`} onClick={event => event.stopPropagation()}>
-        <header className="viewer-header">
-          <div className="viewer-heading">
-            <span className="viewer-eyebrow">POST</span>
-            {mediaUrl.startsWith("miru-favourite://") && <span className="viewer-offline-eyebrow">OFFLINE COPY</span>}
-            <div><h2>#{selected.id}</h2><span>{selected.source}</span></div>
-          </div>
-          <div className="viewer-header-actions">
-            <a href={selected.postUrl} target="_blank" rel="noreferrer" className="viewer-original-link">Original post ↗</a>
-            <button className="viewer-close" onClick={closeViewer} aria-label="Close post">×</button>
-          </div>
-        </header>
-
-        <div className="viewer-layout">
-          <div className="viewer-media-column">
-            <div className="viewer-media-frame">
-              {selected.mediaKind === "video" ? (
-                <video src={mediaUrl} controls autoPlay playsInline />
+      <button className="viewer-dismiss" type="button" onClick={closeViewer} aria-label="Close preview" title="Close preview (Esc)">
+        <span className="miru-symbol" aria-hidden="true">close</span>
+      </button>
+      <section
+        className="viewer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Post ${selected.id} from ${selected.source}`}
+        onClick={event => event.stopPropagation()}
+      >
+        <div className="viewer-media-column">
+          <div className="viewer-media-frame">
+            {isWallpaperEngine ? (
+              mediaUrl && !steamPlaybackError ? (
+                <video
+                  key={`${mediaUrl}-${steamPlaybackRetry}`}
+                  controls
+                  autoPlay
+                  muted
+                  playsInline
+                  preload="auto"
+                  poster={imageFor(selected)}
+                  onError={() => setSteamPlaybackError(true)}
+                >
+                  <source
+                    src={mediaUrl}
+                    type={selected.fileType === "WEBM" ? "video/webm" : selected.fileType === "MP4" ? "video/mp4" : undefined}
+                  />
+                </video>
+              ) : steamPlaybackError ? (
+                <div className="viewer-media-loading viewer-media-error">
+                  <img src={imageFor(selected)} alt="" />
+                  <p>This video couldn't be played by the system's media player.</p>
+                  <button type="button" onClick={() => { setSteamPlaybackError(false); setSteamPlaybackRetry(value => value + 1); }}>Retry playback</button>
+                </div>
               ) : (
-                <img src={mediaUrl} referrerPolicy={imageReferrerPolicy(mediaUrl)} alt={selected.tags.join(", ")} />
-              )}
-            </div>
-            <button className="viewer-arrow left" onClick={() => moveViewer(-1)} aria-label="Previous post">‹</button>
-            <button className="viewer-arrow right" onClick={() => moveViewer(1)} aria-label="Next post">›</button>
-            <div className="viewer-media-caption">
-              <span>{selected.mediaKind === "video" ? "VIDEO" : selected.fileType || "IMAGE"}</span>
-              <span>{selected.width || "?"} × {selected.height || "?"}</span>
-            </div>
+                <div className="viewer-media-loading" role="status">
+                  {steamPreviewState === "error" ? (
+                    <>
+                      <p>Couldn't download this Workshop video.</p>
+                      <button type="button" onClick={() => setSteamPreviewRetry(value => value + 1)}>Retry download</button>
+                    </>
+                  ) : "Downloading wallpaper…"}
+                </div>
+              )
+            ) : selected.mediaKind === "video" ? (
+              <video src={mediaUrl} controls autoPlay playsInline />
+            ) : (
+              <img
+                src={mediaUrl}
+                referrerPolicy={imageReferrerPolicy(mediaUrl)}
+                alt={selected.title || selected.tags.join(", ")}
+              />
+            )}
           </div>
-
-          <aside className="viewer-details">
-            <section className="viewer-section viewer-primary-details">
-              <div className="viewer-section-heading"><h3>Details</h3><span>{selected.rating || "Unrated"}</span></div>
-              <div className="viewer-metadata-grid">
-                <div><span>Artist</span><button className="viewer-metadata-link" onClick={() => selected.artist && selected.artist !== "unknown" && searchFor(`artist:${selected.artist}`)} disabled={!selected.artist || selected.artist === "unknown"}>{selected.artist || "Unknown"}</button>{selected.artist && selected.artist !== "unknown" && <button className="viewer-follow-artist" onClick={() => toggleFollowArtist(selected)}>{isFollowingArtist(selected.artist) ? "Following ✓" : "＋ Follow artist"}</button>}</div>
-                <div><span>Posted</span><strong>{formatDate(selected.createdAt)}</strong></div>
-                <div><span>Resolution</span><strong>{selected.width || "?"} × {selected.height || "?"}</strong></div>
-                <div><span>File size</span><strong>{formatFileSize(selected.fileSize)}</strong></div>
-                <div><span>Score</span><strong>{Number.isFinite(selected.score) ? selected.score : "Unknown"}</strong></div>
-                <div><span>Format</span><strong>{selected.fileType || selected.mediaKind}</strong></div>
-              </div>
-            </section>
-
-            <section className="viewer-section">
-              <div className="viewer-section-heading"><h3>Description</h3></div>
-              <p className="viewer-description">This provider doesn't supply a separate post description.</p>
-            </section>
-
-            <section className="viewer-section viewer-tag-section">
-              <div className="viewer-section-heading"><h3>Tags</h3><span>{selected.tags.length}</span></div>
-              <div className="viewer-tags">
-                {selected.tags.map(tag => <button key={tag} onClick={() => searchFor(tag)}><Hash size={11} aria-hidden="true" />{tag.replace(/_/g, " ")}</button>)}
-              </div>
-            </section>
-
-            <section className="viewer-actions">
-              <button className="viewer-action-primary" onClick={() => void saveImage(selected)}><span>↓</span><strong>Download</strong></button>
-              <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}><span>☁</span><strong>Add to PhotoPrism</strong></button>
-              <button className={`viewer-action-favourite ${favourite ? "saved" : ""}`} onClick={() => toggleFavourite(selected)}><span>{favourite ? "♥" : "♡"}</span>{favourite ? "Favourited" : "Add to favourites"}</button>
-              <button className="viewer-action-more" onClick={() => openPostActions(selected)}>More actions ···</button>
-            </section>
-          </aside>
         </div>
+
+        <div className="viewer-quick-actions">
+          <button
+            className={`viewer-action-favourite ${favourite ? "saved" : ""}`}
+            onClick={() => toggleFavourite(selected)}
+          >
+            <span className="miru-symbol" aria-hidden="true">favorite</span>
+            {favourite ? "Favourited" : "Favourite"}
+          </button>
+          {selected.source !== "Wallpaper Engine" && (
+            <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}>
+              <span className="miru-symbol" aria-hidden="true">cloud_upload</span>
+              Save to PhotoPrism
+            </button>
+          )}
+          <a className="viewer-source-link" href={selected.postUrl} target="_blank" rel="noreferrer">
+            <span className="miru-symbol" aria-hidden="true">open_in_new</span>
+            View source
+          </a>
+        </div>
+
+        {selected.tags.length > 0 && (
+          <div className="viewer-tags" aria-label="Post tags">
+            {selected.tags.map(tag => (
+              <button key={tag} onClick={() => searchFor(tag)} title={`Search for ${tag.replace(/_/g, " ")}`}>
+                {tag.replace(/_/g, " ")}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, CircleAlert, QrCode, RefreshCw, Unplug, X } from "lucide-react";
-
 type ServerController = {
   serverUrl:string; setServerUrl:(value:string)=>void; online:boolean|null; paired:boolean; busy:boolean;
   lastSync:number|null; error:string; pair:(code:string,name:string)=>Promise<void>; unpair:()=>Promise<void>;
@@ -78,15 +76,15 @@ export function MiruServerSettings({server}: {server:ServerController}) {
       <label className="miru-server-label">Server address</label>
       <input className="miru-server-input" value={server.serverUrl} onChange={event=>server.setServerUrl(event.target.value)} placeholder="http://100.x.x.x:8787" spellCheck={false} />
       <div className="miru-server-actions">
-        <button onClick={()=>void server.probe()} disabled={!server.serverUrl || server.busy}><RefreshCw size={15}/> Test connection</button>
-        {server.paired && <button onClick={()=>void server.sync()} disabled={server.busy}><RefreshCw size={15}/> Sync now</button>}
+        <button onClick={()=>void server.probe()} disabled={!server.serverUrl || server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">refresh</span> Test connection</button>
+        {server.paired && <button onClick={()=>void server.sync()} disabled={server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">refresh</span> Sync now</button>}
       </div>
       {server.paired ? <>
         <div className="miru-server-divider"/>
         <p className="miru-server-muted">This device is paired. Sync runs automatically while MIRU is open and when the app resumes.</p>
         {server.lastSync && <p className="miru-server-muted">Last sync: {new Date(server.lastSync).toLocaleString()}</p>}
         <p className="miru-server-muted">Unpairing revokes this device on MIRU-SERVER and removes its local credential. Your shared favourites, saved posts, settings and sync history remain on the server.</p>
-        <button className="miru-server-danger" onClick={()=>void submitUnpair()} disabled={server.busy}><Unplug size={15}/> Unpair this device</button>
+        <button className="miru-server-danger" onClick={()=>void submitUnpair()} disabled={server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">link_off</span> Unpair this device</button>
       </> : <>
         <div className="miru-server-divider"/>
         <h2>Pair this device</h2>
@@ -96,14 +94,14 @@ export function MiruServerSettings({server}: {server:ServerController}) {
         <label className="miru-server-label">8-digit pairing code</label>
         <div className="miru-server-code-row">
           <input className="miru-server-input code" value={code} onChange={event=>setCode(event.target.value.replace(/\D/g,"").slice(0,8))} inputMode="numeric" placeholder="00000000" maxLength={8}/>
-          <button onClick={()=>void startScanner()}><QrCode size={16}/> Scan QR</button>
+          <button onClick={()=>void startScanner()}><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">qr_code_2</span> Scan QR</button>
         </div>
         <button className="miru-server-primary" disabled={code.length!==8 || !server.serverUrl || server.busy} onClick={()=>void submitPair()}>{server.busy?"Pairing…":"Pair device"}</button>
       </>}
-      {cameraOpen && <div className="miru-server-camera"><video ref={videoRef} playsInline muted/><button onClick={stopScanner}><X size={16}/> Close scanner</button></div>}
+      {cameraOpen && <div className="miru-server-camera"><video ref={videoRef} playsInline muted/><button onClick={stopScanner}><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">close</span> Close scanner</button></div>}
       {cameraError && <p className="miru-server-error">{cameraError}</p>}
-      {server.error && <p className="miru-server-error"><CircleAlert size={15}/>{server.error}</p>}
+      {server.error && <p className="miru-server-error"><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">error</span>{server.error}</p>}
     </section>
-    <p className="miru-server-footnote"><CheckCircle2 size={14}/> Sync is encrypted in transit when your server uses HTTPS. Keep plain HTTP servers on your trusted LAN or Tailscale network.</p>
+    <p className="miru-server-footnote"><span className="miru-symbol" style={{ fontSize: 14 }} aria-hidden="true">check_circle</span> Sync is encrypted in transit when your server uses HTTPS. Keep plain HTTP servers on your trusted LAN or Tailscale network.</p>
   </div>;
 }

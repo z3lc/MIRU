@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Settings } from "../types/settings";
-import { SOURCES, SOURCE_INFO } from "../booru";
+import { SOURCE_INFO, type BooruDefinition } from "../booru";
+import { SteamWorkshopSettings } from "./SteamWorkshopSettings";
 
-type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) => void; toggleSource: (name:string)=>void; };
+type Props = { availableSources: string[]; booruConfigs: BooruDefinition[]; settings: Settings; updateSettings: (patch: Partial<Settings>) => void; toggleSource: (name:string)=>void; };
 type ProviderStatus = "verified" | "partial" | "not-working";
-const LABELS: Record<string, string> = { userId: "User ID", username: "Username", apiKey: "API key" };
+const LABELS: Record<string, string> = { userId: "User ID", username: "Username", apiKey: "API key", password: "Password" };
 const LEGACY_SOURCES = ["Danbooru", "Yande.re", "Konachan", "Safebooru"];
 const VERIFIED_SOURCES = new Set(["Danbooru", "Yande.re", "Konachan", "Safebooru", "TBIB", "Genboard", "Sakugabooru", "Xbooru"]);
 const NOT_WORKING_SOURCES = new Set<string>([]);
 const PROVIDER_GROUPS = [
-  { title: "Anime", description: "Anime illustrations, characters, series and general booru archives.", sources: ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "Xbooru", "Genboard", "HypnoHub"] },
+  { title: "Anime", description: "Anime illustrations, characters, series and general booru archives.", sources: ["Danbooru", "Yande.re", "Konachan", "Anime-Pictures.net", "Sankaku Complex", "Idol Complex", "Safebooru", "IIBooru", "Gelbooru", "Rule34", "TBIB", "Xbooru", "Genboard", "HypnoHub"] },
   { title: "Furry", description: "Furry-focused artwork and detailed character tagging.", sources: ["e621", "e926"] },
+  { title: "Ponies", description: "Pony-focused art archives with detailed community tagging.", sources: ["Derpibooru", "Ponybooru", "Twibooru"] },
   { title: "Video & animation", description: "Animation-focused archives and moving-image sources.", sources: ["Sakugabooru"] },
-  { title: "Wallpapers", description: "High-resolution desktop and daily wallpapers.", sources: ["Wallhaven", "Bing Wallpapers"] },
+  { title: "Wallpapers", description: "High-resolution still and animated wallpapers.", sources: ["Wallhaven", "Bing Wallpapers", "Wallpaper Engine"] },
 ];
 
 function getProviderStatus(name: string): ProviderStatus {
@@ -28,14 +30,16 @@ function StatusBadge({ status }: { status: ProviderStatus }) {
   return <span className="provider-status partial"><span className="provider-status-symbol">−</span>Partial</span>;
 }
 
-function SourceConfig({ name, settings, updateSettings }: { name: string; settings: Settings; updateSettings: Props["updateSettings"] }) {
-  const fields = SOURCE_INFO[name]?.credentials ?? [];
+function SourceConfig({ name, settings, updateSettings, info }: { name: string; settings: Settings; updateSettings: Props["updateSettings"]; info?: { credentials?: string[]; required_credentials?: string[] } }) {
+  const fields = info?.credentials ?? SOURCE_INFO[name]?.credentials ?? [];
+  const requiredFields = info?.required_credentials ?? [];
   const [values, setValues] = useState<Record<string,string>>({});
   const [shown, setShown] = useState<Record<string,boolean>>({});
   const [saved, setSaved] = useState(false);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => { invoke<boolean>("source_credentials_present", { source: name }).then(setSaved).catch(() => setStatus("Error: Secure credential storage is unavailable.")); }, [name]);
+  if (name === "Wallpaper Engine") return <div className="source-config"><SteamWorkshopSettings compact /></div>;
   if (!fields.length && name !== "Wallhaven") return <div className="source-config-ready">Ready to search. No account credentials are needed.</div>;
   const options = settings.sourceOptions[name] ?? {};
   const setOption = (key: string, value: string) => updateSettings({ sourceOptions: { ...settings.sourceOptions, [name]: { ...options, [key]: value } } });
@@ -63,21 +67,21 @@ function SourceConfig({ name, settings, updateSettings }: { name: string; settin
       <label>Sort by<select value={options.sorting ?? "date_added"} onChange={event => setOption("sorting", event.target.value)}><option value="date_added">Recently added</option><option value="relevance">Relevance</option><option value="random">Random</option><option value="views">Views</option><option value="favorites">Favorites</option></select></label>
       <label>Colour filter<input value={options.colors ?? ""} placeholder="Optional hex colour, e.g. 660000" onChange={event => setOption("colors", event.target.value.replace(/[^0-9a-f]/gi, "").slice(0, 6))} /></label>
     </div>}
-    <div className="source-config-fields">{fields.map(field => <label key={field}>{LABELS[field] ?? field}
-      <span className="source-secret-input"><input type={field === "apiKey" && !shown[field] ? "password" : "text"} autoComplete="off" value={values[field] ?? ""} onChange={event => setValues(current => ({ ...current, [field]: event.target.value }))} placeholder={saved ? "Saved securely · enter to replace" : `Enter ${LABELS[field] ?? field}`} />
-      {field === "apiKey" && <button type="button" onClick={() => setShown(current => ({ ...current, [field]: !current[field] }))}>{shown[field] ? "Hide" : "Show"}</button>}</span>
+    <div className="source-config-fields">{fields.map(field => <label key={field}>{LABELS[field] ?? field}{requiredFields.includes(field) && <small>Required</small>}
+      <span className="source-secret-input"><input type={(field === "apiKey" || field === "password") && !shown[field] ? "password" : "text"} autoComplete="off" value={values[field] ?? ""} onChange={event => setValues(current => ({ ...current, [field]: event.target.value }))} placeholder={saved ? "Saved securely · enter to replace" : `Enter ${LABELS[field] ?? field}`} />
+      {(field === "apiKey" || field === "password") && <button type="button" onClick={() => setShown(current => ({ ...current, [field]: !current[field] }))}>{shown[field] ? "Hide" : "Show"}</button>}</span>
     </label>)}</div>
     <div className="source-config-actions"><button disabled={busy || !Object.values(values).some(Boolean)} onClick={save}>Save</button><button disabled={busy} onClick={test}>Test connection</button>{saved && <button disabled={busy} onClick={clear}>Clear</button>}
       {saved && <small>Credentials saved</small>}{status && <small className={`source-status ${status.startsWith("Error:") ? "is-error" : ""}`}>{status}</small>}</div>
   </div>;
 }
 
-export function SourcesSettings({ settings, updateSettings, toggleSource }: Props) {
+export function SourcesSettings({ availableSources, booruConfigs, settings, updateSettings, toggleSource }: Props) {
   const configClips = useRef<Record<string, HTMLDivElement | null>>({});
-  useEffect(() => { for (const name of SOURCES) configClips.current[name]?.toggleAttribute("inert", !(settings.sources[name] ?? LEGACY_SOURCES.includes(name))); }, [settings.sources]);
+  useEffect(() => { for (const name of availableSources) configClips.current[name]?.toggleAttribute("inert", !(settings.sources[name] ?? LEGACY_SOURCES.includes(name))); }, [settings.sources, availableSources]);
   const renderSource = (name: string) => {
     const enabled = settings.sources[name] ?? LEGACY_SOURCES.includes(name);
-    const info = SOURCE_INFO[name];
+    const info = booruConfigs.find(config => config.name === name) ?? SOURCE_INFO[name] ?? { description: "Custom provider loaded from your booru configuration folder." };
     const status = getProviderStatus(name);
     return <article className={`source-entry source-provider-card ${enabled ? "is-enabled" : ""}`} key={name}>
       <div className="source-provider-top">
@@ -86,21 +90,25 @@ export function SourcesSettings({ settings, updateSettings, toggleSource }: Prop
       </div>
       <p className="source-description">{info.description}</p>
       {info.limitation && <p className="source-limitation">{info.limitation}</p>}
-      <div className="source-config-clip" ref={element => { configClips.current[name] = element; }} aria-hidden={!enabled}><div className="source-config-inner"><SourceConfig name={name} settings={settings} updateSettings={updateSettings} /></div></div>
+      <div className="source-config-clip" ref={element => { configClips.current[name] = element; }} aria-hidden={!enabled}><div className="source-config-inner"><SourceConfig name={name} settings={settings} updateSettings={updateSettings} info={info} /></div></div>
     </article>;
   };
   return <>
     <div className="settings-page-heading"><span className="settings-eyebrow">YOUR BOORUS</span><h1>Sources</h1><p>Browse providers by category, manage which ones MIRU searches, and keep track of what you've tested.</p></div>
     <section className="settings-card source-manager-card">
       <div className="source-actions"><h2>Connected sources</h2><div>
-        <button onClick={() => updateSettings({ sources: Object.fromEntries(SOURCES.map(s => [s, true])) })}>Enable all</button>
-        <button onClick={() => updateSettings({ sources: Object.fromEntries(SOURCES.map(s => [s, false])) })}>Disable all</button>
+        <button onClick={() => updateSettings({ sources: Object.fromEntries(availableSources.map(s => [s, true])) })}>Enable all</button>
+        <button onClick={() => updateSettings({ sources: Object.fromEntries(availableSources.map(s => [s, false])) })}>Disable all</button>
       </div></div>
       <div className="provider-status-legend"><StatusBadge status="verified" /><span>Autocomplete and tags tested and working</span><StatusBadge status="partial" /><span>Basic provider works; some features may be incomplete</span><StatusBadge status="not-working" /><span>Currently failing tests</span></div>
       {PROVIDER_GROUPS.map(group => <section className="provider-group" key={group.title}>
         <header className="provider-group-heading"><div><h2>{group.title}</h2><p>{group.description}</p></div><span>{group.sources.length} providers</span></header>
-        <div className="provider-grid">{group.sources.filter(name => SOURCES.includes(name)).map(renderSource)}</div>
+        <div className="provider-grid">{group.sources.filter(name => availableSources.includes(name)).map(renderSource)}</div>
       </section>)}
+      {availableSources.filter(name => !PROVIDER_GROUPS.some(group => group.sources.includes(name))).length > 0 && <section className="provider-group">
+        <header className="provider-group-heading"><div><h2>Custom</h2><p>Providers loaded from your local booru configuration folder.</p></div><span>{availableSources.filter(name => !PROVIDER_GROUPS.some(group => group.sources.includes(name))).length} providers</span></header>
+        <div className="provider-grid">{availableSources.filter(name => !PROVIDER_GROUPS.some(group => group.sources.includes(name))).map(renderSource)}</div>
+      </section>}
     </section>
   </>;
 }

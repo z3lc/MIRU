@@ -21,10 +21,6 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
 
                 <section className="settings-card">
                   <h2>Rating preferences</h2>
-                  <p>
-                    Keep adult content disabled unless you explicitly enable it.
-                  </p>
-
                   <SettingRow
                     title="Enable NSFW posts"
                     description="Allow adult-rated content in search results."
@@ -72,7 +68,7 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
                     {settings.blacklistedTags.map(tag => (
                       <span className="blacklist-tag" key={tag}>
                         {tag}
-                        <button onClick={() => removeBlacklistedTag(tag)}>
+                        <button type="button" aria-label={`Remove ${tag} from blacklist`} title="Remove tag" onClick={() => removeBlacklistedTag(tag)}>
                           ×
                         </button>
                       </span>
