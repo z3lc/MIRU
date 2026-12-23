@@ -160,7 +160,7 @@ export function ImageViewer({
   return (
     <div className="viewer" onClick={closeViewer}>
       <button className="viewer-dismiss" type="button" onClick={closeViewer} aria-label="Close preview" title="Close preview (Esc)">
-        <X aria-hidden="true" />
+        <span className="miru-symbol" aria-hidden="true">close</span>
       </button>
       <section
         className="viewer-panel"
@@ -221,17 +221,17 @@ export function ImageViewer({
             className={`viewer-action-favourite ${favourite ? "saved" : ""}`}
             onClick={() => toggleFavourite(selected)}
           >
-            <Heart aria-hidden="true" />
+            <span className="miru-symbol" aria-hidden="true">favorite</span>
             {favourite ? "Favourited" : "Favourite"}
           </button>
           {selected.source !== "Wallpaper Engine" && (
             <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}>
-              <CloudUpload aria-hidden="true" />
+              <span className="miru-symbol" aria-hidden="true">cloud_upload</span>
               Save to PhotoPrism
             </button>
           )}
           <a className="viewer-source-link" href={selected.postUrl} target="_blank" rel="noreferrer">
-            <ExternalLink aria-hidden="true" />
+            <span className="miru-symbol" aria-hidden="true">open_in_new</span>
             View source
           </a>
         </div>
