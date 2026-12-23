@@ -1433,7 +1433,7 @@ fn read_cache(path: &std::path::Path) -> Option<SearchResult> {
 
 let version = cached["version"].as_u64()?;
 
-if version != 6 {
+if version != 7 {
     return None;
 }
 
@@ -1443,7 +1443,9 @@ let saved_at = cached["savedAt"].as_u64()?;
         .ok()?
         .as_secs();
 
-if now.saturating_sub(saved_at) > 24 * 60 * 60 {
+let partial = cached["result"]["errors"].as_array().map(|errors| !errors.is_empty()).unwrap_or(false);
+    let max_age = if partial { 30 } else { 60 * 60 };
+    if now.saturating_sub(saved_at) > max_age {
         let _ = std::fs::remove_file(path);
         return None;
     }
@@ -1458,7 +1460,7 @@ fn write_cache(path: &std::path::Path, result: &SearchResult) {
         .as_secs();
 
 let cached = serde_json::json!({
-    "version": 6,
+    "version": 7,
     "savedAt": saved_at,
     "result": result,
 });
@@ -1626,8 +1628,8 @@ let responses = futures_util::future::join_all(
     let result = SearchResult { posts, errors, pagination: SearchPagination { page, total_pages, has_more, has_results, end_reached } };
     trace_duplicate_posts("rust-combined-results", &source, &tags, page, &result.posts);
 
-    // 6. Cache only completely successful searches.
-    if result.errors.is_empty() && cache_size_mb > 0 {
+    // Cache partial results briefly so an unavailable provider is not hammered on every repeat search.
+    if cache_size_mb > 0 {
         if let Some(directory) = &cache_dir {
             let filename = cache_filename(&source, &tags, page, &source_options, nsfw);
             let path = directory.join(filename);
