@@ -236,7 +236,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
         isLocalFavourite ? (
           <video
             className="gallery-image"
-            src={src}
+            src={inViewport ? src : undefined}
             muted loop playsInline
             preload={hovered && inViewport ? "auto" : "none"}
             autoPlay={hovered && inViewport}
@@ -244,7 +244,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
           />
         ) : (
           <>
-            <img className="gallery-image" src={preview} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />
+            <img className="gallery-image" src={inViewport ? preview : undefined} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />
             {hovered && inViewport && !videoFailed && (
               <video
                 key={post.imageUrl}
@@ -259,7 +259,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
           </>
         )
       ) : isGif ? (
-        <img className="gallery-image" src={hovered && inViewport ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered && inViewport ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered && inViewport ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered && inViewport ? fullImage : preview, event)} />
+        <img className="gallery-image" src={inViewport ? (hovered ? fullImage : preview) : undefined} referrerPolicy={imageReferrerPolicy(hovered && inViewport ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered && inViewport ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered && inViewport ? fullImage : preview, event)} />
       ) : (
         <GalleryImage key={src} src={src} fallbackSources={[post.sampleUrl, post.imageUrl]} alt="" width={post.width} height={post.height} postId={post.id} />
       )}
