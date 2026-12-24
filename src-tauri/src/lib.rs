@@ -997,8 +997,7 @@ async fn autocomplete_tags(
             .error_for_status()
             .map_err(|error| format!("Gelbooru tag autocomplete returned an error: {error}"))?;
         let body = response.text().await
-            .map_err(|error| format!("Could not read Gelbooru tag suggestions: {error}"))?;
-        suggestions = parse_gelbooru_tag_suggestions(&body, &query)?;
+            .map_err(|error| format!("Could not read Gelbooru tag suggestions: {error}"))?;        suggestions = parse_gelbooru_tag_suggestions(&body, &query)?;
     } else if is_safebooru {
         // Safebooru's Gelbooru-style tag browser exposes prefix suggestions
         // as links on its tag-list page rather than a JSON autocomplete API.
@@ -1167,7 +1166,6 @@ fn provider_request_key(config: &booru_config::BooruConfig) -> String {
 
 fn provider_min_interval_ms(config: &booru_config::BooruConfig) -> u64 {
     config.rate_limit_ms
-    else { config.rate_limit_ms }
 }
 
 fn retry_after_seconds(headers: &reqwest::header::HeaderMap) -> Option<u64> {
@@ -1997,8 +1995,7 @@ let responses = futures_util::future::join_all(
         }
     }
 
-    let total_pages = if errors.is_empty() && provider_pages.len() == source_count && provider_pages.iter().all(|p| p.total_pages.is_some()) {
-        provider_pages.iter().filter_map(|p| p.total_pages).max()
+    let total_pages = if errors.is_empty() && provider_pages.len() == source_count && provider_pages.iter().all(|p| p.total_pages.is_some()) {        provider_pages.iter().filter_map(|p| p.total_pages).max()
     } else { None };
     let has_results = provider_pages.iter().any(|p| p.has_results);
     let has_more = total_pages.map(|total| page < total).unwrap_or_else(|| provider_pages.iter().any(|p| p.has_more));
