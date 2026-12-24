@@ -1324,8 +1324,8 @@ async fn fetch_source(
     let provider_key = provider_rate_limit_key(&config);
     let provider_lock = provider_request_lock(&provider_key).await;
     let _provider_guard = provider_lock.lock().await;
-    // Serialize requests per API host, but do not occupy a global request slot
-    // while waiting for that host's rate limit or cooldown.
+    // Serialize requests per provider family, but do not occupy a global request slot
+    // while waiting for that family's rate limit or cooldown.
     pace_provider(&provider_key, provider_min_interval_ms(&config)).await;
     static REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
     let permits = REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
@@ -1343,6 +1343,7 @@ async fn fetch_source(
             let server_delay = retry_after_seconds(response.headers());
             let retry_seconds = provider_rate_limit_delay(&provider_key, server_delay).await;
             set_provider_cooldown(&provider_key, std::time::Duration::from_secs(retry_seconds)).await;
+            log::warn!("[MIRU rate limit] source={} group={} cooldown={}s server_retry_after={:?}", source, provider_key, retry_seconds, server_delay);
             return Err(format!("Provider rate limit reached. MIRU will pause this API family for {retry_seconds} seconds."));
         }
         return Err(format!("Provider returned HTTP {status}."));
