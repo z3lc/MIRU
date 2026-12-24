@@ -31,6 +31,28 @@ type UnifiedSearchSession = {
 };
 
 
+function providerContributionWeight(post: BooruPost, query: string): number {
+  const tags = new Set(post.tags.map(tag => tag.toLowerCase()));
+  const terms = query.toLowerCase().split(/\\s+/).flatMap(raw => {
+    if (raw.startsWith("-")) return [];
+    const separator = raw.indexOf(":");
+    if (separator >= 0) {
+      const namespace = raw.slice(0, separator).replace(/^~/, "");
+      if (["rating", "order", "score", "id", "user", "source"].includes(namespace)) return [];
+      return [raw.slice(separator + 1).replace(/^~/, "")];
+    }
+    return [raw.replace(/^~/, "")];
+  }).filter(term => term.length > 1);
+  const relevance = terms.length
+    ? terms.filter(term => tags.has(term)).length / terms.length
+    : 0.5;
+  const pixels = Math.max(0, post.width * post.height);
+  const resolution = pixels > 0 ? Math.min(1, Math.log10(pixels) / 7.2) : 0.45;
+  const score = Math.min(1, Math.log1p(Math.max(0, post.score)) / Math.log(1001));
+  const utility = relevance * 0.65 + resolution * 0.2 + score * 0.15;
+  return utility >= 0.72 ? 2 : 1;
+}
+
 function setBounded<K, V>(cache: Map<K, V>, key: K, value: V, limit: number) {
   cache.delete(key);
   cache.set(key, value);
@@ -309,6 +331,12 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
               const post = provider.buffer.shift();
               if (!post) continue;
               pageState.posts.push(post);
+              // High-confidence, high-quality providers may contribute a second
+              // result in this round; every available provider still gets a turn.
+              if (providerContributionWeight(post, provider.query) === 2 && pageState.posts.length < VIRTUAL_PAGE_SIZE) {
+                const bonus = provider.buffer.shift();
+                if (bonus) pageState.posts.push(bonus);
+              }
               progressed = true;
             }
             rotation = (rotation + 1) % Math.max(1, session!.providers.length);
