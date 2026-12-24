@@ -1189,38 +1189,18 @@ async fn fetch_source(
     let cursor_key = format!("{source}:{provider_tags}");
     let mut params = adapter.query_params(&provider_tags, page, &options, nsfw);
     if adapter.is_sankaku() {
-        if page > 10 && !sankaku_cursors.lock().await.get(&cursor_key).is_some_and(|pages| pages.contains_key(&page)) {
-            return Err(format!("{} cannot safely rebuild a cursor that far ahead. Return to page 1 and continue in order.", source));
-        }
         if page == 1 {
             sankaku_cursors.lock().await.remove(&cursor_key);
         } else {
+            // The unified search coordinator always advances cursor providers in
+            // order. Never recursively replay pages here: a missing token means
+            // the session is stale and must be rebuilt from page 1 by the caller.
             let cursor = sankaku_cursors.lock().await.get(&cursor_key)
-                .and_then(|pages| pages.get(&page).cloned());
-            let cursor = match cursor {
-                Some(cursor) => cursor,
-                None => {
-                    // Cursor APIs cannot seek to an arbitrary page. If a tab was
-                    // restored after an app restart (or its cursor history was
-                    // evicted), rebuild the missing chain from the nearest earlier
-                    // page instead of surfacing a false pagination error.
-                    Box::pin(fetch_source(
-                        client,
-                        source,
-                        tags,
-                        page.saturating_sub(1),
-                        options.clone(),
-                        nsfw,
-                        config_dir,
-                    )).await?;
-                    sankaku_cursors.lock().await.get(&cursor_key)
-                        .and_then(|pages| pages.get(&page).cloned())
-                        .ok_or_else(|| format!(
-                            "{} could not rebuild the cursor for page {}. Try returning to page 1.",
-                            source, page
-                        ))?
-                }
-            };
+                .and_then(|pages| pages.get(&page).cloned())
+                .ok_or_else(|| format!(
+                    "{}'s cursor expired or is unavailable for page {}. Restart this search from page 1.",
+                    source, page
+                ))?;
             params.push(("next".into(), cursor));
         }
     }
