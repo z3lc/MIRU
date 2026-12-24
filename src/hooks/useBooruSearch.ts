@@ -11,6 +11,33 @@ function readStored<T>(key: string, fallback: T): T {
 const MAX_CACHED_SEARCH_VIEWS = 3;
 const MAX_CACHED_SEARCH_PAGES = 2;
 
+function interleaveProviderResults(results: Array<{ posts: BooruPost[] }>, page: number, nsfw: boolean): BooruPost[] {
+  const queues = results.map(result => result.posts);
+  const positions = queues.map(() => 0);
+  const seen = new Set<string>();
+  const merged: BooruPost[] = [];
+  if (queues.length === 0) return merged;
+  // Rotate the starting provider each page so the first configured source does
+  // not always win ties. Each source contributes one result per round.
+  const start = (Math.max(1, page) - 1) % queues.length;
+  let remaining = true;
+  while (remaining) {
+    remaining = false;
+    for (let offset = 0; offset < queues.length; offset++) {
+      const index = (start + offset) % queues.length;
+      const post = queues[index][positions[index]++];
+      if (!post) continue;
+      remaining = true;
+      if (!nsfw && !["g", "s", "safe"].includes(post.rating?.toLowerCase())) continue;
+      const key = postKey(post);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(post);
+    }
+  }
+  return merged;
+}
+
 function setBounded<K, V>(cache: Map<K, V>, key: K, value: V, limit: number) {
   cache.delete(key);
   cache.set(key, value);
@@ -231,42 +258,74 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       const tagCount = !showFollowing && !showForYou && submittedQuery.trim() ? submittedQuery.trim().split(/[\s,]+/).filter(Boolean).length : 0;
       const sourcesToSearch = selectedSources.filter(name => !(name === "Danbooru" && tagCount > 2));
       if (sourcesToSearch.length === 0) { processedRevision.current = searchRevision; setPosts([]); setErrors([]); setLoading(false); navigationLock.current = false; return; }
-      const results = await Promise.all(sourcesToSearch.flatMap(name => activeQueries.map(search => searchBoorus(name, search, page, settings.cacheSizeMb, settings.sourceOptions, settings.nsfw))));
+      const taskSpecs = sourcesToSearch.flatMap(name => activeQueries.map(search => ({ name, search })));
+      const resultsByIndex: Array<Awaited<ReturnType<typeof searchBoorus>> | null> = taskSpecs.map(() => null);
+      let cutoffReached = false;
+      const publish = (final: boolean) => {
         if (cancelled) return;
-        processedRevision.current = searchRevision;
-        let found = results.flatMap(result => result.posts);
-        const resultErrors = results.flatMap(result => result.errors);
-        // A provider can return an empty page after a full preceding page. Clamp to the
-        // last reachable page and remember the end so it cannot be requested repeatedly.
-        if (page > 1 && found.length === 0 && resultErrors.length === 0) {
+        const completed = resultsByIndex.filter((result): result is Awaited<ReturnType<typeof searchBoorus>> => result !== null);
+        const found = interleaveProviderResults(completed, page, settings.nsfw);
+        const resultErrors = completed.flatMap(result => result.errors);
+        const metadata = completed.map(result => result.pagination);
+        const allDone = completed.length === taskSpecs.length;
+        if (final && allDone && page > 1 && found.length === 0 && resultErrors.length === 0) {
           const prior = pageCache.current.get(identity)?.get(page - 1);
           if (prior) {
             const capped = { ...prior, pagination: { ...prior.pagination, hasMore: false, endReached: true } };
             pageCache.current.get(identity)?.set(page - 1, capped);
             setPage(page - 1); setPosts(capped.posts); setErrors([]); setPagination(capped.pagination);
             setKnownPages(current => current.filter(value => value < page));
-            setLoading(false); navigationLock.current = false; return;
+            setLoading(false); navigationLock.current = false;
+            return;
           }
         }
-        const seen = new Set<string>();
-        found = found.filter(post => {
-          const key = postKey(post);
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return settings.nsfw || ["g", "s", "safe"].includes(post.rating?.toLowerCase());
-        });
-        const metadata = results.map(result => result.pagination);
-        const exact = resultErrors.length === 0 && metadata.length > 0 && metadata.every(item => item.totalPages !== undefined) ? Math.min(...metadata.map(item => item.totalPages!)) : undefined;
+        const exact = allDone && resultErrors.length === 0 && taskSpecs.length === 1 && metadata[0]?.totalPages !== undefined
+          ? metadata[0].totalPages : undefined;
         const nextPagination: SearchPagination = {
-          page, ...(exact !== undefined ? { totalPages: exact } : {}),
+          page,
+          ...(exact !== undefined ? { totalPages: exact } : {}),
           hasResults: found.length > 0,
-          hasMore: exact !== undefined ? page < exact : metadata.some(item => item.hasMore),
-          endReached: resultErrors.length === 0 && metadata.length > 0 && metadata.every(item => item.endReached),
+          hasMore: !allDone || metadata.some(item => item.hasMore),
+          endReached: allDone && resultErrors.length === 0 && metadata.length > 0 && metadata.every(item => item.endReached),
         };
-        setPosts(found); setErrors(resultErrors); setPagination(nextPagination);
+        setPosts(found);
+        setErrors(resultErrors);
+        setPagination(nextPagination);
         if (found.length) setKnownPages(current => current.includes(page) ? current : [...current, page].sort((a, b) => a - b));
-        const bucket = pageCache.current.get(identity) ?? new Map();
-        setBounded(bucket, page, { posts: found, errors: resultErrors, pagination: nextPagination }, MAX_CACHED_SEARCH_PAGES); setBounded(pageCache.current, identity, bucket, MAX_CACHED_SEARCH_VIEWS);
+        if (final && allDone && resultErrors.length === 0) {
+          const bucket = pageCache.current.get(identity) ?? new Map();
+          setBounded(bucket, page, { posts: found, errors: [], pagination: nextPagination }, MAX_CACHED_SEARCH_PAGES);
+          setBounded(pageCache.current, identity, bucket, MAX_CACHED_SEARCH_VIEWS);
+        }
+      };
+      const tasks = taskSpecs.map(async (spec, index) => {
+        try {
+          resultsByIndex[index] = await searchBoorus(spec.name, spec.search, page, settings.cacheSizeMb, settings.sourceOptions, settings.nsfw);
+        } catch (error) {
+          resultsByIndex[index] = {
+            posts: [],
+            errors: [`${spec.name}: ${error instanceof Error ? error.message : String(error)}`],
+            pagination: emptyPagination(page),
+          };
+        }
+        if (cutoffReached && !cancelled) publish(resultsByIndex.every(result => result !== null));
+        return resultsByIndex[index]!;
+      });
+      const allResults = Promise.all(tasks);
+      let cutoffTimer: number | undefined;
+      const cutoff = new Promise<void>(resolve => { cutoffTimer = window.setTimeout(resolve, 900); });
+      await Promise.race([allResults.then(() => undefined), cutoff]);
+      if (cutoffTimer !== undefined) window.clearTimeout(cutoffTimer);
+      if (cancelled) return;
+      cutoffReached = true;
+      processedRevision.current = searchRevision;
+      publish(resultsByIndex.every(result => result !== null));
+      setLoading(false);
+      navigationLock.current = false;
+      // Late providers join the visible page, but incomplete pages are never cached.
+      void allResults.then(() => {
+        if (!cancelled) publish(true);
+      });
       } catch (error) {
         if (!cancelled) { processedRevision.current = searchRevision; console.error("MIRU search failed:", error); setErrors(["Search failed. Check the app console for details."]); setPagination(emptyPagination(page)); }
       } finally {
