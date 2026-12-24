@@ -26,6 +26,7 @@ mod photoprism_filename;
 mod wireguard;
 mod steam_workshop;
 mod booru_config;
+mod booru_adapters;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
