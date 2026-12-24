@@ -25,7 +25,7 @@ function observeGalleryImage(element: Element, onVisibilityChange: (visible: boo
   if (!galleryImageObserver) {
     galleryImageObserver = new IntersectionObserver(entries => {
       for (const entry of entries) galleryImageSubscribers.get(entry.target)?.(entry.isIntersecting);
-    }, { rootMargin: "900px 0px" });
+    }, { rootMargin: "300px 0px" });
   }
   galleryImageSubscribers.set(element, onVisibilityChange);
   galleryImageObserver.observe(element);
@@ -234,17 +234,17 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
     >
       {isVideo ? (
         isLocalFavourite ? (
-          <video
+          {inViewport && <video
             className="gallery-image"
-            src={inViewport ? src : undefined}
+            src={src}
             muted loop playsInline
-            preload={hovered && inViewport ? "auto" : "none"}
-            autoPlay={hovered && inViewport}
+            preload={hovered ? "auto" : "none"}
+            autoPlay={hovered}
             onTimeUpdate={handleVideoTimeUpdate}
-          />
+          />}
         ) : (
           <>
-            <img className="gallery-image" src={inViewport ? preview : undefined} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />
+            {inViewport && <img className="gallery-image" src={preview} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />}
             {hovered && inViewport && !videoFailed && (
               <video
                 key={post.imageUrl}
@@ -259,7 +259,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
           </>
         )
       ) : isGif ? (
-        <img className="gallery-image" src={inViewport ? (hovered ? fullImage : preview) : undefined} referrerPolicy={imageReferrerPolicy(hovered && inViewport ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered && inViewport ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered && inViewport ? fullImage : preview, event)} />
+        {inViewport && <img className="gallery-image" src={hovered ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered ? fullImage : preview, event)} />}
       ) : (
         <GalleryImage key={src} src={src} fallbackSources={[post.sampleUrl, post.imageUrl]} alt="" width={post.width} height={post.height} postId={post.id} />
       )}
@@ -281,6 +281,7 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
   const activeSrc = candidates[sourceIndex] ?? src;
   const [imageState, setImageState] = useState<{ src: string; status: "loaded" | "failed" } | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [inViewport, setInViewport] = useState(false);
   const latestCurrentSrc = useRef("");
   const loaded = imageState?.src === activeSrc && imageState.status === "loaded";
@@ -293,31 +294,32 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
   }, [src]);
 
   useEffect(() => {
-    const image = imageRef.current;
-    if (!image) return;
-    return observeGalleryImage(image, setInViewport);
+    const frame = frameRef.current;
+    if (!frame) return;
+    return observeGalleryImage(frame, setInViewport);
   }, []);
 
   useEffect(() => {
     const mountedNode = imageRef.current;
+    if (!mountedNode) return;
     logGalleryImageDiagnostic("image-mounted", {
       postId,
       instanceId,
       imageUrl: activeSrc,
-      currentSrc: mountedNode?.currentSrc ?? "",
-      domNodeConnected: mountedNode?.isConnected ?? false,
+      currentSrc: mountedNode.currentSrc,
+      domNodeConnected: mountedNode.isConnected,
     });
     return () => {
       logGalleryImageDiagnostic("image-unmounted", {
         postId,
         instanceId,
         imageUrl: activeSrc,
-        currentSrc: mountedNode?.currentSrc || latestCurrentSrc.current,
-        domNodeConnected: mountedNode?.isConnected ?? false,
-        cleanupKind: mountedNode?.isConnected ? "effect cleanup; DOM node remains connected" : "DOM node removed",
+        currentSrc: mountedNode.currentSrc || latestCurrentSrc.current,
+        domNodeConnected: mountedNode.isConnected,
+        cleanupKind: mountedNode.isConnected ? "effect cleanup; DOM node remains connected" : "DOM node removed",
       });
     };
-  }, []);
+  }, [activeSrc, inViewport, instanceId, postId]);
 
   useEffect(() => {
     logGalleryImageDiagnostic("loading-state", { postId, instanceId, imageUrl: activeSrc, status, sourceIndex });
@@ -393,8 +395,8 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
   }
 
   return (
-    <div className={`gallery-image-frame ${failed ? "image-failed" : ""}`} style={{ aspectRatio: width > 0 && height > 0 ? `${width} / ${height}` : undefined }}>
-      {!failed && <img ref={imageRef} className="gallery-image" src={inViewport ? activeSrc : undefined} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
+    <div ref={frameRef} className={`gallery-image-frame ${failed ? "image-failed" : ""}`} style={{ aspectRatio: width > 0 && height > 0 ? `${width} / ${height}` : undefined }}>
+      {!failed && inViewport && <img ref={imageRef} className="gallery-image" src={activeSrc} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
       {failed && <span className="image-error">Image unavailable</span>}
     </div>
   );
