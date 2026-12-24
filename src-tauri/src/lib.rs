@@ -120,6 +120,33 @@ fn inspect_legacy_local_storage() -> Result<Value, String> {
 }
 
 #[cfg(test)]
+mod provider_rate_limit_tests {
+    use super::*;
+    #[test]
+    fn sankaku_boards_share_a_conservative_request_lane() {
+        let sankaku = booru_config::load("Sankaku Complex", None).unwrap();
+        let idol = booru_config::load("Idol Complex", None).unwrap();
+        assert_ne!(sankaku.base_url, idol.base_url);
+        assert_eq!(provider_rate_limit_key(&sankaku), provider_rate_limit_key(&idol));
+        assert!(provider_min_interval_ms(&sankaku) >= 3_000);
+        assert!(provider_min_interval_ms(&idol) >= 3_000);
+    }
+    #[test]
+    fn retry_after_header_is_parsed() {
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert(reqwest::header::RETRY_AFTER, "45".parse().unwrap());
+        assert_eq!(retry_after_seconds(&headers), Some(45));
+    }
+    #[test]
+    fn sankaku_reset_header_is_parsed_as_unix_time() {
+        let mut headers = reqwest::header::HeaderMap::new();
+        let reset = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() + 90;
+        headers.insert("x-ratelimit-reset", reset.to_string().parse().unwrap());
+        assert_eq!(retry_after_seconds(&headers), Some(90));
+    }
+}
+
+#[cfg(test)]
 fn selected_legacy_data(sources: &[(&str, &serde_json::Map<String, Value>)], selected: &[String]) -> serde_json::Map<String, Value> {
     let mut data = serde_json::Map::new();
     for (id, source_data) in sources {
@@ -694,10 +721,10 @@ async fn count_tag_query(client: &Client, config: &booru_config::BooruConfig, so
         }
     }
 
-    let provider_key = config.base_url.to_ascii_lowercase();
+    let provider_key = provider_rate_limit_key(&config);
     let provider_lock = provider_request_lock(&provider_key).await;
     let _provider_guard = provider_lock.lock().await;
-    pace_provider(&provider_key, config.rate_limit_ms).await;
+    pace_provider(&provider_key, provider_min_interval_ms(&config)).await;
     let response = match request.send().await {
         Ok(response) if response.status().is_success() => response,
         Ok(response) => {
@@ -860,7 +887,7 @@ async fn autocomplete_tags(
     let wireguard = app.state::<wireguard::WireGuardManager>();
     let client = manager.build_booru_client(&wireguard)?;
     let mut suggestions = Vec::new();
-    let provider_key = config.base_url.to_ascii_lowercase();
+    let provider_key = provider_rate_limit_key(&config);
     let provider_lock = provider_request_lock(&provider_key).await;
     let _provider_guard = provider_lock.lock().await;
     pace_provider(&provider_key, if config.adapter == "booru_on_rails" { 1000 } else { config.rate_limit_ms }).await;
@@ -1110,6 +1137,49 @@ async fn autocomplete_tags(
 }
 
 
+fn provider_rate_limit_key(config: &booru_config::BooruConfig) -> String {
+    // Separate API hosts, but one conservative lane for the Sankaku family.
+    if config.adapter == "sankaku" { "sankaku-family".into() }
+    else { config.base_url.to_ascii_lowercase() }
+}
+
+fn provider_min_interval_ms(config: &booru_config::BooruConfig) -> u64 {
+    if config.adapter == "sankaku" { config.rate_limit_ms.max(3_000) }
+    else { config.rate_limit_ms }
+}
+
+fn retry_after_seconds(headers: &reqwest::header::HeaderMap) -> Option<u64> {
+    if let Some(seconds) = headers.get(reqwest::header::RETRY_AFTER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<u64>().ok()) {
+        return Some(seconds.clamp(1, 900));
+    }
+    // Sankaku clients have observed X-RateLimit-Reset as a Unix timestamp.
+    let reset = headers.get("x-ratelimit-reset")
+        .or_else(|| headers.get("x-rate-limit-reset"))
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<u64>().ok())?;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs();
+    let reset_seconds = if reset > 1_000_000_000_000 { reset / 1000 } else { reset };
+    Some(reset_seconds.saturating_sub(now).clamp(1, 900))
+}
+
+fn provider_rate_limit_strikes() -> &'static tokio::sync::Mutex<std::collections::HashMap<String, u32>> {
+    static STRIKES: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, u32>>> = std::sync::OnceLock::new();
+    STRIKES.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+async fn provider_rate_limit_delay(source_key: &str, server_delay: Option<u64>) -> u64 {
+    let mut strikes = provider_rate_limit_strikes().lock().await;
+    let count = strikes.entry(source_key.to_string()).or_insert(0);
+    *count = count.saturating_add(1);
+    let fallback = 60_u64.saturating_mul(1_u64 << (*count).saturating_sub(1).min(4)).min(900);
+    server_delay.unwrap_or(fallback).clamp(1, 900)
+}
+
+async fn clear_provider_rate_limit_strikes(source_key: &str) {
+    provider_rate_limit_strikes().lock().await.remove(source_key);
+}
 async fn provider_request_lock(source_key: &str) -> std::sync::Arc<tokio::sync::Mutex<()>> {
     static PROVIDER_LOCKS: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<tokio::sync::Mutex<()>>>>> = std::sync::OnceLock::new();
     let locks = PROVIDER_LOCKS.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
@@ -1251,12 +1321,12 @@ async fn fetch_source(
         request = request.header(reqwest::header::REFERER, format!("{base}/"));
     }
 
-    let provider_key = config.base_url.to_ascii_lowercase();
+    let provider_key = provider_rate_limit_key(&config);
     let provider_lock = provider_request_lock(&provider_key).await;
     let _provider_guard = provider_lock.lock().await;
     // Serialize requests per API host, but do not occupy a global request slot
     // while waiting for that host's rate limit or cooldown.
-    pace_provider(&provider_key, config.rate_limit_ms).await;
+    pace_provider(&provider_key, provider_min_interval_ms(&config)).await;
     static REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
     let permits = REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
     let _permit = permits.acquire().await.map_err(|_| "Provider request queue is unavailable.".to_string())?;
@@ -1270,18 +1340,15 @@ async fn fetch_source(
         if status.as_u16() == 401 { return Err("Authentication failed. Check the saved credentials and provider access settings.".into()); }
         if status.as_u16() == 403 { return Err("Provider denied access. Check authentication and User-Agent requirements.".into()); }
         if status.as_u16() == 429 || (source == "e621" && status.as_u16() == 503) {
-            let retry_seconds = response.headers()
-                .get(reqwest::header::RETRY_AFTER)
-                .and_then(|value| value.to_str().ok())
-                .and_then(|value| value.parse::<u64>().ok())
-                .unwrap_or(30)
-                .clamp(1, 900);
+            let server_delay = retry_after_seconds(response.headers());
+            let retry_seconds = provider_rate_limit_delay(&provider_key, server_delay).await;
             set_provider_cooldown(&provider_key, std::time::Duration::from_secs(retry_seconds)).await;
-            return Err(format!("Provider rate limit reached. MIRU will pause requests to this source for {retry_seconds} seconds."));
+            return Err(format!("Provider rate limit reached. MIRU will pause this API family for {retry_seconds} seconds."));
         }
         return Err(format!("Provider returned HTTP {status}."));
     }
 
+    clear_provider_rate_limit_strikes(&provider_key).await;
     let status = response.status();
     // A number of booru APIs expose their result count as a response header
     // even when their JSON payload has no pagination metadata.
@@ -1637,10 +1704,10 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
         request = request.header(reqwest::header::REFERER, format!("{}/", config.base_url));
     }
 
-    let provider_key = config.base_url.to_ascii_lowercase();
+    let provider_key = provider_rate_limit_key(&config);
     let provider_lock = provider_request_lock(&provider_key).await;
     let _provider_guard = provider_lock.lock().await;
-    pace_provider(&provider_key, config.rate_limit_ms).await;
+    pace_provider(&provider_key, provider_min_interval_ms(&config)).await;
     let response = request.send().await
         .map_err(|_| "Network request failed. Check your connection.".to_string())?;
     let status = response.status();
