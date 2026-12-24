@@ -8,8 +8,8 @@ function readStored<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; }
   catch { return fallback; }
 }
-const MAX_CACHED_SEARCH_VIEWS = 8;
-const MAX_CACHED_SEARCH_PAGES = 5;
+const MAX_CACHED_SEARCH_VIEWS = 3;
+const MAX_CACHED_SEARCH_PAGES = 2;
 
 function setBounded<K, V>(cache: Map<K, V>, key: K, value: V, limit: number) {
   cache.delete(key);
