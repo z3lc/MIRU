@@ -31,33 +31,6 @@ type UnifiedSearchSession = {
 };
 
 
-function interleaveProviderResults(results: Array<{ posts: BooruPost[] }>, page: number, nsfw: boolean): BooruPost[] {
-  const queues = results.map(result => result.posts);
-  const positions = queues.map(() => 0);
-  const seen = new Set<string>();
-  const merged: BooruPost[] = [];
-  if (queues.length === 0) return merged;
-  // Rotate the starting provider each page so the first configured source does
-  // not always win ties. Each source contributes one result per round.
-  const start = (Math.max(1, page) - 1) % queues.length;
-  let remaining = true;
-  while (remaining) {
-    remaining = false;
-    for (let offset = 0; offset < queues.length; offset++) {
-      const index = (start + offset) % queues.length;
-      const post = queues[index][positions[index]++];
-      if (!post) continue;
-      remaining = true;
-      if (!nsfw && !["g", "s", "safe"].includes(post.rating?.toLowerCase())) continue;
-      const key = postKey(post);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      merged.push(post);
-    }
-  }
-  return merged;
-}
-
 function setBounded<K, V>(cache: Map<K, V>, key: K, value: V, limit: number) {
   cache.delete(key);
   cache.set(key, value);
@@ -274,10 +247,14 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     if (!warpInitialised || (settings.warpEnabled && !isIos() && !warpConnected)) { setLoading(false); navigationLock.current = false; return; }
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      const cachedSession = sessionCache.current.get(identity);
-      const taskSpecs = sourcesToSearchForSession();
-      if (!activeQueries.length || !activeQueries[0] || !selectedSources.length || taskSpecs.length === 0) {
+      const tagCount = !showFollowing && !showForYou && submittedQuery.trim()
+        ? submittedQuery.trim().split(/[\\s,]+/).filter(Boolean).length : 0;
+      const invalidDanbooru = selectedSources.length === 1 && selectedSources[0] === "Danbooru" && tagCount > 2;
+      const sourcesToSearch = selectedSources.filter(name => !(name === "Danbooru" && tagCount > 2));
+      const taskSpecs = sourcesToSearch.flatMap(name => activeQueries.map(search => ({ name, search })));
+      if (!activeQueries.length || !activeQueries[0] || !selectedSources.length || taskSpecs.length === 0 || invalidDanbooru) {
         processedRevision.current = searchRevision;
+        if (invalidDanbooru) setValidationMessage("Danbooru only supports searches with 2 or fewer tags.");
         setLoading(false);
         navigationLock.current = false;
         return;
@@ -298,21 +275,8 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
         setBounded(sessionCache.current, identity, session, MAX_CACHED_SEARCH_VIEWS);
       }
 
-      const tagCount = !showFollowing && !showForYou && submittedQuery.trim()
-        ? submittedQuery.trim().split(/[\\s,]+/).filter(Boolean).length : 0;
-      const invalidDanbooru = selectedSources.length === 1 && selectedSources[0] === "Danbooru" && tagCount > 2;
-      if (invalidDanbooru) {
-        processedRevision.current = searchRevision;
-        setPosts([]);
-        setErrors([]);
-        setValidationMessage("Danbooru only supports searches with 2 or fewer tags.");
-        setLoading(false);
-        navigationLock.current = false;
-        return;
-      }
-
       const publishPage = (virtualPage: number, pageState: VirtualPage, final: boolean) => {
-        session!.pages.set(virtualPage, pageState);
+        if (final) session!.pages.set(virtualPage, pageState);
         if (!cancelled && virtualPage === page) {
           setPosts([...pageState.posts]);
           setErrors([...pageState.errors]);
@@ -486,9 +450,6 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
 
-    function sourcesToSearchForSession() {
-      return sourcesToSearch.flatMap(name => activeQueries.map(search => ({ name, search })));
-    }
   }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.blacklistedTags, settings.cacheSizeMb, settings.sourceOptions, settings.warpEnabled, showForYou, showFollowing, followedArtists.join("\\u0000"), activeQueries.join("\\u0000"), selectedSources.join("\\u0000"), warpInitialised, warpConnected, onSearchStart]);
 
 
