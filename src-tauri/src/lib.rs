@@ -1270,8 +1270,14 @@ async fn fetch_source(
         if status.as_u16() == 401 { return Err("Authentication failed. Check the saved credentials and provider access settings.".into()); }
         if status.as_u16() == 403 { return Err("Provider denied access. Check authentication and User-Agent requirements.".into()); }
         if status.as_u16() == 429 || (source == "e621" && status.as_u16() == 503) {
-            set_provider_cooldown(&provider_key, std::time::Duration::from_secs(30)).await;
-            return Err("Provider rate limit reached. MIRU will pause requests to this source for 30 seconds.".into());
+            let retry_seconds = response.headers()
+                .get(reqwest::header::RETRY_AFTER)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.parse::<u64>().ok())
+                .unwrap_or(30)
+                .clamp(1, 900);
+            set_provider_cooldown(&provider_key, std::time::Duration::from_secs(retry_seconds)).await;
+            return Err(format!("Provider rate limit reached. MIRU will pause requests to this source for {retry_seconds} seconds."));
         }
         return Err(format!("Provider returned HTTP {status}."));
     }
