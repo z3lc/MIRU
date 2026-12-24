@@ -1319,6 +1319,12 @@ async fn fetch_source(
     }
 
     let status = response.status();
+    // A number of booru APIs expose their result count as a response header
+    // even when their JSON payload has no pagination metadata.
+    let header_total_count = response.headers()
+        .get("x-total-count")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse::<u64>().ok());
     let content_type = response
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
@@ -1365,6 +1371,10 @@ async fn fetch_source(
             .map(|total| ((total + config.page_size as u64 - 1) / config.page_size as u64).min(u32::MAX as u64) as u32),
         _ => None,
     };
+    let total_pages = total_pages.or_else(|| header_total_count.map(|total| {
+        ((total + config.page_size as u64 - 1) / config.page_size as u64)
+            .clamp(1, u32::MAX as u64) as u32
+    }));
     let posts = if api_type == "bing" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
     let total_pages = if api_type == "bing" { Some(1) } else { total_pages };
     let limit = if api_type == "bing" { 8usize } else { config.page_size as usize };
