@@ -358,8 +358,10 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
           });
 
           let cutoffTimer: number | undefined;
+          let batchFinished = false;
+          const batchPromise = Promise.all(tasks).then(() => { batchFinished = true; });
           const cutoff = new Promise<void>(resolve => { cutoffTimer = window.setTimeout(resolve, 900); });
-          await Promise.race([Promise.all(tasks), cutoff]);
+          await Promise.race([batchPromise, cutoff]);
           if (cutoffTimer !== undefined) window.clearTimeout(cutoffTimer);
           drainBuffers();
           pageState.errors = session!.providers.flatMap(provider => provider.errors);
@@ -374,9 +376,14 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
           };
           pageState.pagination = interimPagination;
           // Publish after the short grace period. Slow providers can still fill
-          // the remaining slots below, without blocking the first visible results.
+          // the remaining slots below, without blocking interaction with the gallery.
           publishPage(virtualPage, pageState, false);
-          await Promise.all(tasks);
+          if (!batchFinished && !cancelled && virtualPage === page) {
+            processedRevision.current = searchRevision;
+            setLoading(false);
+            navigationLock.current = false;
+          }
+          await batchPromise;
           drainBuffers();
           pageState.errors = session!.providers.flatMap(provider => provider.errors);
           if (pageState.posts.length < VIRTUAL_PAGE_SIZE) {
