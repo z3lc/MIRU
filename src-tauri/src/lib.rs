@@ -1101,6 +1101,15 @@ async fn autocomplete_tags(
 }
 
 
+async fn provider_request_lock(source_key: &str) -> std::sync::Arc<tokio::sync::Mutex<()>> {
+    static PROVIDER_LOCKS: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<tokio::sync::Mutex<()>>>>> = std::sync::OnceLock::new();
+    let locks = PROVIDER_LOCKS.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let mut locks = locks.lock().await;
+    locks.entry(source_key.to_string())
+        .or_insert_with(|| std::sync::Arc::new(tokio::sync::Mutex::new(())))
+        .clone()
+}
+
 fn provider_cooldowns() -> &'static tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>> {
     static PROVIDER_COOLDOWNS: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
     PROVIDER_COOLDOWNS.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()))
@@ -1253,12 +1262,15 @@ async fn fetch_source(
         request = request.header(reqwest::header::REFERER, format!("{base}/"));
     }
 
+    let provider_key = config.base_url.to_ascii_lowercase();
+    let provider_lock = provider_request_lock(&provider_key).await;
+    let _provider_guard = provider_lock.lock().await;
+    // Serialize requests per API host, but do not occupy a global request slot
+    // while waiting for that host's rate limit or cooldown.
+    pace_provider(&provider_key, config.rate_limit_ms).await;
     static REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
     let permits = REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
     let _permit = permits.acquire().await.map_err(|_| "Provider request queue is unavailable.".to_string())?;
-    // Pace after acquiring a global slot so queued requests cannot bunch up and
-    // violate a provider's configured minimum interval when they are dispatched.
-    pace_provider(source, config.rate_limit_ms).await;
     let response = request
         .send()
         .await
@@ -1269,7 +1281,7 @@ async fn fetch_source(
         if status.as_u16() == 401 { return Err("Authentication failed. Check the saved credentials and provider access settings.".into()); }
         if status.as_u16() == 403 { return Err("Provider denied access. Check authentication and User-Agent requirements.".into()); }
         if status.as_u16() == 429 || (source == "e621" && status.as_u16() == 503) {
-            set_provider_cooldown(source, std::time::Duration::from_secs(30)).await;
+            set_provider_cooldown(&provider_key, std::time::Duration::from_secs(30)).await;
             return Err("Provider rate limit reached. MIRU will pause requests to this source for 30 seconds.".into());
         }
         return Err(format!("Provider returned HTTP {status}."));
