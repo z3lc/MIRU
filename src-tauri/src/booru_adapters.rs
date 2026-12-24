@@ -127,6 +127,9 @@ impl<'a> ProviderAdapter<'a> {
         // Only use a count header when the API did not provide its own total.
         let total_pages = if self.is_bing() {
             Some(1)
+        } else if self.is_sankaku() {
+            // Cursor feeds do not have a stable, seekable page count.
+            None
         } else {
             payload_total.or_else(|| header_total_count.map(|total| {
                 total.div_ceil(page_size).max(1).min(u32::MAX as u64) as u32
