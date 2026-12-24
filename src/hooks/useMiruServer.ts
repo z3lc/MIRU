@@ -140,6 +140,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
   const [lastSync,setLastSync]=useState<number|null>(null);
   const [error,setError]=useState("");
   const running=useRef(false);
+  const syncAgain=useRef(false);
   const syncTimer=useRef<number|null>(null);
   const onlineRef=useRef<boolean|null>(null);
   const urlRef=useRef(serverUrlState);
@@ -152,13 +153,15 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
 
   const sync=useCallback(async()=>{
     const base=urlRef.current;
-    if(!base||running.current) return;
+    if(!base) return;
+    if(running.current) { syncAgain.current=true; return; }
     running.current=true;
     try {
       let cursor=Number(localStorage.getItem("miru-server-cursor")||"0");
       let baseline=readBaseline();
       const firstSync=!localStorage.getItem("miru-server-initialised");
       let local=snapshot();
+      const localAtSyncStart={...local};
       const pending:{namespace:string;key:string;value:string;deleted:boolean}[]=[];
       if(!firstSync) {
         const keys=new Set([...Object.keys(baseline),...Object.keys(local)]);
@@ -195,8 +198,16 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
         for(const change of mergedUpload.changes) applyChange(change);
         local=snapshot();
       }
+      const latestLocal=snapshot();
+      const nextBaseline={...localAtSyncStart};
+      for(const change of remote) {
+        if(change.namespace!=="localstorage") continue;
+        const currentValue=latestLocal[change.key];
+        if(typeof change.value==="string" && currentValue===change.value) nextBaseline[change.key]=currentValue;
+        else if(change.deleted && currentValue===undefined) delete nextBaseline[change.key];
+      }
       localStorage.setItem("miru-server-cursor",String(nextCursor));
-      localStorage.setItem("miru-server-baseline",JSON.stringify(local));
+      localStorage.setItem("miru-server-baseline",JSON.stringify(nextBaseline));
       setLastSync(Date.now()); setError(""); setPaired(true); setOnline(true); onlineRef.current=true;
     } catch(reason) {
       const message=String(reason);
@@ -206,7 +217,13 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
       setError(message);
       if(onlineRef.current!==false) onUnavailable("MIRU-SERVER is unreachable. MIRU will keep retrying every 30 seconds.");
       onlineRef.current=false; setOnline(false);
-    } finally { running.current=false; }
+    } finally {
+      running.current=false;
+      if(syncAgain.current) {
+        syncAgain.current=false;
+        window.setTimeout(()=>void sync(),0);
+      }
+    }
   },[onUnavailable]);
 
   const probe=useCallback(async()=>{

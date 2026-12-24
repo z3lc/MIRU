@@ -21,15 +21,22 @@ export function useDownloads() {
   useEffect(() => { localStorage.setItem("miru-download-history", JSON.stringify(downloads)); }, [downloads]);
 
   useEffect(() => {
+    let cancelled = false;
     let unlisten: (() => void) | undefined;
     listen<{ path: string; downloaded: number; total: number | null }>("download-progress", event => {
       const { path, downloaded, total } = event.payload;
       setDownloads(current => current.map(item => item.path === path
         ? { ...item, downloadedBytes: downloaded, totalBytes: total }
         : item));
-    }).then(fn => { unlisten = fn; });
-    return () => unlisten?.();
-  }, []);
+    }).then(fn => {
+      if (cancelled) fn();
+      else unlisten = fn;
+    }).catch(error => console.warn("MIRU could not subscribe to download progress:", error));
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [setDownloads]);
 
   const dismissToast = useCallback((path: string) => setToastPaths(paths => paths.filter(item => item !== path)), []);
   return { downloads, setDownloads, toastDownloads: downloads.filter(item => toastPaths.includes(item.path)), dismissToast };

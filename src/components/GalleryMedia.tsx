@@ -14,6 +14,30 @@ let mediaViewportObserver: IntersectionObserver | null = null;
 const mediaViewportSubscribers = new Map<Element, (visible: boolean) => void>();
 const mediaDeactivationSubscribers = new Set<() => void>();
 const mediaOwnerDeactivation = new Map<symbol, () => void>();
+let galleryImageObserver: IntersectionObserver | null = null;
+const galleryImageSubscribers = new Map<Element, (visible: boolean) => void>();
+
+function observeGalleryImage(element: Element, onVisibilityChange: (visible: boolean) => void) {
+  if (typeof IntersectionObserver === "undefined") {
+    onVisibilityChange(true);
+    return () => {};
+  }
+  if (!galleryImageObserver) {
+    galleryImageObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) galleryImageSubscribers.get(entry.target)?.(entry.isIntersecting);
+    }, { rootMargin: "300px 0px" });
+  }
+  galleryImageSubscribers.set(element, onVisibilityChange);
+  galleryImageObserver.observe(element);
+  return () => {
+    galleryImageSubscribers.delete(element);
+    galleryImageObserver?.unobserve(element);
+    if (galleryImageSubscribers.size === 0) {
+      galleryImageObserver?.disconnect();
+      galleryImageObserver = null;
+    }
+  };
+}
 
 export function deactivateGalleryMediaPreviews() {
   for (const deactivate of mediaDeactivationSubscribers) deactivate();
@@ -210,17 +234,17 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
     >
       {isVideo ? (
         isLocalFavourite ? (
-          <video
+          inViewport ? <video
             className="gallery-image"
             src={src}
             muted loop playsInline
-            preload={hovered && inViewport ? "auto" : "metadata"}
-            autoPlay={hovered && inViewport}
+            preload={hovered ? "auto" : "none"}
+            autoPlay={hovered}
             onTimeUpdate={handleVideoTimeUpdate}
-          />
+          /> : null
         ) : (
           <>
-            <img className="gallery-image" src={preview} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />
+            {inViewport && <img className="gallery-image" src={preview} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />}
             {hovered && inViewport && !videoFailed && (
               <video
                 key={post.imageUrl}
@@ -235,7 +259,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
           </>
         )
       ) : isGif ? (
-        <img className="gallery-image" src={hovered && inViewport ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered && inViewport ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered && inViewport ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered && inViewport ? fullImage : preview, event)} />
+        inViewport ? <img className="gallery-image" src={hovered ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered ? fullImage : preview, event)} /> : null
       ) : (
         <GalleryImage key={src} src={src} fallbackSources={[post.sampleUrl, post.imageUrl]} alt="" width={post.width} height={post.height} postId={post.id} />
       )}
@@ -257,6 +281,8 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
   const activeSrc = candidates[sourceIndex] ?? src;
   const [imageState, setImageState] = useState<{ src: string; status: "loaded" | "failed" } | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [inViewport, setInViewport] = useState(false);
   const latestCurrentSrc = useRef("");
   const loaded = imageState?.src === activeSrc && imageState.status === "loaded";
   const failed = imageState?.src === activeSrc && imageState.status === "failed";
@@ -268,25 +294,32 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
   }, [src]);
 
   useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    return observeGalleryImage(frame, setInViewport);
+  }, []);
+
+  useEffect(() => {
     const mountedNode = imageRef.current;
+    if (!mountedNode) return;
     logGalleryImageDiagnostic("image-mounted", {
       postId,
       instanceId,
       imageUrl: activeSrc,
-      currentSrc: mountedNode?.currentSrc ?? "",
-      domNodeConnected: mountedNode?.isConnected ?? false,
+      currentSrc: mountedNode.currentSrc,
+      domNodeConnected: mountedNode.isConnected,
     });
     return () => {
       logGalleryImageDiagnostic("image-unmounted", {
         postId,
         instanceId,
         imageUrl: activeSrc,
-        currentSrc: mountedNode?.currentSrc || latestCurrentSrc.current,
-        domNodeConnected: mountedNode?.isConnected ?? false,
-        cleanupKind: mountedNode?.isConnected ? "effect cleanup; DOM node remains connected" : "DOM node removed",
+        currentSrc: mountedNode.currentSrc || latestCurrentSrc.current,
+        domNodeConnected: mountedNode.isConnected,
+        cleanupKind: mountedNode.isConnected ? "effect cleanup; DOM node remains connected" : "DOM node removed",
       });
     };
-  }, []);
+  }, [activeSrc, inViewport, instanceId, postId]);
 
   useEffect(() => {
     logGalleryImageDiagnostic("loading-state", { postId, instanceId, imageUrl: activeSrc, status, sourceIndex });
@@ -297,7 +330,7 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
     if (image?.complete && image.naturalWidth > 0) {
       setImageState({ src: activeSrc, status: "loaded" });
     }
-  }, [activeSrc]);
+  }, [activeSrc, inViewport]);
 
   function markLoaded(event: React.SyntheticEvent<HTMLImageElement>) {
     latestCurrentSrc.current = event.currentTarget.currentSrc;
@@ -362,8 +395,8 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
   }
 
   return (
-    <div className={`gallery-image-frame ${failed ? "image-failed" : ""}`} style={{ aspectRatio: width > 0 && height > 0 ? `${width} / ${height}` : undefined }}>
-      {!failed && <img key={activeSrc} ref={imageRef} className="gallery-image" src={activeSrc} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
+    <div ref={frameRef} className={`gallery-image-frame ${failed ? "image-failed" : ""}`} style={{ aspectRatio: width > 0 && height > 0 ? `${width} / ${height}` : undefined }}>
+      {!failed && inViewport && <img ref={imageRef} className="gallery-image" src={activeSrc} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
       {failed && <span className="image-error">Image unavailable</span>}
     </div>
   );
