@@ -1101,9 +1101,13 @@ async fn autocomplete_tags(
 }
 
 
-async fn set_provider_cooldown(source: &str, duration: std::time::Duration) {
+fn provider_cooldowns() -> &'static tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>> {
     static PROVIDER_COOLDOWNS: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
-    let cooldowns = PROVIDER_COOLDOWNS.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    PROVIDER_COOLDOWNS.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+async fn set_provider_cooldown(source: &str, duration: std::time::Duration) {
+    let cooldowns = provider_cooldowns();
     let until = std::time::Instant::now() + duration;
     let mut cooldowns = cooldowns.lock().await;
     let entry = cooldowns.entry(source.to_string()).or_insert(until);
@@ -1112,9 +1116,8 @@ async fn set_provider_cooldown(source: &str, duration: std::time::Duration) {
 
 async fn pace_provider(source: &str, interval_ms: u64) {
     static PROVIDER_NEXT: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
-    static PROVIDER_COOLDOWNS: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
     let next_requests = PROVIDER_NEXT.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
-    let cooldowns = PROVIDER_COOLDOWNS.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let cooldowns = provider_cooldowns();
     let now = std::time::Instant::now();
     let cooldown_until = cooldowns.lock().await.get(source).copied().unwrap_or(now);
     let delay = {
