@@ -726,8 +726,16 @@ async fn count_tag_query(client: &Client, config: &booru_config::BooruConfig, so
     let _provider_guard = provider_lock.lock().await;
     pace_provider(&provider_key, provider_min_interval_ms(&config)).await;
     let response = match request.send().await {
-        Ok(response) if response.status().is_success() => response,
+        Ok(response) if response.status().is_success() => {
+            clear_provider_rate_limit_strikes(&provider_key).await;
+            response
+        }
         Ok(response) => {
+            if response.status().as_u16() == 429 {
+                let delay = provider_rate_limit_delay(&provider_key, retry_after_seconds(response.headers())).await;
+                set_provider_cooldown(&provider_key, std::time::Duration::from_secs(delay)).await;
+                log::warn!("[MIRU rate limit] source={} group={} cooldown={}s endpoint=tag-count", source, provider_key, delay);
+            }
             #[cfg(debug_assertions)]
             eprintln!("[MIRU tag count] source={source} HTTP {}", response.status());
             cache.lock().await.insert(cache_key, (std::time::Instant::now(), None));
@@ -911,8 +919,14 @@ async fn autocomplete_tags(
             .header("platform", "web-app")
             .header(reqwest::header::ACCEPT, "application/json")
             .send().await
-            .map_err(|error| format!("{} tag autocomplete request failed: {error}", source))?
-            .error_for_status()
+            .map_err(|error| format!("{} tag autocomplete request failed: {error}", source))?;
+        if response.status().as_u16() == 429 {
+            let delay = provider_rate_limit_delay(&provider_key, retry_after_seconds(response.headers())).await;
+            set_provider_cooldown(&provider_key, std::time::Duration::from_secs(delay)).await;
+            log::warn!("[MIRU rate limit] source={} group={} cooldown={}s endpoint=autocomplete", source, provider_key, delay);
+            return Err(format!("{} is rate limited. MIRU will pause this API family for {} seconds.", source, delay));
+        }
+        let response = response.error_for_status()
             .map_err(|error| format!("{} tag autocomplete returned an error: {error}", source))?;
         let entries: Value = response.json().await
             .map_err(|error| format!("Could not read {} tag suggestions: {error}", source))?;
