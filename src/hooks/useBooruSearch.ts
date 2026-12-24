@@ -33,7 +33,7 @@ type UnifiedSearchSession = {
 
 function providerContributionWeight(post: BooruPost, query: string): number {
   const tags = new Set(post.tags.map(tag => tag.toLowerCase()));
-  const terms = query.toLowerCase().split(/\\s+/).flatMap(raw => {
+  const terms = query.toLowerCase().split(/\s+/).flatMap(raw => {
     if (raw.startsWith("-")) return [];
     const separator = raw.indexOf(":");
     if (separator >= 0) {
