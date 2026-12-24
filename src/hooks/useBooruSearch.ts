@@ -177,6 +177,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     setPagination(emptyPagination(1));
     sessionCache.current.clear();
     viewCache.current.clear();
+    restoreTargetPage.current = null;
   }, []);
 
   useEffect(() => {
@@ -205,7 +206,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     navigationLock.current = false;
     const cachedView = viewCache.current.get(identity);
     const restoredPage = restoreTargetPage.current;
-    const initialPage = Math.min(MAX_SESSION_PAGES, cachedView?.page ?? restoredPage ?? 1);
+    const initialPage = Math.min(MAX_SESSION_PAGES, restoredPage ?? cachedView?.page ?? 1);
     restoreTargetPage.current = null;
     const session = sessionCache.current.get(identity);
     const cachedPage = session?.pages.get(initialPage);
@@ -247,8 +248,9 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     if (!warpInitialised || (settings.warpEnabled && !isIos() && !warpConnected)) { setLoading(false); navigationLock.current = false; return; }
     let cancelled = false;
     const timer = window.setTimeout(async () => {
+      restoreTargetPage.current = null;
       const tagCount = !showFollowing && !showForYou && submittedQuery.trim()
-        ? submittedQuery.trim().split(/[\\s,]+/).filter(Boolean).length : 0;
+        ? submittedQuery.trim().split(/[\s,]+/).filter(Boolean).length : 0;
       const invalidDanbooru = selectedSources.length === 1 && selectedSources[0] === "Danbooru" && tagCount > 2;
       const sourcesToSearch = selectedSources.filter(name => !(name === "Danbooru" && tagCount > 2));
       const taskSpecs = sourcesToSearch.flatMap(name => activeQueries.map(search => ({ name, search })));
@@ -345,7 +347,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
                 provider.emptyPages = accepted === 0 ? provider.emptyPages + 1 : 0;
                 provider.exhausted = !result.pagination.hasMore || provider.emptyPages >= 3;
                 if (provider.emptyPages >= 3 && result.pagination.hasMore) {
-                  provider.errors.push(`${provider.source}: stopped after three consecutive empty result pages.`);
+                  provider.errors.push(`${provider.source}: stopped after three consecutive pages without new eligible results.`);
                 }
               }
             } catch (error) {
