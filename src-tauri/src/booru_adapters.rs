@@ -170,6 +170,35 @@ mod tests {
     }
 
     #[test]
+    fn every_builtin_provider_resolves_a_registered_adapter() {
+        for config in crate::booru_config::list(None).unwrap() {
+            ProviderAdapter::new(&config.name, &config)
+                .unwrap_or_else(|error| panic!("{}: {error}", config.name));
+        }
+    }
+
+    #[test]
+    fn wallhaven_adapter_preserves_search_options_and_safe_purity() {
+        let config = config("wallhaven", 24);
+        let adapter = ProviderAdapter::new("Wallhaven", &config).unwrap();
+        let options = std::collections::HashMap::from([
+            ("categories".to_string(), "010".to_string()),
+            ("purity".to_string(), "111".to_string()),
+            ("sorting".to_string(), "favorites".to_string()),
+            ("resolution".to_string(), "1920x1080".to_string()),
+            ("ratios".to_string(), "16x9".to_string()),
+            ("colors".to_string(), "12ab34".to_string()),
+        ]);
+        let params = adapter.query_params("anime landscape", 2, &options, false);
+        assert!(params.contains(&("purity".into(), "100".into())));
+        assert!(params.contains(&("categories".into(), "010".into())));
+        assert!(params.contains(&("sorting".into(), "favorites".into())));
+        assert!(params.contains(&("atleast".into(), "1920x1080".into())));
+        assert!(params.contains(&("ratios".into(), "16x9".into())));
+        assert!(params.contains(&("colors".into(), "12ab34".into())));
+    }
+
+    #[test]
     fn gelbooru_family_uses_provider_specific_page_numbering() {
         let config = config("gelbooru", 20);
         let xbooru = ProviderAdapter::new("Xbooru", &config).unwrap();
