@@ -1226,8 +1226,29 @@ async fn fetch_source(
         } else {
             let cursor = sankaku_cursors.lock().await.get(&cursor_key)
                 .and_then(|pages| pages.get(&page).cloned());
-            let Some(cursor) = cursor else {
-                return Err("Sankaku pagination cursor is missing. Restart the search from page 1.".into());
+            let cursor = match cursor {
+                Some(cursor) => cursor,
+                None => {
+                    // Cursor APIs cannot seek to an arbitrary page. If a tab was
+                    // restored after an app restart (or its cursor history was
+                    // evicted), rebuild the missing chain from the nearest earlier
+                    // page instead of surfacing a false pagination error.
+                    Box::pin(fetch_source(
+                        client,
+                        source,
+                        tags,
+                        page.saturating_sub(1),
+                        options.clone(),
+                        nsfw,
+                        config_dir,
+                    )).await?;
+                    sankaku_cursors.lock().await.get(&cursor_key)
+                        .and_then(|pages| pages.get(&page).cloned())
+                        .ok_or_else(|| format!(
+                            "{} could not rebuild the cursor for page {}. Try returning to page 1.",
+                            source, page
+                        ))?
+                }
             };
             params.push(("next", cursor));
         }
