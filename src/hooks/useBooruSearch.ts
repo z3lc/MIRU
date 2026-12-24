@@ -474,7 +474,9 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       const buildRequestedPage = async () => {
         while (session!.nextVirtualPage <= page && session!.nextVirtualPage <= MAX_SESSION_PAGES) {
           const nextPage = session!.nextVirtualPage;
+          const previousNextPage = session!.nextVirtualPage;
           const built = await buildPage(nextPage);
+          if (session!.nextVirtualPage === previousNextPage) break;
           if (nextPage < page && !built.pagination.hasMore) break;
           if (cancelled) break;
         }
