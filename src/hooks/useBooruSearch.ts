@@ -378,6 +378,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
                 provider.emptyPages = accepted === 0 ? provider.emptyPages + 1 : 0;
                 provider.exhausted = !result.pagination.hasMore || provider.emptyPages >= 3;
                 if (provider.emptyPages >= 3 && result.pagination.hasMore) {
+                  provider.failed = true;
                   provider.errors.push(`${provider.source}: stopped after three consecutive pages without new eligible results.`);
                 }
               }
@@ -429,12 +430,13 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
         const providersHaveMore = session!.providers.some(provider =>
           provider.buffer.length > 0 || (!provider.failed && !provider.exhausted)
         );
+        const hasFailedProvider = session!.providers.some(provider => provider.failed);
         const reachedSafetyLimit = virtualPage >= MAX_SESSION_PAGES && providersHaveMore;
         const hasMore = providersHaveMore && !reachedSafetyLimit;
         pageState.errors = session!.providers.flatMap(provider => provider.errors);
         pageState.pagination = {
           page: virtualPage,
-          ...(!providersHaveMore ? { totalPages: virtualPage } : {}),
+          ...(!providersHaveMore && !hasFailedProvider ? { totalPages: virtualPage } : {}),
           hasResults: pageState.posts.length > 0,
           hasMore,
           endReached: !providersHaveMore || reachedSafetyLimit,
