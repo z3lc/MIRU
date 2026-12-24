@@ -1316,7 +1316,7 @@ async fn fetch_source(
     }
 
     let cursor_has_more = if adapter.is_sankaku() {
-        let next = data.get("meta").and_then(|meta| meta.get("next")).and_then(Value::as_str).map(str::to_string);
+        let next = data.get("meta").and_then(|meta| meta.get("next")).and_then(Value::as_str).filter(|token| !token.trim().is_empty()).map(str::to_string);
         let mut cursors = sankaku_cursors.lock().await;
         if !cursors.contains_key(&cursor_key) && cursors.len() >= 32 {
             if let Some(oldest_key) = cursors.keys().next().cloned() {
