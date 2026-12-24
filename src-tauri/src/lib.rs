@@ -1157,6 +1157,9 @@ async fn fetch_source(
     let cursor_key = format!("{source}:{provider_tags}");
     let mut params = adapter.query_params(&provider_tags, page, &options, nsfw);
     if adapter.is_sankaku() {
+        if page > 10 && !sankaku_cursors.lock().await.get(&cursor_key).is_some_and(|pages| pages.contains_key(&page)) {
+            return Err(format!("{} cannot safely rebuild a cursor that far ahead. Return to page 1 and continue in order.", source));
+        }
         if page == 1 {
             sankaku_cursors.lock().await.remove(&cursor_key);
         } else {
@@ -1186,7 +1189,7 @@ async fn fetch_source(
                         ))?
                 }
             };
-            params.push(("next", cursor));
+            params.push(("next".into(), cursor));
         }
     }
 
@@ -1201,7 +1204,7 @@ async fn fetch_source(
             reqwest::header::ACCEPT,
             "application/json, text/javascript, */*; q=0.01",
         );
-    if api_type == "sankaku" {
+    if adapter.is_sankaku() {
         request = request.header("api-version", "2")
             .header("client-type", "non-premium")
             .header("platform", "web-app");
@@ -1236,11 +1239,12 @@ async fn fetch_source(
         request = request.header(reqwest::header::REFERER, format!("{base}/"));
     }
 
-    pace_provider(source, config.rate_limit_ms).await;
-
     static REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
     let permits = REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
     let _permit = permits.acquire().await.map_err(|_| "Provider request queue is unavailable.".to_string())?;
+    // Pace after acquiring a global slot so queued requests cannot bunch up and
+    // violate a provider's configured minimum interval when they are dispatched.
+    pace_provider(source, config.rate_limit_ms).await;
     let response = request
         .send()
         .await
@@ -1291,7 +1295,7 @@ async fn fetch_source(
         let next = data.get("meta").and_then(|meta| meta.get("next")).and_then(Value::as_str).map(str::to_string);
         let mut cursors = sankaku_cursors.lock().await;
         let pages = cursors.entry(cursor_key.clone()).or_default();
-        pages.retain(|cursor_page, _| *cursor_page <= page);
+        pages.retain(|cursor_page, _| *cursor_page <= page && *cursor_page > page.saturating_sub(20));
         if let Some(token) = next.as_ref() {
             pages.insert(page.saturating_add(1), token.clone());
         } else {
@@ -1299,8 +1303,7 @@ async fn fetch_source(
         }
         next.is_some()
     } else { false };
-    let posts = if adapter.is_bing() { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
-    let pagination = adapter.pagination(&data, header_total_count, posts.len(), page, cursor_has_more);
+    let posts = if adapter.is_bing() { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data.clone()) };
     trace_raw_duplicate_ids("raw-api", source, tags, page, &posts);
 
     let normalized_posts: Vec<BooruPost> = posts
@@ -1318,7 +1321,7 @@ async fn fetch_source(
         })
         .collect();
     trace_duplicate_posts("normalized-provider-results", source, tags, page, &normalized_posts);
-    let has_results = !normalized_posts.is_empty();
+    let pagination = adapter.pagination(&data, header_total_count, normalized_posts.len(), page, cursor_has_more);
 
     Ok(ProviderSearch {
         posts: normalized_posts,
@@ -1641,7 +1644,7 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
 fn cache_filename(source: &str, tags: &str, page: u32, source_options: &std::collections::HashMap<String, std::collections::HashMap<String, String>>, nsfw: bool) -> String {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
 
-    "miru-cache-v7".hash(&mut hasher);
+    "miru-cache-v8".hash(&mut hasher);
     source.hash(&mut hasher);
     tags.hash(&mut hasher);
     page.hash(&mut hasher);
@@ -1657,7 +1660,7 @@ fn read_cache(path: &std::path::Path) -> Option<SearchResult> {
 
 let version = cached["version"].as_u64()?;
 
-if version != 7 {
+if version != 8 {
     return None;
 }
 
@@ -1667,8 +1670,9 @@ let saved_at = cached["savedAt"].as_u64()?;
         .ok()?
         .as_secs();
 
-let partial = cached["result"]["errors"].as_array().map(|errors| !errors.is_empty()).unwrap_or(false);
-    let max_age = if partial { 30 } else { 60 * 60 };
+// Only complete, validated provider pages are written. Keep them short-lived
+    // so stale provider data never masquerades as a live search session.
+    let max_age = 15 * 60;
     if now.saturating_sub(saved_at) > max_age {
         let _ = std::fs::remove_file(path);
         return None;
@@ -1684,7 +1688,7 @@ fn write_cache(path: &std::path::Path, result: &SearchResult) {
         .as_secs();
 
 let cached = serde_json::json!({
-    "version": 7,
+    "version": 8,
     "savedAt": saved_at,
     "result": result,
 });
@@ -1867,7 +1871,7 @@ let responses = futures_util::future::join_all(
     trace_duplicate_posts("rust-combined-results", &source, &tags, page, &result.posts);
 
     // Cache partial results briefly so an unavailable provider is not hammered on every repeat search.
-    if cache_size_mb > 0 {
+    if cache_enabled && result.errors.is_empty() {
         if let Some(directory) = &cache_dir {
             let filename = cache_filename(&source, &tags, page, &cache_options, nsfw);
             let path = directory.join(filename);
