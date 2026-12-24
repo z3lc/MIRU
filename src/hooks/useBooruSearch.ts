@@ -286,6 +286,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
         return;
       }
 
+      const cachedSession = sessionCache.current.get(identity);
       let session = cachedSession;
       if (!session) {
         session = {
