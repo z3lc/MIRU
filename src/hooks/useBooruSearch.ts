@@ -259,6 +259,10 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   }, [identity]);
 
   const navigateToPage = useCallback((requested: number) => {
+    if (requested > MAX_SESSION_PAGES && !pagination.totalPages) {
+      setValidationMessage(`A search session is limited to ${MAX_SESSION_PAGES} virtual pages to keep memory and provider replay bounded.`);
+      return;
+    }
     const target = Math.min(MAX_SESSION_PAGES, Math.max(1, pagination.totalPages ? Math.min(requested, pagination.totalPages) : requested));
     if (target === page || loading || navigationLock.current) return;
     navigationLock.current = true;
