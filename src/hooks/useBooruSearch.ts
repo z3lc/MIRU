@@ -440,6 +440,25 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
         const reachedSafetyLimit = virtualPage >= MAX_SESSION_PAGES && providersHaveMore;
         const hasMore = providersHaveMore && !reachedSafetyLimit;
         pageState.errors = session!.providers.flatMap(provider => provider.errors);
+
+        // A provider can report "more" on a full final page, then return an
+        // empty next page. Do not expose that empty fetch as a virtual page.
+        if (virtualPage > 1 && pageState.posts.length === 0 && !providersHaveMore) {
+          const previous = session!.pages.get(virtualPage - 1);
+          if (previous) {
+            previous.errors = pageState.errors;
+            previous.pagination = {
+              page: virtualPage - 1,
+              ...(!hasFailedProvider ? { totalPages: virtualPage - 1 } : {}),
+              hasResults: previous.posts.length > 0,
+              hasMore: false,
+              endReached: true,
+            };
+            publishPage(virtualPage - 1, previous, true);
+            return previous;
+          }
+        }
+
         pageState.pagination = {
           page: virtualPage,
           ...(!providersHaveMore && !hasFailedProvider ? { totalPages: virtualPage } : {}),
