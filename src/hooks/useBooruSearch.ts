@@ -9,7 +9,27 @@ function readStored<T>(key: string, fallback: T): T {
   catch { return fallback; }
 }
 const MAX_CACHED_SEARCH_VIEWS = 3;
-const MAX_CACHED_SEARCH_PAGES = 2;
+const VIRTUAL_PAGE_SIZE = 60;
+const MAX_SESSION_PAGES = 50;
+type ProviderBuffer = {
+  source: string;
+  query: string;
+  nextPage: number;
+  buffer: BooruPost[];
+  exhausted: boolean;
+  failed: boolean;
+  emptyPages: number;
+  errors: string[];
+};
+type VirtualPage = { posts: BooruPost[]; errors: string[]; pagination: SearchPagination };
+type UnifiedSearchSession = {
+  providers: ProviderBuffer[];
+  seen: Set<string>;
+  pages: Map<number, VirtualPage>;
+  nextVirtualPage: number;
+  buildPromise: Promise<void> | null;
+};
+
 
 function interleaveProviderResults(results: Array<{ posts: BooruPost[] }>, page: number, nsfw: boolean): BooruPost[] {
   const queues = results.map(result => result.posts);
@@ -89,15 +109,17 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     lastSubmission.current = key;
     setValidationMessage(""); setSubmittedQuery(clean); setPage(1); setSearchRevision(revision => revision + 1);
   }, [query, source, submittedQuery, page, loading, selectedSources.join("|")]);
-  const identity = JSON.stringify([source, selectedSources, activeQueries, showFollowing, settings.nsfw, settings.cacheSizeMb, (settings.warpEnabled && !isIos()), settings.sourceOptions]);
+  const identity = JSON.stringify([source, selectedSources, activeQueries, showFollowing, settings.nsfw, settings.blacklistedTags, settings.cacheSizeMb, (settings.warpEnabled && !isIos()), settings.sourceOptions]);
   const appliedIdentity = useRef(identity);
-  const pageCache = useRef(new Map<string, Map<number, { posts: BooruPost[]; errors: string[]; pagination: SearchPagination }>>());
+  const sessionCache = useRef(new Map<string, UnifiedSearchSession>());
   const viewCache = useRef(new Map<string, { page: number; posts: BooruPost[]; errors: string[]; pagination: SearchPagination; knownPages: number[] }>());
+  const restoreTargetPage = useRef<number | null>(null);
   const navigationLock = useRef(false);
   const processedRevision = useRef(0);
 
   const restoreSession = useCallback((session: { query: string; source: string; page: number }) => {
     const clean = session.query.trim();
+    restoreTargetPage.current = Math.min(MAX_SESSION_PAGES, Math.max(1, session.page));
     setQuery(clean);
     setSubmittedQuery(clean);
     setSource(session.source);
@@ -180,6 +202,8 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     setPage(1);
     setKnownPages([1]);
     setPagination(emptyPagination(1));
+    sessionCache.current.clear();
+    viewCache.current.clear();
   }, []);
 
   useEffect(() => {
@@ -207,25 +231,37 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     appliedIdentity.current = identity;
     navigationLock.current = false;
     const cachedView = viewCache.current.get(identity);
-    if (cachedView) {
-      setPage(cachedView.page);
+    const restoredPage = restoreTargetPage.current;
+    const initialPage = Math.min(MAX_SESSION_PAGES, cachedView?.page ?? restoredPage ?? 1);
+    restoreTargetPage.current = null;
+    const session = sessionCache.current.get(identity);
+    const cachedPage = session?.pages.get(initialPage);
+    if (cachedPage) {
+      setPage(initialPage);
+      setPosts(cachedPage.posts);
+      setErrors(cachedPage.errors);
+      setPagination(cachedPage.pagination);
+      setKnownPages([...session!.pages.keys()].sort((a, b) => a - b));
+    } else if (cachedView && session) {
+      setPage(initialPage);
       setPosts(cachedView.posts);
       setErrors(cachedView.errors);
       setPagination(cachedView.pagination);
       setKnownPages(cachedView.knownPages);
     } else {
-      setPage(1);
+      setPage(initialPage);
       setPosts([]);
       setErrors([]);
-      setPagination(emptyPagination(1));
+      setPagination(emptyPagination(initialPage));
       setKnownPages([1]);
     }
-    // Keep pageCache intact so a temporarily hidden view can be restored instantly.
+    // Sessions retain validated provider buffers and completed virtual pages in memory.
+    // On app restart they are rebuilt from page 1, so ephemeral cursors are never trusted.
     setSearchRevision(revision => revision + 1);
   }, [identity]);
 
   const navigateToPage = useCallback((requested: number) => {
-    const target = Math.max(1, pagination.totalPages ? Math.min(requested, pagination.totalPages) : requested);
+    const target = Math.min(MAX_SESSION_PAGES, Math.max(1, pagination.totalPages ? Math.min(requested, pagination.totalPages) : requested));
     if (target === page || loading || navigationLock.current) return;
     navigationLock.current = true;
     setLoading(true);
@@ -238,105 +274,223 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     if (!warpInitialised || (settings.warpEnabled && !isIos() && !warpConnected)) { setLoading(false); navigationLock.current = false; return; }
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      const cached = pageCache.current.get(identity)?.get(page);
-      if (cached) {
+      const cachedSession = sessionCache.current.get(identity);
+      const taskSpecs = sourcesToSearchForSession();
+      if (!activeQueries.length || !activeQueries[0] || !selectedSources.length || taskSpecs.length === 0) {
         processedRevision.current = searchRevision;
-        setPosts(cached.posts); setErrors(cached.errors); setPagination(cached.pagination); setLoading(false); navigationLock.current = false;
+        setLoading(false);
+        navigationLock.current = false;
         return;
       }
-      setLoading(true); setPosts([]); setErrors([]); onSearchStart();
-      if (!showForYou && !showFollowing) {
-        const normalised = submittedQuery.trim().toLowerCase();
-        if (normalised && normalised !== lastCountedQuery.current) {
-          lastCountedQuery.current = normalised;
-          setSearchCounts(current => ({ ...current, [normalised]: (current[normalised] || 0) + 1 }));
-          setRecentSearches(current => [normalised, ...current.filter(item => item !== normalised)].slice(0, 50));
-        }
-      }
-      if (!activeQueries.length || !activeQueries[0] || !selectedSources.length) { processedRevision.current = searchRevision; setLoading(false); navigationLock.current = false; return; }
-      try {
-      const tagCount = !showFollowing && !showForYou && submittedQuery.trim() ? submittedQuery.trim().split(/[\s,]+/).filter(Boolean).length : 0;
-      const sourcesToSearch = selectedSources.filter(name => !(name === "Danbooru" && tagCount > 2));
-      if (sourcesToSearch.length === 0) { processedRevision.current = searchRevision; setPosts([]); setErrors([]); setLoading(false); navigationLock.current = false; return; }
-      const taskSpecs = sourcesToSearch.flatMap(name => activeQueries.map(search => ({ name, search })));
-      const resultsByIndex: Array<Awaited<ReturnType<typeof searchBoorus>> | null> = taskSpecs.map(() => null);
-      let cutoffReached = false;
-      const publish = (final: boolean) => {
-        if (cancelled) return;
-        const completed = resultsByIndex.filter((result): result is Awaited<ReturnType<typeof searchBoorus>> => result !== null);
-        const found = interleaveProviderResults(completed, page, settings.nsfw);
-        const resultErrors = completed.flatMap(result => result.errors);
-        const metadata = completed.map(result => result.pagination);
-        const allDone = completed.length === taskSpecs.length;
-        if (final && allDone && page > 1 && found.length === 0 && resultErrors.length === 0) {
-          const prior = pageCache.current.get(identity)?.get(page - 1);
-          if (prior) {
-            const capped = { ...prior, pagination: { ...prior.pagination, hasMore: false, endReached: true } };
-            pageCache.current.get(identity)?.set(page - 1, capped);
-            setPage(page - 1); setPosts(capped.posts); setErrors([]); setPagination(capped.pagination);
-            setKnownPages(current => current.filter(value => value < page));
-            setLoading(false); navigationLock.current = false;
-            return;
-          }
-        }
-        const exact = allDone && resultErrors.length === 0 && taskSpecs.length === 1 && metadata[0]?.totalPages !== undefined
-          ? metadata[0].totalPages : undefined;
-        const nextPagination: SearchPagination = {
-          page,
-          ...(exact !== undefined ? { totalPages: exact } : {}),
-          hasResults: found.length > 0,
-          hasMore: !allDone || metadata.some(item => item.hasMore),
-          endReached: allDone && resultErrors.length === 0 && metadata.length > 0 && metadata.every(item => item.endReached),
+
+      let session = cachedSession;
+      if (!session) {
+        session = {
+          providers: taskSpecs.map(({ name, search }) => ({
+            source: name, query: search, nextPage: 1, buffer: [],
+            exhausted: false, failed: false, emptyPages: 0, errors: [],
+          })),
+          seen: new Set<string>(),
+          pages: new Map<number, VirtualPage>(),
+          nextVirtualPage: 1,
+          buildPromise: null,
         };
-        setPosts(found);
-        setErrors(resultErrors);
-        setPagination(nextPagination);
-        if (found.length) setKnownPages(current => current.includes(page) ? current : [...current, page].sort((a, b) => a - b));
-        if (final && allDone && resultErrors.length === 0) {
-          const bucket = pageCache.current.get(identity) ?? new Map();
-          setBounded(bucket, page, { posts: found, errors: [], pagination: nextPagination }, MAX_CACHED_SEARCH_PAGES);
-          setBounded(pageCache.current, identity, bucket, MAX_CACHED_SEARCH_VIEWS);
+        setBounded(sessionCache.current, identity, session, MAX_CACHED_SEARCH_VIEWS);
+      }
+
+      const tagCount = !showFollowing && !showForYou && submittedQuery.trim()
+        ? submittedQuery.trim().split(/[\\s,]+/).filter(Boolean).length : 0;
+      const invalidDanbooru = selectedSources.length === 1 && selectedSources[0] === "Danbooru" && tagCount > 2;
+      if (invalidDanbooru) {
+        processedRevision.current = searchRevision;
+        setPosts([]);
+        setErrors([]);
+        setValidationMessage("Danbooru only supports searches with 2 or fewer tags.");
+        setLoading(false);
+        navigationLock.current = false;
+        return;
+      }
+
+      const publishPage = (virtualPage: number, pageState: VirtualPage, final: boolean) => {
+        session!.pages.set(virtualPage, pageState);
+        if (!cancelled && virtualPage === page) {
+          setPosts([...pageState.posts]);
+          setErrors([...pageState.errors]);
+          setPagination(pageState.pagination);
+          setKnownPages([...session!.pages.keys()].sort((a, b) => a - b));
         }
       };
-      const tasks = taskSpecs.map(async (spec, index) => {
-        try {
-          resultsByIndex[index] = await searchBoorus(spec.name, spec.search, page, settings.cacheSizeMb, settings.sourceOptions, settings.nsfw);
-        } catch (error) {
-          resultsByIndex[index] = {
-            posts: [],
-            errors: [`${spec.name}: ${error instanceof Error ? error.message : String(error)}`],
-            pagination: emptyPagination(page),
+
+      const buildPage = async (virtualPage: number): Promise<VirtualPage> => {
+        const existing = session!.pages.get(virtualPage);
+        if (existing) return existing;
+        const pageState: VirtualPage = {
+          posts: [],
+          errors: [],
+          pagination: emptyPagination(virtualPage),
+        };
+        let rotation = (virtualPage - 1) % Math.max(1, session!.providers.length);
+
+        const drainBuffers = () => {
+          let progressed = true;
+          while (pageState.posts.length < VIRTUAL_PAGE_SIZE && progressed) {
+            progressed = false;
+            for (let offset = 0; offset < session!.providers.length && pageState.posts.length < VIRTUAL_PAGE_SIZE; offset++) {
+              const index = (rotation + offset) % session!.providers.length;
+              const provider = session!.providers[index];
+              const post = provider.buffer.shift();
+              if (!post) continue;
+              pageState.posts.push(post);
+              progressed = true;
+            }
+            rotation = (rotation + 1) % Math.max(1, session!.providers.length);
+          }
+        };
+
+        while (pageState.posts.length < VIRTUAL_PAGE_SIZE) {
+          drainBuffers();
+          if (pageState.posts.length >= VIRTUAL_PAGE_SIZE) break;
+          const providersToFetch = session!.providers.filter(provider =>
+            !provider.failed && !provider.exhausted && provider.buffer.length === 0
+          );
+          if (providersToFetch.length === 0) break;
+
+          const tasks = providersToFetch.map(async provider => {
+            const providerPage = provider.nextPage++;
+            try {
+              const result = await searchBoorus(
+                provider.source, provider.query, providerPage,
+                settings.cacheSizeMb, settings.sourceOptions, settings.nsfw
+              );
+              if (result.errors.length > 0) {
+                provider.failed = true;
+                provider.exhausted = true;
+                provider.errors.push(...result.errors.map(error => `${provider.source}: ${error}`));
+              } else {
+                const blacklist = new Set(settings.blacklistedTags.map(tag => tag.toLowerCase()));
+                let accepted = 0;
+                for (const post of result.posts) {
+                  if (!settings.nsfw && !["g", "s", "safe"].includes(post.rating?.toLowerCase())) continue;
+                  if (post.tags.some(tag => blacklist.has(tag.toLowerCase()))) continue;
+                  const key = postKey(post);
+                  if (session!.seen.has(key)) continue;
+                  session!.seen.add(key);
+                  provider.buffer.push(post);
+                  accepted++;
+                }
+                provider.emptyPages = accepted === 0 ? provider.emptyPages + 1 : 0;
+                provider.exhausted = !result.pagination.hasMore || provider.emptyPages >= 3;
+                if (provider.emptyPages >= 3 && result.pagination.hasMore) {
+                  provider.errors.push(`${provider.source}: stopped after three consecutive empty result pages.`);
+                }
+              }
+            } catch (error) {
+              provider.failed = true;
+              provider.exhausted = true;
+              provider.errors.push(`${provider.source}: ${error instanceof Error ? error.message : String(error)}`);
+            }
+          });
+
+          let cutoffTimer: number | undefined;
+          const cutoff = new Promise<void>(resolve => { cutoffTimer = window.setTimeout(resolve, 900); });
+          await Promise.race([Promise.all(tasks), cutoff]);
+          if (cutoffTimer !== undefined) window.clearTimeout(cutoffTimer);
+          drainBuffers();
+          pageState.errors = session!.providers.flatMap(provider => provider.errors);
+          const hasPotential = session!.providers.some(provider =>
+            provider.buffer.length > 0 || (!provider.failed && !provider.exhausted)
+          );
+          const interimPagination: SearchPagination = {
+            page: virtualPage,
+            hasResults: pageState.posts.length > 0,
+            hasMore: hasPotential,
+            endReached: !hasPotential,
           };
+          pageState.pagination = interimPagination;
+          // Publish after the short grace period. Slow providers can still fill
+          // the remaining slots below, without blocking the first visible results.
+          publishPage(virtualPage, pageState, false);
+          await Promise.all(tasks);
+          drainBuffers();
+          pageState.errors = session!.providers.flatMap(provider => provider.errors);
+          if (pageState.posts.length < VIRTUAL_PAGE_SIZE) {
+            const more = session!.providers.some(provider =>
+              provider.buffer.length > 0 || (!provider.failed && !provider.exhausted)
+            );
+            pageState.pagination = { page: virtualPage, hasResults: pageState.posts.length > 0, hasMore: more, endReached: !more };
+          }
+          publishPage(virtualPage, pageState, false);
         }
-        if (cutoffReached && !cancelled) publish(resultsByIndex.every(result => result !== null));
-        return resultsByIndex[index]!;
-      });
-      const allResults = Promise.all(tasks);
-      let cutoffTimer: number | undefined;
-      const cutoff = new Promise<void>(resolve => { cutoffTimer = window.setTimeout(resolve, 900); });
-      await Promise.race([allResults.then(() => undefined), cutoff]);
-      if (cutoffTimer !== undefined) window.clearTimeout(cutoffTimer);
+
+        const hasMore = session!.providers.some(provider =>
+          provider.buffer.length > 0 || (!provider.failed && !provider.exhausted)
+        );
+        pageState.errors = session!.providers.flatMap(provider => provider.errors);
+        pageState.pagination = {
+          page: virtualPage,
+          ...(!hasMore ? { totalPages: virtualPage } : {}),
+          hasResults: pageState.posts.length > 0,
+          hasMore,
+          endReached: !hasMore,
+        };
+        session!.nextVirtualPage = Math.max(session!.nextVirtualPage, virtualPage + 1);
+        publishPage(virtualPage, pageState, true);
+        return pageState;
+      };
+
+      const buildRequestedPage = async () => {
+        while (session!.nextVirtualPage <= page && session!.nextVirtualPage <= MAX_SESSION_PAGES) {
+          const nextPage = session!.nextVirtualPage;
+          const built = await buildPage(nextPage);
+          if (nextPage < page && !built.pagination.hasMore) break;
+          if (cancelled) break;
+        }
+      };
+
+      setLoading(true);
+      setPosts([]);
+      setErrors([]);
+      onSearchStart();
+      const previousBuild = session.buildPromise ?? Promise.resolve();
+      const currentBuild = previousBuild.then(buildRequestedPage);
+      session.buildPromise = currentBuild;
+      try {
+        await currentBuild;
+      } finally {
+        if (session.buildPromise === currentBuild) session.buildPromise = null;
+      }
       if (cancelled) return;
-      cutoffReached = true;
+
+      let visiblePage = session.pages.get(page);
+      if (!visiblePage) {
+        const lastPage = Math.max(1, session.nextVirtualPage - 1);
+        visiblePage = session.pages.get(lastPage);
+        if (visiblePage && page !== lastPage) setPage(lastPage);
+      }
+      if (visiblePage) {
+        setPosts(visiblePage.posts);
+        setErrors(visiblePage.errors);
+        setPagination(visiblePage.pagination);
+        setKnownPages([...session.pages.keys()].sort((a, b) => a - b));
+      }
       processedRevision.current = searchRevision;
-      publish(resultsByIndex.every(result => result !== null));
       setLoading(false);
       navigationLock.current = false;
-      // Late providers join the visible page, but incomplete pages are never cached.
-      void allResults.then(() => {
-        if (!cancelled) publish(true);
-      });
-      } catch (error) {
-        if (!cancelled) { processedRevision.current = searchRevision; console.error("MIRU search failed:", error); setErrors(["Search failed. Check the app console for details."]); setPagination(emptyPagination(page)); }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-          navigationLock.current = false;
-        }
-      }
+      setBounded(viewCache.current, identity, {
+        page: visiblePage?.pagination.page ?? page,
+        posts: visiblePage?.posts ?? [],
+        errors: visiblePage?.errors ?? [],
+        pagination: visiblePage?.pagination ?? emptyPagination(page),
+        knownPages: [...session.pages.keys()].sort((a, b) => a - b),
+      }, MAX_CACHED_SEARCH_VIEWS);
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.cacheSizeMb, settings.warpEnabled, showForYou, showFollowing, followedArtists.join("\\u0000"), activeQueries.join("\u0000"), selectedSources.join("\u0000"), warpInitialised, warpConnected, onSearchStart]);
+
+    function sourcesToSearchForSession() {
+      return sourcesToSearch.flatMap(name => activeQueries.map(search => ({ name, search })));
+    }
+  }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.blacklistedTags, settings.cacheSizeMb, settings.sourceOptions, settings.warpEnabled, showForYou, showFollowing, followedArtists.join("\\u0000"), activeQueries.join("\\u0000"), selectedSources.join("\\u0000"), warpInitialised, warpConnected, onSearchStart]);
+
 
   return { query, setQuery, source, setSource, selectSource, availableSources, booruConfigs, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,
     showForYou, setShowForYou, showFollowing, setShowFollowing, openForYou, openFollowing, resetSearch, recentSearches, removeRecentSearch, recommendationQueries, submitSearch, validationMessage, restoreSession };
