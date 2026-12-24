@@ -694,7 +694,10 @@ async fn count_tag_query(client: &Client, config: &booru_config::BooruConfig, so
         }
     }
 
-    pace_provider(source, config.rate_limit_ms).await;
+    let provider_key = config.base_url.to_ascii_lowercase();
+    let provider_lock = provider_request_lock(&provider_key).await;
+    let _provider_guard = provider_lock.lock().await;
+    pace_provider(&provider_key, config.rate_limit_ms).await;
     let response = match request.send().await {
         Ok(response) if response.status().is_success() => response,
         Ok(response) => {
@@ -857,7 +860,10 @@ async fn autocomplete_tags(
     let wireguard = app.state::<wireguard::WireGuardManager>();
     let client = manager.build_booru_client(&wireguard)?;
     let mut suggestions = Vec::new();
-    pace_provider(&source, if config.adapter == "booru_on_rails" { 1000 } else { config.rate_limit_ms }).await;
+    let provider_key = config.base_url.to_ascii_lowercase();
+    let provider_lock = provider_request_lock(&provider_key).await;
+    let _provider_guard = provider_lock.lock().await;
+    pace_provider(&provider_key, if config.adapter == "booru_on_rails" { 1000 } else { config.rate_limit_ms }).await;
     static AUTOCOMPLETE_REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
     let permits = AUTOCOMPLETE_REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
     let _permit = permits.acquire().await.map_err(|_| "Autocomplete request queue is unavailable.".to_string())?;
@@ -1642,7 +1648,10 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
         request = request.header(reqwest::header::REFERER, format!("{}/", config.base_url));
     }
 
-    pace_provider(&source, config.rate_limit_ms).await;
+    let provider_key = config.base_url.to_ascii_lowercase();
+    let provider_lock = provider_request_lock(&provider_key).await;
+    let _provider_guard = provider_lock.lock().await;
+    pace_provider(&provider_key, config.rate_limit_ms).await;
     let response = request.send().await
         .map_err(|_| "Network request failed. Check your connection.".to_string())?;
     let status = response.status();
