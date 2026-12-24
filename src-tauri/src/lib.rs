@@ -1704,7 +1704,20 @@ let saved_at = cached["savedAt"].as_u64()?;
         return None;
     }
 
-    serde_json::from_value(cached["result"].clone()).ok()
+    let result: SearchResult = serde_json::from_value(cached["result"].clone()).ok()?;
+    let invalid = result.pagination.page == 0
+        || !result.errors.is_empty()
+        || result.posts.len() > 100
+        || (result.pagination.end_reached && result.pagination.has_more)
+        || result.pagination.total_pages.is_some_and(|total| total < result.pagination.page)
+        || result.posts.iter().any(|post| {
+            !(post.image_url.starts_with("https://") || post.image_url.starts_with("http://"))
+        });
+    if invalid {
+        let _ = std::fs::remove_file(path);
+        return None;
+    }
+    Some(result)
 }
 
 fn write_cache(path: &std::path::Path, result: &SearchResult) {
