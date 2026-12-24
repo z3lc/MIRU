@@ -457,6 +457,14 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       setPosts([]);
       setErrors([]);
       onSearchStart();
+      if (!showForYou && !showFollowing) {
+        const normalised = submittedQuery.trim().toLowerCase();
+        if (normalised && normalised !== lastCountedQuery.current) {
+          lastCountedQuery.current = normalised;
+          setSearchCounts(current => ({ ...current, [normalised]: (current[normalised] || 0) + 1 }));
+          setRecentSearches(current => [normalised, ...current.filter(item => item !== normalised)].slice(0, 50));
+        }
+      }
       const previousBuild = session.buildPromise ?? Promise.resolve();
       const currentBuild = previousBuild.then(buildRequestedPage);
       session.buildPromise = currentBuild;
