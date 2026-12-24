@@ -1132,24 +1132,12 @@ async fn fetch_source(
     if config.adapter == "steam" {
         return steam_workshop::fetch_source(client, tags, page, nsfw).await;
     }
+    let adapter = booru_adapters::ProviderAdapter::new(source, &config)?;
     let base = config.base_url.as_str();
     let endpoint = config.posts_path.as_str();
-    let api_type = config.adapter.as_str();
+    let api_type = adapter.kind();
     let url = format!("{base}{endpoint}");
-    // Danbooru namespaces artist tags. Most Gelbooru/Moebooru/e621-style
-    // APIs search artist tags by their plain tag name instead.
-    let provider_tags = if api_type == "danbooru" {
-        tags.to_string()
-    } else if matches!(api_type, "philomena" | "booru_on_rails" | "anime_pictures") {
-        // These APIs use human-readable tag names with spaces, not underscore slugs.
-        tags.replace('_', " ")
-    } else {
-        tags.split_whitespace().map(|tag| {
-            tag.strip_prefix("~artist:")
-                .or_else(|| tag.strip_prefix("artist:"))
-                .unwrap_or(tag)
-        }).collect::<Vec<_>>().join(" ")
-    };
+    let provider_tags = adapter.provider_tags(tags);
 
     let credentialled = !config.credentials.is_empty();
     let credentials = if credentialled { load_source_credentials(source)? } else { serde_json::json!({}) };
@@ -1167,61 +1155,8 @@ async fn fetch_source(
     static SANKAKU_CURSOR_CACHE: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::collections::HashMap<u32, String>>>> = std::sync::OnceLock::new();
     let sankaku_cursors = SANKAKU_CURSOR_CACHE.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
     let cursor_key = format!("{source}:{provider_tags}");
-    let mut params = match api_type {
-        "philomena" => vec![
-            ("q", provider_tags.clone()),
-            ("per_page", config.page_size.to_string()),
-            ("page", page.to_string()),
-        ],
-        "booru_on_rails" => vec![
-            ("q", provider_tags.clone()),
-            ("per_page", config.page_size.to_string()),
-            ("page", page.to_string()),
-        ],
-        "sankaku" => vec![
-            ("lang", "en".to_string()),
-            ("default_threshold", "1".to_string()),
-            ("hide_posts_in_books", "in-larger-tags".to_string()),
-            ("limit", config.page_size.to_string()),
-            ("page", page.to_string()),
-            ("tags", provider_tags.clone()),
-        ],
-        "anime_pictures" => {
-            let mut values = vec![
-                ("page", page.saturating_sub(1).to_string()),
-                ("posts_per_page", config.page_size.to_string()),
-                ("lang", "en".to_string()),
-                ("ldate", "0".to_string()),
-            ];
-            if !provider_tags.is_empty() { values.push(("search_tag", provider_tags.clone())); }
-            values
-        },
-        "gelbooru" => vec![
-            ("page", "dapi".to_string()),
-            ("s", "post".to_string()),
-            ("q", "index".to_string()),
-            ("json", "1".to_string()),
-            ("limit", config.page_size.to_string()),
-            ("pid", if source == "Xbooru" { page.to_string() } else { page.saturating_sub(1).to_string() }),
-            ("tags", provider_tags.clone()),
-        ],
-        "e621" => vec![("limit", config.page_size.to_string()), ("page", page.to_string()), ("tags", provider_tags.clone()), ("mode", "extended".to_string())],
-        "wallhaven" => {
-            let wallhaven_tags = tags.split_whitespace().map(|tag| if tag.starts_with('-') || tag.starts_with('+') { tag.to_string() } else { format!("+{tag}") }).collect::<Vec<_>>().join(" ");
-            let mut values = vec![("per_page", config.page_size.to_string()), ("page", page.to_string()), ("q", wallhaven_tags), ("categories", options.get("categories").cloned().unwrap_or_else(|| "111".into())), ("purity", if nsfw { options.get("purity").cloned().unwrap_or_else(|| "100".into()) } else { "100".into() }), ("sorting", options.get("sorting").cloned().unwrap_or_else(|| "date_added".into()))];
-            if let Some(resolution) = options.get("resolution").filter(|value| !value.trim().is_empty()) { values.push(("atleast", resolution.clone())); }
-            if let Some(ratio) = options.get("ratios").filter(|value| !value.trim().is_empty()) { values.push(("ratios", ratio.clone())); }
-            if let Some(color) = options.get("colors").filter(|value| value.len() == 6 && value.chars().all(|character| character.is_ascii_hexdigit())) { values.push(("colors", color.clone())); }
-            values
-        },
-        "bing" => vec![("format", "js".to_string()), ("idx", "0".to_string()), ("n", "8".to_string()), ("mkt", "en-GB".to_string()), ("uhd", "1".to_string()), ("uhdwidth", "3840".to_string()), ("uhdheight", "2160".to_string())],
-        _ => vec![
-            ("limit", config.page_size.to_string()),
-            ("page", page.to_string()),
-            ("tags", provider_tags.clone()),
-        ],
-    };
-    if api_type == "sankaku" {
+    let mut params = adapter.query_params(&provider_tags, page, &options, nsfw);
+    if adapter.is_sankaku() {
         if page == 1 {
             sankaku_cursors.lock().await.remove(&cursor_key);
         } else {
@@ -1352,7 +1287,7 @@ async fn fetch_source(
         return Err("Provider reported an API search error.".into());
     }
 
-    let sankaku_has_more = if api_type == "sankaku" {
+    let cursor_has_more = if adapter.is_sankaku() {
         let next = data.get("meta").and_then(|meta| meta.get("next")).and_then(Value::as_str).map(str::to_string);
         let mut cursors = sankaku_cursors.lock().await;
         let pages = cursors.entry(cursor_key.clone()).or_default();
@@ -1364,29 +1299,14 @@ async fn fetch_source(
         }
         next.is_some()
     } else { false };
-    let total_pages = match api_type {
-        "wallhaven" => data.get("meta").and_then(|meta| meta.get("last_page")).and_then(|value| value.as_u64()).and_then(|value| u32::try_from(value).ok()),
-        "philomena" | "booru_on_rails" => data.get("total").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))
-            .map(|total| ((total + config.page_size as u64 - 1) / config.page_size as u64).min(u32::MAX as u64) as u32),
-        "anime_pictures" => data.get("posts_count").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))
-            .map(|total| ((total + config.page_size as u64 - 1) / config.page_size as u64).min(u32::MAX as u64) as u32),
-        _ => None,
-    };
-    let total_pages = total_pages.or_else(|| header_total_count.map(|total| {
-        ((total + config.page_size as u64 - 1) / config.page_size as u64)
-            .clamp(1, u32::MAX as u64) as u32
-    }));
-    let posts = if api_type == "bing" { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
-    let total_pages = if api_type == "bing" { Some(1) } else { total_pages };
-    let limit = if api_type == "bing" { 8usize } else { config.page_size as usize };
-    let end_reached = if api_type == "sankaku" { !sankaku_has_more } else { total_pages.map(|total| page >= total).unwrap_or(posts.len() < limit) };
-    let has_more = if api_type == "sankaku" { sankaku_has_more } else { total_pages.map(|total| page < total).unwrap_or(posts.len() == limit && (source != "e621" && source != "e926" || page < 750)) };
+    let posts = if adapter.is_bing() { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data) };
+    let pagination = adapter.pagination(&data, header_total_count, posts.len(), page, cursor_has_more);
     trace_raw_duplicate_ids("raw-api", source, tags, page, &posts);
 
     let normalized_posts: Vec<BooruPost> = posts
         .iter()
         .filter_map(|post| {
-            if source == "Bing Wallpapers" {
+            if adapter.is_bing() {
                 let stable = format!("{}:{}", string_value(&post["startdate"]), first_string(post, &["url", "urlbase"]));
                 let mut hasher = std::collections::hash_map::DefaultHasher::new(); stable.hash(&mut hasher); let id = hasher.finish();
                 let full = first_string(post, &["url"]);
@@ -1402,7 +1322,7 @@ async fn fetch_source(
 
     Ok(ProviderSearch {
         posts: normalized_posts,
-        pagination: SearchPagination { page, total_pages, has_more, has_results, end_reached },
+        pagination,
     })
 }
 
