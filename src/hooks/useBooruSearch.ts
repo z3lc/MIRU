@@ -63,6 +63,9 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const [showFollowing, setShowFollowing] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => readStored("miru-recent-searches", []));
   const [searchCounts, setSearchCounts] = useState<Record<string, number>>(() => readStored("miru-search-counts", {}));
+  const sessionCache = useRef(new Map<string, UnifiedSearchSession>());
+  const viewCache = useRef(new Map<string, { page: number; posts: BooruPost[]; errors: string[]; pagination: SearchPagination; knownPages: number[] }>());
+  const restoreTargetPage = useRef<number | null>(null);
   const lastCountedQuery = useRef("");
   const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : showFollowing ? followedArtists.map(artist => `artist:${artist}`) : [submittedQuery.trim()];
   const recommendationQueries = useMemo(() => Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
@@ -78,15 +81,14 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     const tagCount = clean ? clean.split(/[\s,]+/).filter(Boolean).length : 0;
     if (selectedSources.length === 1 && selectedSources[0] === "Danbooru" && tagCount > 2) { setValidationMessage("Danbooru only supports searches with 2 or fewer tags."); return; }
     const key = `${source}\u0000${clean}`;
-    if (key === lastSubmission.current && page === 1 && !loading) return;
+    if (key === lastSubmission.current && page === 1 && !loading && errors.length === 0) return;
+    sessionCache.current.clear();
+    viewCache.current.clear();
     lastSubmission.current = key;
     setValidationMessage(""); setSubmittedQuery(clean); setPage(1); setSearchRevision(revision => revision + 1);
-  }, [query, source, submittedQuery, page, loading, selectedSources.join("|")]);
+  }, [query, source, submittedQuery, page, loading, errors.length, selectedSources.join("|")]);
   const identity = JSON.stringify([source, selectedSources, activeQueries, showFollowing, settings.nsfw, settings.blacklistedTags, settings.cacheSizeMb, (settings.warpEnabled && !isIos()), settings.sourceOptions]);
   const appliedIdentity = useRef(identity);
-  const sessionCache = useRef(new Map<string, UnifiedSearchSession>());
-  const viewCache = useRef(new Map<string, { page: number; posts: BooruPost[]; errors: string[]; pagination: SearchPagination; knownPages: number[] }>());
-  const restoreTargetPage = useRef<number | null>(null);
   const navigationLock = useRef(false);
   const processedRevision = useRef(0);
 
