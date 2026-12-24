@@ -1101,14 +1101,25 @@ async fn autocomplete_tags(
 }
 
 
+async fn set_provider_cooldown(source: &str, duration: std::time::Duration) {
+    static PROVIDER_COOLDOWNS: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
+    let cooldowns = PROVIDER_COOLDOWNS.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let until = std::time::Instant::now() + duration;
+    let mut cooldowns = cooldowns.lock().await;
+    let entry = cooldowns.entry(source.to_string()).or_insert(until);
+    *entry = (*entry).max(until);
+}
+
 async fn pace_provider(source: &str, interval_ms: u64) {
-    if interval_ms == 0 { return; }
     static PROVIDER_NEXT: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
+    static PROVIDER_COOLDOWNS: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
     let next_requests = PROVIDER_NEXT.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let cooldowns = PROVIDER_COOLDOWNS.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let now = std::time::Instant::now();
+    let cooldown_until = cooldowns.lock().await.get(source).copied().unwrap_or(now);
     let delay = {
         let mut next_requests = next_requests.lock().await;
-        let now = std::time::Instant::now();
-        let start_at = next_requests.get(source).copied().unwrap_or(now).max(now);
+        let start_at = next_requests.get(source).copied().unwrap_or(now).max(now).max(cooldown_until);
         next_requests.insert(source.to_string(), start_at + std::time::Duration::from_millis(interval_ms));
         start_at.saturating_duration_since(now)
     };
@@ -1254,7 +1265,10 @@ async fn fetch_source(
         let status = response.status();
         if status.as_u16() == 401 { return Err("Authentication failed. Check the saved credentials and provider access settings.".into()); }
         if status.as_u16() == 403 { return Err("Provider denied access. Check authentication and User-Agent requirements.".into()); }
-        if status.as_u16() == 429 || (source == "e621" && status.as_u16() == 503) { return Err("Provider rate limit reached. Wait before searching again.".into()); }
+        if status.as_u16() == 429 || (source == "e621" && status.as_u16() == 503) {
+            set_provider_cooldown(source, std::time::Duration::from_secs(30)).await;
+            return Err("Provider rate limit reached. MIRU will pause requests to this source for 30 seconds.".into());
+        }
         return Err(format!("Provider returned HTTP {status}."));
     }
 
@@ -1875,7 +1889,7 @@ let responses = futures_util::future::join_all(
     let result = SearchResult { posts, errors, pagination: SearchPagination { page, total_pages, has_more, has_results, end_reached } };
     trace_duplicate_posts("rust-combined-results", &source, &tags, page, &result.posts);
 
-    // Cache partial results briefly so an unavailable provider is not hammered on every repeat search.
+    // Cache only complete provider pages. Partial/error responses are deliberately never persisted.
     if cache_enabled && result.errors.is_empty() {
         if let Some(directory) = &cache_dir {
             let filename = cache_filename(&source, &tags, page, &cache_options, nsfw);
