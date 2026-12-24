@@ -234,14 +234,14 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
     >
       {isVideo ? (
         isLocalFavourite ? (
-          {inViewport ? <video
+          inViewport ? <video
             className="gallery-image"
             src={src}
             muted loop playsInline
             preload={hovered ? "auto" : "none"}
             autoPlay={hovered}
             onTimeUpdate={handleVideoTimeUpdate}
-          /> : null}
+          /> : null
         ) : (
           <>
             {inViewport && <img className="gallery-image" src={preview} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />}
