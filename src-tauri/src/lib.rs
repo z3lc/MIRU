@@ -1081,6 +1081,9 @@ async fn autocomplete_tags(
         }
     }
 
+    // Release the provider slot before optional count lookups, which acquire it again.
+    drop(_provider_guard);
+
     let context: Vec<String> = context_tags.into_iter()
         .map(|tag| tag.trim().to_string())
         .filter(|tag| !tag.is_empty() && tag.len() <= 128)
