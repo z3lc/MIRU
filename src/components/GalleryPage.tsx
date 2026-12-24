@@ -112,11 +112,16 @@ export function GalleryPage({availableSources,validationMessage,source,settings,
           />
 
             {showFavourites && favouritesPageCount > 1 && (
-              <nav className="pagination favourites-pagination" aria-label="Favourite pages">
-                <button type="button" disabled={favouritesPage <= 1} onClick={() => setFavouritesPage(current => Math.max(1, current - 1))}>‹</button>
-                <span className="pagination-total">Page {favouritesPage} of {favouritesPageCount} · {visiblePosts.length} favourites</span>
-                <button type="button" disabled={favouritesPage >= favouritesPageCount} onClick={() => setFavouritesPage(current => Math.min(favouritesPageCount, current + 1))}>›</button>
-              </nav>
+              <>
+                <GalleryPagination
+                  page={favouritesPage}
+                  loading={false}
+                  pagination={{ page: favouritesPage, totalPages: favouritesPageCount, hasMore: favouritesPage < favouritesPageCount, hasResults: pagePosts.length > 0, endReached: favouritesPage >= favouritesPageCount }}
+                  knownPages={Array.from({ length: favouritesPageCount }, (_, index) => index + 1)}
+                  navigateToPage={setFavouritesPage}
+                />
+                <p className="pagination-total" style={{ textAlign: "center" }}>{visiblePosts.length} favourites</p>
+              </>
             )}
             {!showFavourites && (posts.length > 0 || page > 1) && <GalleryPagination page={page} loading={loading} pagination={pagination} knownPages={knownPages} navigateToPage={navigateToPage} />}
   </>
