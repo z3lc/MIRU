@@ -1344,11 +1344,12 @@ async fn fetch_source(
     }
 
     let provider_key = provider_rate_limit_key(&config);
-    let provider_lock = provider_request_lock(&provider_key).await;
+    let request_key = provider_request_key(&config);
+    let provider_lock = provider_request_lock(&request_key).await;
     let _provider_guard = provider_lock.lock().await;
-    // Serialize requests per provider family, but do not occupy a global request slot
-    // while waiting for that family's rate limit or cooldown.
-    pace_provider(&provider_key, provider_min_interval_ms(&config)).await;
+    // Keep normal request pacing independent per API host, while applying
+    // rate-limit cooldowns across the related Sankaku family.
+    pace_provider(&request_key, provider_min_interval_ms(&config), &provider_key).await;
     static REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
     let permits = REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
     let _permit = permits.acquire().await.map_err(|_| "Provider request queue is unavailable.".to_string())?;
