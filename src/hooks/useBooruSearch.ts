@@ -300,6 +300,8 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
           buildPromise: null,
         };
         setBounded(sessionCache.current, identity, session, MAX_CACHED_SEARCH_VIEWS);
+      } else {
+        setBounded(sessionCache.current, identity, session, MAX_CACHED_SEARCH_VIEWS);
       }
 
       const publishPage = (virtualPage: number, pageState: VirtualPage, final: boolean) => {
