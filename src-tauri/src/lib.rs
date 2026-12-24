@@ -1693,6 +1693,7 @@ fn read_cache(path: &std::path::Path) -> Option<SearchResult> {
 let version = cached["version"].as_u64()?;
 
 if version != 8 {
+    let _ = std::fs::remove_file(path);
     return None;
 }
 
