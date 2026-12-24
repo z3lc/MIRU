@@ -388,16 +388,18 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
           publishPage(virtualPage, pageState, false);
         }
 
-        const hasMore = session!.providers.some(provider =>
+        const providersHaveMore = session!.providers.some(provider =>
           provider.buffer.length > 0 || (!provider.failed && !provider.exhausted)
         );
+        const reachedSafetyLimit = virtualPage >= MAX_SESSION_PAGES && providersHaveMore;
+        const hasMore = providersHaveMore && !reachedSafetyLimit;
         pageState.errors = session!.providers.flatMap(provider => provider.errors);
         pageState.pagination = {
           page: virtualPage,
-          ...(!hasMore ? { totalPages: virtualPage } : {}),
+          ...(!providersHaveMore ? { totalPages: virtualPage } : {}),
           hasResults: pageState.posts.length > 0,
           hasMore,
-          endReached: !hasMore,
+          endReached: !providersHaveMore || reachedSafetyLimit,
         };
         session!.nextVirtualPage = Math.max(session!.nextVirtualPage, virtualPage + 1);
         publishPage(virtualPage, pageState, true);
