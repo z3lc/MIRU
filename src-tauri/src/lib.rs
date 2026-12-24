@@ -128,8 +128,10 @@ mod provider_rate_limit_tests {
         let idol = booru_config::load("Idol Complex", None).unwrap();
         assert_ne!(sankaku.base_url, idol.base_url);
         assert_eq!(provider_rate_limit_key(&sankaku), provider_rate_limit_key(&idol));
-        assert!(provider_min_interval_ms(&sankaku) >= 3_000);
-        assert!(provider_min_interval_ms(&idol) >= 3_000);
+        assert_eq!(provider_request_key(&sankaku), sankaku.base_url.to_ascii_lowercase());
+        assert_eq!(provider_request_key(&idol), idol.base_url.to_ascii_lowercase());
+        assert_eq!(provider_min_interval_ms(&sankaku), sankaku.rate_limit_ms);
+        assert_eq!(provider_min_interval_ms(&idol), idol.rate_limit_ms);
     }
     #[test]
     fn retry_after_header_is_parsed() {
@@ -722,9 +724,10 @@ async fn count_tag_query(client: &Client, config: &booru_config::BooruConfig, so
     }
 
     let provider_key = provider_rate_limit_key(&config);
-    let provider_lock = provider_request_lock(&provider_key).await;
+    let request_key = provider_request_key(&config);
+    let provider_lock = provider_request_lock(&request_key).await;
     let _provider_guard = provider_lock.lock().await;
-    pace_provider(&provider_key, provider_min_interval_ms(&config)).await;
+    pace_provider(&request_key, provider_min_interval_ms(&config), &provider_key).await;
     let response = match request.send().await {
         Ok(response) if response.status().is_success() => {
             clear_provider_rate_limit_strikes(&provider_key).await;
@@ -896,9 +899,10 @@ async fn autocomplete_tags(
     let client = manager.build_booru_client(&wireguard)?;
     let mut suggestions = Vec::new();
     let provider_key = provider_rate_limit_key(&config);
-    let provider_lock = provider_request_lock(&provider_key).await;
+    let request_key = provider_request_key(&config);
+    let provider_lock = provider_request_lock(&request_key).await;
     let _provider_guard = provider_lock.lock().await;
-    pace_provider(&provider_key, if config.adapter == "booru_on_rails" { 1000 } else { config.rate_limit_ms }).await;
+    pace_provider(&request_key, if config.adapter == "booru_on_rails" { 1000 } else { config.rate_limit_ms }, &provider_key).await;
     static AUTOCOMPLETE_REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
     let permits = AUTOCOMPLETE_REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
     let _permit = permits.acquire().await.map_err(|_| "Autocomplete request queue is unavailable.".to_string())?;
@@ -1157,8 +1161,12 @@ fn provider_rate_limit_key(config: &booru_config::BooruConfig) -> String {
     else { config.base_url.to_ascii_lowercase() }
 }
 
+fn provider_request_key(config: &booru_config::BooruConfig) -> String {
+    config.base_url.to_ascii_lowercase()
+}
+
 fn provider_min_interval_ms(config: &booru_config::BooruConfig) -> u64 {
-    if config.adapter == "sankaku" { config.rate_limit_ms.max(3_000) }
+    config.rate_limit_ms
     else { config.rate_limit_ms }
 }
 
@@ -1216,12 +1224,12 @@ async fn set_provider_cooldown(source: &str, duration: std::time::Duration) {
     *entry = (*entry).max(until);
 }
 
-async fn pace_provider(source: &str, interval_ms: u64) {
+async fn pace_provider(source: &str, interval_ms: u64, cooldown_source: &str) {
     static PROVIDER_NEXT: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>> = std::sync::OnceLock::new();
     let next_requests = PROVIDER_NEXT.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
     let cooldowns = provider_cooldowns();
     let now = std::time::Instant::now();
-    let cooldown_until = cooldowns.lock().await.get(source).copied().unwrap_or(now);
+    let cooldown_until = cooldowns.lock().await.get(cooldown_source).copied().unwrap_or(now);
     let delay = {
         let mut next_requests = next_requests.lock().await;
         let start_at = next_requests.get(source).copied().unwrap_or(now).max(now).max(cooldown_until);
@@ -1720,9 +1728,10 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
     }
 
     let provider_key = provider_rate_limit_key(&config);
-    let provider_lock = provider_request_lock(&provider_key).await;
+    let request_key = provider_request_key(&config);
+    let provider_lock = provider_request_lock(&request_key).await;
     let _provider_guard = provider_lock.lock().await;
-    pace_provider(&provider_key, provider_min_interval_ms(&config)).await;
+    pace_provider(&request_key, provider_min_interval_ms(&config), &provider_key).await;
     let response = request.send().await
         .map_err(|_| "Network request failed. Check your connection.".to_string())?;
     let status = response.status();
