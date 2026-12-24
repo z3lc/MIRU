@@ -599,6 +599,29 @@ a { color: inherit; }
 .pagination button.page-number { font-variant-numeric: tabular-nums; }
 .pagination button.page-number.active { border-color: var(--line-strong); background: var(--accent-wash); color: var(--accent-strong); }
 .pagination-total { margin: 0 5px; color: var(--muted); font-size: 11px; }
+.pagination-jump { display: flex; align-items: center; gap: 5px; margin-left: 4px; }
+.pagination-jump input {
+  box-sizing: border-box;
+  width: 58px;
+  height: 37px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  outline: none;
+  background: var(--surface-glass);
+  color: var(--ink);
+  text-align: center;
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.pagination-jump input:focus { border-color: var(--line-strong); }
+.pagination-jump button { min-width: 37px; }
+@media (max-width: 600px) {
+  .pagination { flex-wrap: wrap; gap: 5px; padding: 22px 0; }
+  .pagination button { min-width: 33px; height: 34px; padding: 0 7px; border-radius: 11px; }
+  .pagination-jump input { width: 50px; height: 34px; }
+}
 
 /* Full-screen viewer: cinematic canvas with a clear information rail */
 .viewer {
