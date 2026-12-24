@@ -26,7 +26,6 @@ impl<'a> ProviderAdapter<'a> {
     pub(crate) fn kind(&self) -> &str { &self.config.adapter }
     pub(crate) fn is_sankaku(&self) -> bool { self.kind() == "sankaku" }
     pub(crate) fn is_bing(&self) -> bool { self.kind() == "bing" }
-    pub(crate) fn is_steam(&self) -> bool { self.kind() == "steam" }
 
     pub(crate) fn provider_tags(&self, tags: &str) -> String {
         match self.kind() {
