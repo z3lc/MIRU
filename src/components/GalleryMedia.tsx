@@ -234,14 +234,14 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
     >
       {isVideo ? (
         isLocalFavourite ? (
-          {inViewport && <video
+          {inViewport ? <video
             className="gallery-image"
             src={src}
             muted loop playsInline
             preload={hovered ? "auto" : "none"}
             autoPlay={hovered}
             onTimeUpdate={handleVideoTimeUpdate}
-          />}
+          /> : null}
         ) : (
           <>
             {inViewport && <img className="gallery-image" src={preview} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />}
@@ -259,7 +259,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
           </>
         )
       ) : isGif ? (
-        {inViewport && <img className="gallery-image" src={hovered ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered ? fullImage : preview, event)} />}
+        inViewport ? <img className="gallery-image" src={hovered ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered ? fullImage : preview, event)} /> : null
       ) : (
         <GalleryImage key={src} src={src} fallbackSources={[post.sampleUrl, post.imageUrl]} alt="" width={post.width} height={post.height} postId={post.id} />
       )}
