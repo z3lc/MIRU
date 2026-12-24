@@ -368,7 +368,9 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
               if (result.errors.length > 0) {
                 provider.failed = true;
                 provider.exhausted = true;
-                provider.errors.push(...result.errors.map(error => `${provider.source}: ${error}`));
+                provider.errors.push(...result.errors.map(error =>
+                  error.startsWith(`${provider.source}:`) ? error : `${provider.source}: ${error}`
+                ));
               } else {
                 const blacklist = new Set(settings.blacklistedTags.map(tag => tag.toLowerCase()));
                 let accepted = 0;
