@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 export function PinGate({ onUnlock }: { onUnlock: () => void }) {
@@ -6,28 +6,26 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (pin.length !== 4 || busy) return;
-    let active = true;
-    setBusy(true);
+  async function handlePinChange(value: string) {
+    const nextPin = value.replace(/\D/g, "").slice(0, 4);
+    setPin(nextPin);
     setError("");
-    invoke<boolean>("app_pin_verify", { pin })
-      .then(valid => {
-        if (!active) return;
-        if (valid) onUnlock();
-        else {
-          setPin("");
-          setError("Incorrect PIN");
-        }
-      })
-      .catch(reason => {
-        if (active) setError(String(reason));
-      })
-      .finally(() => {
-        if (active) setBusy(false);
-      });
-    return () => { active = false; };
-  }, [pin, busy, onUnlock]);
+    if (nextPin.length !== 4 || busy) return;
+
+    setBusy(true);
+    try {
+      const valid = await invoke<boolean>("app_pin_verify", { pin: nextPin });
+      if (valid) onUnlock();
+      else {
+        setPin("");
+        setError("Incorrect PIN");
+      }
+    } catch (reason) {
+      setError(String(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <main className="pin-gate">
@@ -49,10 +47,7 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
             pattern="[0-9]*"
             maxLength={4}
             value={pin}
-            onChange={event => {
-              setPin(event.target.value.replace(/\D/g, "").slice(0, 4));
-              setError("");
-            }}
+            onChange={event => handlePinChange(event.target.value)}
             aria-label="Four-digit app PIN"
             autoFocus
             disabled={busy}
