@@ -3068,3 +3068,191 @@ html { scrollbar-color: rgba(190,198,195,.28) transparent; }
 .navigation-drawer.is-closed {
   transition: visibility 0s linear 180ms;
 }
+
+
+/* MIRU Lock Screen — a dedicated welcome experience */
+.pin-gate-app { min-height: 100vh; }
+.pin-gate-app .wallpaper-layer { filter: saturate(.86); }
+.pin-gate-app::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(30, 22, 45, .12), rgba(8, 7, 13, .64) 72%),
+    linear-gradient(180deg, rgba(8, 7, 13, .28), rgba(8, 7, 13, .58));
+}
+.pin-gate {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  overflow: hidden;
+  padding: clamp(18px, 4vh, 44px) 20px;
+}
+.pin-gate-atmosphere { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.pin-gate-glow {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: min(70vw, 760px); aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(169, 125, 238, .17), rgba(125, 86, 190, .055) 42%, transparent 70%);
+  transform: translate(-50%, -50%);
+  filter: blur(18px);
+}
+.pin-gate-orbit {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: min(76vw, 840px); aspect-ratio: 1;
+  border: 1px solid rgba(220, 199, 255, .075);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg) scaleY(.42);
+}
+.pin-gate-orbit-two {
+  width: min(92vw, 1040px);
+  transform: translate(-50%, -50%) rotate(24deg) scaleY(.34);
+  border-color: rgba(220, 199, 255, .045);
+}
+.pin-gate-card {
+  position: relative;
+  width: min(430px, 100%);
+  padding: 25px 30px 21px;
+  overflow: hidden;
+  border: 1px solid rgba(232, 218, 255, .17);
+  border-radius: 30px;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.075), transparent 38%),
+    linear-gradient(160deg, rgba(32, 27, 43, .88), rgba(17, 14, 24, .91));
+  box-shadow: 0 32px 100px rgba(0,0,0,.42), 0 2px 0 rgba(255,255,255,.055) inset, 0 0 70px rgba(166,126,226,.075);
+  -webkit-backdrop-filter: blur(36px) saturate(155%);
+  backdrop-filter: blur(36px) saturate(155%);
+  text-align: center;
+  animation: pin-gate-arrive 650ms cubic-bezier(.2,.8,.2,1) both;
+}
+.pin-gate-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 15%; right: 15%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(231,214,255,.48), transparent);
+}
+.pin-gate-card.has-error { animation: pin-gate-shake 360ms ease both; }
+.pin-gate-topline { display: flex; align-items: center; justify-content: space-between; }
+.pin-gate-brand { color: var(--ink); font-size: 23px; font-weight: 780; letter-spacing: -1.7px; line-height: 1; }
+.pin-gate-brand span { color: var(--accent); }
+.pin-gate-secure {
+  display: inline-flex; align-items: center; gap: 7px;
+  color: rgba(222,211,239,.55); font-size: 8px; font-weight: 750; letter-spacing: .16em;
+}
+.pin-gate-secure > span {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #8cdbb6; box-shadow: 0 0 12px rgba(140,219,182,.7);
+}
+.pin-gate-emblem { position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin: 28px auto 20px; }
+.pin-gate-emblem-ring {
+  display: grid; place-items: center; width: 62px; height: 62px;
+  border: 1px solid rgba(211,185,255,.3); border-radius: 22px;
+  background: linear-gradient(145deg, rgba(197,164,255,.2), rgba(133,99,185,.055));
+  box-shadow: 0 0 34px rgba(178,139,242,.16), 0 1px rgba(255,255,255,.16) inset;
+  color: #e0caff;
+}
+.pin-gate-emblem-ring .miru-symbol { font-size: 29px; }
+.pin-gate-emblem-spark { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #d9c1ff; box-shadow: 0 0 10px #c8a8ff; }
+.spark-one { top: 5px; right: 8px; }
+.spark-two { bottom: 8px; left: 5px; width: 3px; height: 3px; opacity: .65; }
+.pin-gate-copy { margin-bottom: 21px; }
+.pin-gate-eyebrow { color: var(--accent); font-size: 8px; font-weight: 800; letter-spacing: .22em; }
+.pin-gate-copy h1 { margin: 8px 0 6px; color: #f7f2ff; font-size: 27px; font-weight: 650; letter-spacing: -.055em; }
+.pin-gate-copy p { margin: 0; color: rgba(222,214,235,.62); font-size: 12px; line-height: 1.55; }
+.pin-gate-entry-wrap { position: relative; display: grid; place-items: center; margin: 0 auto 18px; }
+.pin-gate-entry-wrap .pin-dots { display: flex; align-items: center; justify-content: center; gap: 17px; min-height: 22px; }
+.pin-gate-entry-wrap .pin-dot {
+  width: 10px; height: 10px; border: 1px solid rgba(218,203,241,.38); border-radius: 50%;
+  background: rgba(255,255,255,.035); transition: transform 180ms cubic-bezier(.2,.8,.2,1), background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.pin-gate-entry-wrap .pin-dot.filled {
+  border-color: #d8c0ff; background: #d8c0ff; transform: scale(1.18);
+  box-shadow: 0 0 14px rgba(200,168,255,.55);
+}
+.pin-gate-entry-wrap .pin-entry-input {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; cursor: text; font-size: 16px;
+}
+.pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 276px); margin: 0 auto; }
+.pin-key {
+  display: grid; place-items: center; min-width: 0; height: 48px;
+  border: 1px solid rgba(224,210,245,.105); border-radius: 15px;
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+  color: #f3edf9; font: inherit; font-size: 18px; font-weight: 560;
+  box-shadow: 0 1px rgba(255,255,255,.055) inset, 0 5px 12px rgba(0,0,0,.08);
+  transition: transform 150ms ease, background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.pin-key:hover:not(:disabled) { border-color: rgba(210,185,255,.34); background: rgba(190,157,244,.13); }
+.pin-key:active:not(:disabled) { transform: scale(.94); background: rgba(190,157,244,.2); }
+.pin-key:disabled { opacity: .38; cursor: default; }
+.pin-key-delete { color: rgba(229,216,245,.72); }
+.pin-key-delete .miru-symbol { font-size: 20px; }
+.pin-key-spacer { min-height: 48px; }
+.pin-gate-feedback { min-height: 30px; display: grid; place-items: center; padding-top: 9px; color: rgba(213,202,229,.43); font-size: 10px; }
+.pin-gate-feedback .security-error { color: #ff9eae; font-size: 10px; }
+.pin-gate-submit {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; min-height: 46px; margin-top: 2px; padding: 0 17px;
+  border: 1px solid rgba(226,207,255,.34); border-radius: 14px;
+  background: linear-gradient(105deg, #c9a8ff, #a987e3);
+  color: #20172d; font: inherit; font-size: 12px; font-weight: 760; letter-spacing: .015em;
+  box-shadow: 0 8px 24px rgba(154,112,220,.2), 0 1px rgba(255,255,255,.38) inset;
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+.pin-gate-submit:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 10px 30px rgba(154,112,220,.3), 0 1px rgba(255,255,255,.42) inset; }
+.pin-gate-submit:active:not(:disabled) { transform: scale(.985); }
+.pin-gate-submit:disabled { opacity: .42; cursor: not-allowed; }
+.pin-gate-submit .miru-symbol { font-size: 17px; }
+.pin-gate-footer { display: flex; justify-content: space-between; margin-top: 19px; color: rgba(211,199,228,.3); font-size: 7px; font-weight: 750; letter-spacing: .16em; }
+.pin-gate-app .pin-gate > p { color: var(--ink-soft); }
+@keyframes pin-gate-arrive {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pin-gate-shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+.app[data-theme="light"] .pin-gate-card {
+  border-color: rgba(88,65,117,.18);
+  background: linear-gradient(145deg, rgba(255,255,255,.9), rgba(248,244,253,.9));
+  box-shadow: 0 28px 90px rgba(45,32,62,.18), 0 1px rgba(255,255,255,.9) inset;
+}
+.app[data-theme="light"] .pin-gate-copy h1 { color: #282230; }
+.app[data-theme="light"] .pin-gate-copy p,
+.app[data-theme="light"] .pin-gate-secure,
+.app[data-theme="light"] .pin-gate-feedback { color: rgba(54,43,66,.58); }
+.app[data-theme="light"] .pin-key { color: #30283a; border-color: rgba(75,54,97,.12); background: linear-gradient(145deg, rgba(255,255,255,.95), rgba(238,231,247,.86)); }
+.app[data-theme="light"] .pin-gate-footer { color: rgba(54,43,66,.38); }
+.app[data-theme="oled"] .pin-gate-card { background: linear-gradient(145deg, rgba(22,20,28,.96), rgba(5,5,8,.96)); }
+@media (max-width: 480px) {
+  .pin-gate { padding: 14px; }
+  .pin-gate-card { padding: 22px 20px 18px; border-radius: 25px; }
+  .pin-gate-emblem { margin: 21px auto 16px; }
+  .pin-gate-copy h1 { font-size: 25px; }
+  .pin-key { height: 45px; border-radius: 13px; }
+  .pin-key-spacer { min-height: 45px; }
+}
+@media (max-height: 700px) {
+  .pin-gate { padding-block: 10px; }
+  .pin-gate-card { padding-block: 17px 14px; }
+  .pin-gate-emblem { width: 58px; height: 58px; margin: 14px auto 12px; }
+  .pin-gate-emblem-ring { width: 50px; height: 50px; border-radius: 18px; }
+  .pin-gate-copy { margin-bottom: 14px; }
+  .pin-key { height: 42px; }
+  .pin-key-spacer { min-height: 42px; }
+  .pin-gate-footer { margin-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-gate-card, .pin-gate-card.has-error { animation: none !important; }
+  .pin-gate-entry-wrap .pin-dot, .pin-key, .pin-gate-submit { transition: none !important; }
+}
