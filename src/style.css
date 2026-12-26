@@ -2935,3 +2935,102 @@ html { scrollbar-color: rgba(190,198,195,.28) transparent; }
     backdrop-filter: none;
   }
 }
+
+
+/* MIRU Motion Language — tactile press + state-change warble.
+   Transform-only feedback keeps the interaction on the compositor; no layout work. */
+:root {
+  --motion-press: cubic-bezier(.2,.8,.2,1);
+  --motion-settle: cubic-bezier(.2,1.18,.35,1);
+  --motion-state: 340ms;
+}
+.app button:not(:disabled):not(.post-image):not(.logo) {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 220ms var(--motion-settle),
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 180ms ease,
+    opacity 150ms ease;
+  transform-origin: center;
+}
+.app button:not(:disabled):not(.post-image):not(.logo):active {
+  transform: scale(.965);
+  transition-duration: 85ms, 150ms, 150ms, 150ms, 180ms, 150ms;
+  transition-timing-function: var(--motion-press), ease, ease, ease, ease, ease;
+}
+
+/* Icons subtly compress and reform when a selection changes. */
+.navigation-item .miru-symbol,
+.navigation-add-tab .miru-symbol,
+.navigation-tab .miru-symbol,
+.settings-sidebar > button .miru-symbol,
+.source .miru-symbol,
+.gallery-sort-trigger .miru-symbol {
+  transform-origin: center;
+  transition: transform 280ms var(--motion-settle), color 160ms ease;
+}
+.navigation-item.active .miru-symbol,
+.navigation-tab.active .miru-symbol,
+.settings-sidebar > button.selected .miru-symbol,
+.source.active .miru-symbol {
+  animation: miru-icon-warp var(--motion-state) var(--motion-settle) both;
+}
+@keyframes miru-icon-warp {
+  0% { transform: scale(.84) rotate(-7deg); }
+  48% { transform: scale(1.13) rotate(3deg); }
+  72% { transform: scale(.97) rotate(-1deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* Favouriting is a state change, so let the heart visibly reform. */
+.post-heart.saved,
+.viewer-action-favourite.saved,
+.favourite-toggle.active {
+  animation: miru-favourite-warp 380ms var(--motion-settle) both;
+}
+@keyframes miru-favourite-warp {
+  0% { transform: scale(.78) rotate(-10deg); }
+  42% { transform: scale(1.2) rotate(6deg); }
+  68% { transform: scale(.96) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* Menus and panels use a restrained settle rather than a generic fade-pop. */
+.context-menu, .search-history, .search-panel-section, .tag-autocomplete,
+.downloads-panel, .gallery-sort-menu {
+  transform-origin: top center;
+}
+.context-menu, .search-history, .search-panel-section, .tag-autocomplete,
+.downloads-panel {
+  animation: miru-surface-arrive 230ms var(--motion-settle) both;
+}
+@keyframes miru-surface-arrive {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  68% { opacity: 1; transform: translateY(0) scale(1.006); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Never animate a user's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .app button:not(:disabled):not(.post-image):not(.logo),
+  .navigation-item .miru-symbol,
+  .navigation-add-tab .miru-symbol,
+  .navigation-tab .miru-symbol,
+  .settings-sidebar > button .miru-symbol,
+  .source .miru-symbol {
+    transition: none !important;
+  }
+  .navigation-item.active .miru-symbol,
+  .navigation-tab.active .miru-symbol,
+  .settings-sidebar > button.selected .miru-symbol,
+  .source.active .miru-symbol,
+  .post-heart.saved,
+  .viewer-action-favourite.saved,
+  .favourite-toggle.active,
+  .context-menu, .search-history, .search-panel-section,
+  .tag-autocomplete, .downloads-panel {
+    animation: none !important;
+  }
+}
