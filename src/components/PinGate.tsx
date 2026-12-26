@@ -8,7 +8,7 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function submit(value = pin) {
-    if (!/^\\d{4}$/.test(value) || busy) return;
+    if (!/^\d{4}$/.test(value) || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -86,7 +86,7 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
             maxLength={4}
             value={pin}
             onChange={event => {
-              const next = event.target.value.replace(/\\D/g, "").slice(0, 4);
+              const next = event.target.value.replace(/\D/g, "").slice(0, 4);
               setPin(next);
               setError("");
               if (next.length === 4) void submit(next);
