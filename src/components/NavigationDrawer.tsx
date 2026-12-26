@@ -36,10 +36,14 @@ export function NavigationDrawer({
   onFavourites, onDownloads, onSettings, onSelectTab, onCreateTab, onCloseTab, onReverseSearch,
 }: Props) {
   const [logoHovered, setLogoHovered] = useState(false);
-  if (!open) return null;
   return (
-    <div className="navigation-backdrop" onClick={onClose}>
-      <aside className="navigation-drawer" onClick={event => event.stopPropagation()}>
+    <div className={`navigation-backdrop ${open ? "is-open" : "is-closed"}`} aria-hidden={!open}>
+      <aside
+        className={`navigation-drawer ${open ? "is-open" : "is-closed"}`}
+        onClick={event => event.stopPropagation()}
+        inert={!open}
+        aria-label="Main navigation"
+      >
         <div className="navigation-heading">
           <span>miru<span className="navigation-dot">.</span></span>
           <button onClick={onClose} aria-label="Close navigation"><span className="miru-symbol" aria-hidden="true">close</span></button>
