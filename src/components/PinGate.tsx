@@ -8,7 +8,7 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!/^\d{4}$/.test(pin) || busy) return;
+    if (!/^\\d{4}$/.test(pin) || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -30,8 +30,11 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
       <form className="pin-gate-card" onSubmit={submit}>
         <div className="pin-gate-brand">miru<span>.</span></div>
         <h1>Welcome back</h1>
-        <p>Enter your four-digit PIN to unlock MIRU.</p>
-        <div className="pin-gate-entry">
+        <div className={`pin-gate-entry${error ? " has-error" : ""}`}>
+          <span className="miru-symbol pin-gate-lock" aria-hidden="true">
+            {pin.length === 4 ? "lock_open" : "lock"}
+          </span>
+          <span className="pin-gate-prompt">Enter your PIN</span>
           <div className="pin-dots" aria-hidden="true">
             {Array.from({ length: 4 }, (_, index) => (
               <span key={index} className={index < pin.length ? "pin-dot filled" : "pin-dot"} />
@@ -47,7 +50,7 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
             maxLength={4}
             value={pin}
             onChange={event => {
-              setPin(event.target.value.replace(/\D/g, "").slice(0, 4));
+              setPin(event.target.value.replace(/\\D/g, "").slice(0, 4));
               setError("");
             }}
             aria-label="Four-digit app PIN"
