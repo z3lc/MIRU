@@ -50,7 +50,7 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
             maxLength={4}
             value={pin}
             onChange={event => {
-              setPin(event.target.value.replace(/\\D/g, "").slice(0, 4));
+              setPin(event.target.value.replace(/\D/g, "").slice(0, 4));
               setError("");
             }}
             aria-label="Four-digit app PIN"
