@@ -8,7 +8,7 @@ export function PinGate({ onUnlock }: { onUnlock: () => void }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!/^\\d{4}$/.test(pin) || busy) return;
+    if (!/^\d{4}$/.test(pin) || busy) return;
     setBusy(true);
     setError("");
     try {
