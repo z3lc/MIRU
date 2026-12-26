@@ -1182,25 +1182,118 @@ a { color: inherit; }
 .automatic-wallpaper-menu button:hover { background: var(--surface-hover); color: var(--ink); }
 .automatic-wallpaper-menu-dismiss { position: fixed; inset: 0; z-index: 99; }
 
-/* PIN gate */
+/* PIN gate: one quiet surface, with a little life in the details. */
 .pin-gate { display: grid; min-height: 100vh; place-items: center; padding: 20px; }
-.pin-gate-card { width: min(350px, 100%); padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface-glass-strong); box-shadow: var(--shadow-float); text-align: center; -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+.pin-gate-card {
+  width: min(360px, 100%);
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface-glass-strong);
+  box-shadow: var(--shadow-float);
+  text-align: center;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  animation: pin-gate-arrive 520ms var(--ease-out) both;
+}
 .pin-gate-brand { color: var(--ink); font-size: 26px; font-weight: 800; letter-spacing: -1.8px; }
 .pin-gate-brand span { color: var(--accent); }
-.pin-gate-card h1 { margin: 14px 0 5px; color: var(--ink); font-size: 18px; font-weight: 680; letter-spacing: -.035em; }
-.pin-gate-card > p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
-.pin-gate-entry { position: relative; display: grid; place-items: center; margin: 20px 0 16px; }
-.pin-gate-entry .pin-dots { gap: 13px; margin: 0; padding: 10px 0; }
-.pin-gate-entry .pin-dot { width: 9px; height: 9px; transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease; }
-.pin-gate-entry .pin-dot.filled { box-shadow: none; }
-.pin-gate-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; }
-.pin-gate-entry:focus-within .pin-dot { border-color: var(--accent); }
-.pin-gate-submit { width: 100%; min-height: 38px; margin-top: 2px; }
+.pin-gate-card h1 { margin: 13px 0 20px; color: var(--ink); font-size: 17px; font-weight: 680; letter-spacing: -.035em; }
+.pin-gate-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: inset 0 1px rgba(255,255,255,.045);
+  cursor: text;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 220ms ease, transform 220ms var(--ease);
+}
+.pin-gate-entry:focus-within {
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 3px var(--accent-wash), inset 0 1px rgba(255,255,255,.06);
+}
+.pin-gate-entry.has-error { border-color: var(--danger); animation: pin-gate-shake 280ms ease; }
+.pin-gate-lock {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 20px;
+  animation: pin-lock-arrive 480ms 140ms var(--ease-out) both;
+  transition: color 180ms ease;
+}
+.pin-gate-entry:focus-within .pin-gate-lock { color: var(--accent-strong); }
+.pin-gate-prompt { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.pin-gate-entry .pin-dots {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+}
+.pin-gate-entry .pin-dot {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--quiet);
+  border-radius: 50%;
+  background: transparent;
+  transition: background 150ms ease, border-color 150ms ease, transform 220ms var(--ease-spring);
+}
+.pin-gate-entry .pin-dot.filled {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+  animation: pin-dot-fill 300ms var(--ease-spring) both;
+}
+.pin-gate-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+  font-size: 16px !important;
+  -webkit-text-size-adjust: 100%;
+}
+.pin-gate-submit { width: 100%; min-height: 38px; margin-top: 14px; }
 .pin-gate-submit:disabled { opacity: .48; cursor: not-allowed; }
-.pin-gate-card .security-error { margin: 0 0 10px; font-size: 10px; }
+.pin-gate-card .security-error { margin: 10px 0 0; font-size: 10px; }
 .pin-gate-app { min-height: 100vh; }
+@keyframes pin-gate-arrive {
+  from { opacity: 0; transform: translateY(9px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pin-lock-arrive {
+  from { opacity: 0; transform: translateY(5px) rotate(-12deg) scale(.75); }
+  to { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+@keyframes pin-dot-fill {
+  0% { transform: scale(.45); }
+  65% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+@keyframes pin-gate-shake {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-4px); }
+  65% { transform: translateX(3px); }
+}
+@media (max-width: 420px) {
+  .pin-gate-card { padding: 22px 18px; }
+  .pin-gate-entry { gap: 8px; padding-inline: 12px; }
+  .pin-gate-prompt { font-size: 10px; }
+  .pin-gate-entry .pin-dots { gap: 7px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .pin-gate-entry .pin-dot { transition: none; }
+  .pin-gate-card, .pin-gate-lock, .pin-gate-entry.has-error, .pin-gate-entry .pin-dot.filled {
+    animation: none;
+  }
+  .pin-gate-entry, .pin-gate-entry .pin-dot, .pin-gate-lock { transition: none; }
 }
 
 /* Responsive layouts */
