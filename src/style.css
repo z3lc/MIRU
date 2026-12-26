@@ -2712,7 +2712,7 @@ html { scrollbar-color: rgba(190,198,195,.28) transparent; }
 }
 
 
-/* Edge-docked navigation: precise, quiet motion with no spring overshoot. */
+/* Edge-docked navigation: direct compositor-driven slide. */
 .navigation-backdrop {
   position: fixed;
   inset: 0;
@@ -2741,42 +2741,30 @@ html { scrollbar-color: rgba(190,198,195,.28) transparent; }
   box-shadow: 14px 0 42px rgba(0,0,0,.24), inset -1px 0 rgba(255,255,255,.035);
   -webkit-backdrop-filter: blur(18px) saturate(145%);
   backdrop-filter: blur(18px) saturate(145%);
+  transform: translate3d(-100%, 0, 0);
   transform-origin: left center;
-  will-change: transform, opacity, clip-path;
+  backface-visibility: hidden;
+  will-change: transform;
   pointer-events: auto;
 }
 .navigation-drawer.is-open {
   visibility: visible;
-  animation: navigation-panel-in 360ms cubic-bezier(.22,.61,.36,1) both;
+  transform: translate3d(0, 0, 0);
+  animation: navigation-slide-in 220ms cubic-bezier(.22,.68,0,1) both;
 }
 .navigation-drawer.is-closed {
   visibility: hidden;
   pointer-events: none;
-  animation: navigation-panel-out 230ms cubic-bezier(.4,0,.2,1) both;
+  transform: translate3d(-100%, 0, 0);
+  animation: navigation-slide-out 180ms cubic-bezier(.4,0,1,1) both;
 }
-@keyframes navigation-panel-in {
-  from {
-    opacity: .72;
-    transform: translate3d(-12px, 0, 0) scaleX(.985);
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scaleX(1);
-    clip-path: inset(0 0 0 0);
-  }
+@keyframes navigation-slide-in {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
 }
-@keyframes navigation-panel-out {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scaleX(1);
-    clip-path: inset(0 0 0 0);
-  }
-  to {
-    opacity: .7;
-    transform: translate3d(-9px, 0, 0) scaleX(.99);
-    clip-path: inset(0 100% 0 0);
-  }
+@keyframes navigation-slide-out {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-100%, 0, 0); }
 }
 .navigation-drawer .navigation-heading {
   padding-top: 3px;
@@ -2798,9 +2786,9 @@ html { scrollbar-color: rgba(190,198,195,.28) transparent; }
   .navigation-drawer.is-open {
     visibility: visible;
     transform: none;
-    clip-path: none;
   }
   .navigation-drawer.is-closed {
     visibility: hidden;
+    transform: translate3d(-100%, 0, 0);
   }
 }
