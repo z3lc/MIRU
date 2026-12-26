@@ -1182,36 +1182,51 @@ a { color: inherit; }
 .automatic-wallpaper-menu button:hover { background: var(--surface-hover); color: var(--ink); }
 .automatic-wallpaper-menu-dismiss { position: fixed; inset: 0; z-index: 99; }
 
-/* PIN gate: nothing between the person and the PIN. */
-.pin-gate { display: grid; min-height: 100vh; place-items: center; padding: 20px; background: transparent; }
+/* PIN gate: one clear prompt and one deliberate control. */
+.pin-gate {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 20px;
+  background: transparent;
+}
 .pin-gate-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: min(320px, 100%);
+  gap: 11px;
+  width: min(280px, 100%);
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  animation: pin-gate-arrive 420ms var(--ease-out) both;
+  animation: pin-gate-arrive 280ms var(--ease-out) both;
 }
-.pin-gate-prompt { padding-left: 3px; color: var(--muted); font-size: 12px; font-weight: 550; }
+.pin-gate-prompt {
+  padding: 0 1px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+}
 .pin-gate-entry {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 54px;
-  padding: 0 17px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  transition: border-color 180ms ease, box-shadow 220ms ease;
+  min-height: 58px;
+  padding: 0 18px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 18px;
+  background: rgba(15,13,20,.94);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.16);
+  transition: border-color 160ms ease, box-shadow 180ms ease, background 160ms ease;
 }
 .pin-gate-entry:focus-within {
-  border-color: var(--line-strong);
-  box-shadow: 0 0 0 3px var(--accent-wash);
+  border-color: rgba(200,168,255,.72);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 3px rgba(200,168,255,.14), 0 8px 24px rgba(0,0,0,.18);
 }
 .pin-gate-entry.has-error { border-color: var(--danger); animation: pin-gate-shake 280ms ease; }
 .pin-gate-entry .pin-dots {
@@ -1219,23 +1234,23 @@ a { color: inherit; }
   width: 100%;
   justify-content: center;
   align-items: center;
-  gap: 13px;
+  gap: 16px;
   margin: 0;
   padding: 0;
 }
 .pin-gate-entry .pin-dot {
-  width: 9px;
-  height: 9px;
-  border: 1px solid var(--quiet);
+  width: 11px;
+  height: 11px;
+  border: 1px solid rgba(255,255,255,.48);
   border-radius: 50%;
   background: transparent;
-  transition: background 150ms ease, border-color 150ms ease, transform 220ms var(--ease-spring);
+  transition: background 150ms ease, border-color 150ms ease, transform 180ms var(--ease);
 }
 .pin-gate-entry .pin-dot.filled {
-  border-color: var(--accent);
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
-  animation: pin-dot-fill 300ms var(--ease-spring) both;
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  box-shadow: 0 0 9px rgba(200,168,255,.28);
+  animation: pin-dot-fill 220ms var(--ease-out) both;
 }
 .pin-gate-input {
   position: absolute;
@@ -1247,7 +1262,7 @@ a { color: inherit; }
   font-size: 16px !important;
   -webkit-text-size-adjust: 100%;
 }
-.pin-gate-card .security-error { margin: 1px 0 0 3px; color: var(--danger); font-size: 11px; }
+.pin-gate-card .security-error { margin: 0 1px; color: var(--danger); font-size: 12px; }
 .pin-gate-app { min-height: 100vh; }
 @keyframes pin-gate-arrive {
   from { opacity: 0; transform: translateY(6px); }
@@ -1623,17 +1638,7 @@ a { color: inherit; }
 .pin-setup-panel .warning-actions { gap: 7px; margin-top: 18px; }
 .pin-setup-panel .warning-actions button { min-width: 76px; min-height: 33px; }
 .pin-setup-panel .confirm { box-shadow: 0 4px 12px rgba(119,78,173,.2), inset 0 1px rgba(255,255,255,.14); }
-.pin-gate-card {
-  width: min(360px, 100%);
-  padding: 30px 26px 25px;
-  border-radius: 25px;
-  box-shadow: 0 24px 80px rgba(0,0,0,.32), inset 0 1px rgba(255,255,255,.09);
-  animation: surface-arrive 420ms var(--ease-out) both;
-}
-.pin-gate-card h1 { margin-top: 10px; }
-.pin-gate-card .pin-entry { margin: 22px auto 18px; }
-.pin-gate-card .pin-gate-submit { min-height: 39px; margin-top: 8px; }
-.pin-gate-card .pin-entry-input { background: transparent !important; }
+/* Legacy card-based PIN gate overrides removed. */
 
 /* More character in the motion: short entrances, tactile response, no layout thrash. */
 @keyframes surface-arrive {
@@ -1702,7 +1707,6 @@ a { color: inherit; }
 @media (max-width: 390px) {
   .pin-dots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: min(100%, 210px); }
   .pin-dot { width: 100%; height: 48px; }
-  .pin-gate-card { padding: 25px 18px 21px; }
   .security-pin-actions { align-items: stretch; }
   .security-pin-actions button { flex: 1 1 auto; }
 }
