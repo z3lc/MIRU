@@ -38,7 +38,7 @@ function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, 
     </button>
     {!isWallpaperEngine && post.title && <span className="post-title" title={post.title}>{post.title}</span>}
     {!isWallpaperEngine && showSource && <span className="post-source">{post.source}</span>}
-    <button className={`post-heart ${isFavourite ? "saved" : ""}`} onClick={() => toggleFavourite(post)} title="Favourite">♥</button>
+    <button className={`post-heart ${isFavourite ? "saved" : ""}`} onClick={() => toggleFavourite(post)} title="Favourite"><span className="miru-symbol" aria-hidden="true">favorite</span></button>
   </article>;
 }
 
