@@ -75,7 +75,7 @@ export function NavigationDrawer({
         <button className={`navigation-item ${downloadsActive ? "active" : ""}`} onClick={onDownloads}><span className="miru-symbol" aria-hidden="true">download</span>Downloads{downloadsCount > 0 && <small>{downloadsCount}</small>}</button>
         <div className="navigation-label navigation-settings-label">PREFERENCES</div>
         <button className={`navigation-item ${settingsActive ? "active" : ""}`} onClick={onSettings}><span className="miru-symbol" aria-hidden="true">settings</span>Settings</button>
-        <div className="navigation-footer"><span className="navigation-footer-logo" onMouseEnter={() => setLogoHovered(true)} onMouseLeave={() => setLogoHovered(false)}>{logoHovered ? "miruwu." : "miru."}</span><span>{`v${version} · u can haz a waifu`}</span></div>
+        <div className="navigation-footer"><span className="navigation-footer-logo" onMouseEnter={() => setLogoHovered(true)} onMouseLeave={() => setLogoHovered(false)}>{logoHovered ? "miruwu." : "miru."}</span><span>{`v${version}`}</span></div>
       </aside>
     </div>
   );
