@@ -1,31 +1,104 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { SettingsSection } from "../types/settings";
+
+const sections: { id: SettingsSection; label: string; icon: string }[] = [
+  { id: "appearance", label: "Appearance", icon: "palette" },
+  { id: "sources", label: "Sources", icon: "photo_library" },
+  { id: "content", label: "Content", icon: "tune" },
+  { id: "miru-server", label: "MIRU Server", icon: "dns" },
+  { id: "security", label: "Security", icon: "shield" },
+  { id: "integrations", label: "Integrations", icon: "extension" },
+  { id: "about", label: "About", icon: "info" },
+  { id: "updates", label: "Updates", icon: "system_update" },
+];
 
 export function SettingsLayout({ section, onSectionChange, children }: { section:SettingsSection; onSectionChange:(section:SettingsSection)=>void; children:ReactNode }) {
   const [developerUnlocked, setDeveloperUnlocked] = useState(false);
   const [aboutClicks, setAboutClicks] = useState(0);
+  const [developerToast, setDeveloperToast] = useState("");
+
+  useEffect(() => {
+    if (!developerToast) return;
+    const timeout = window.setTimeout(() => setDeveloperToast(""), 2600);
+    return () => window.clearTimeout(timeout);
+  }, [developerToast]);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const activeButtonRef = useRef<HTMLButtonElement>(null);
+  const indicatorRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const sidebar = sidebarRef.current;
+    const activeButton = activeButtonRef.current;
+    const indicator = indicatorRef.current;
+    if (!sidebar || !activeButton || !indicator) return;
+
+    const updateIndicator = () => {
+      const sidebarRect = sidebar.getBoundingClientRect();
+      const buttonRect = activeButton.getBoundingClientRect();
+      indicator.style.transform = `translateY(${buttonRect.top - sidebarRect.top + sidebar.scrollTop}px)`;
+      indicator.style.height = `${buttonRect.height}px`;
+      indicator.style.opacity = "1";
+    };
+
+    updateIndicator();
+    const observer = new ResizeObserver(updateIndicator);
+    observer.observe(sidebar);
+    observer.observe(activeButton);
+    return () => observer.disconnect();
+  }, [section, developerUnlocked]);
+
+  const navigate = (target: SettingsSection) => {
+    onSectionChange(target);
+  };
+
   const handleAboutClick = () => {
-    onSectionChange("about");
+    navigate("about");
+    if (developerUnlocked) {
+      setDeveloperToast("No need, you’re already a developer.");
+      return;
+    }
     const nextClicks = aboutClicks + 1;
     setAboutClicks(nextClicks);
-    if (nextClicks >= 7) setDeveloperUnlocked(true);
+    if (nextClicks >= 7) {
+      setDeveloperUnlocked(true);
+      setDeveloperToast("You are now a developer!");
+    } else if (nextClicks >= 3) {
+      const remaining = 7 - nextClicks;
+      setDeveloperToast(`You are now ${remaining} ${remaining === 1 ? "step" : "steps"} away from being a developer.`);
+    }
   };
+
+  const visibleSections = developerUnlocked
+    ? [...sections, { id: "developer" as SettingsSection, label: "Developer Settings", icon: "code" }]
+    : sections;
+
   return (
     <section className="settings-page">
-      <aside className="settings-sidebar">
-        
-        <button aria-label="Appearance" title="Appearance" className={section === "appearance" ? "selected" : ""} onClick={() => onSectionChange("appearance")}><span className="miru-symbol" aria-hidden="true">palette</span>Appearance</button>
-        <button aria-label="Sources" title="Sources" className={section === "sources" ? "selected" : ""} onClick={() => onSectionChange("sources")}><span className="miru-symbol" aria-hidden="true">photo_library</span>Sources</button>
-        <button aria-label="Content" title="Content" className={section === "content" ? "selected" : ""} onClick={() => onSectionChange("content")}><span className="miru-symbol" aria-hidden="true">tune</span>Content</button>
-        <button aria-label="MIRU Server" title="MIRU Server" className={section === "miru-server" ? "selected" : ""} onClick={() => onSectionChange("miru-server")}><span className="miru-symbol" aria-hidden="true">dns</span>MIRU Server</button>
-        <button aria-label="Security" title="Security" className={section === "security" ? "selected" : ""} onClick={() => onSectionChange("security")}><span className="miru-symbol" aria-hidden="true">shield</span>Security</button>
-        <button aria-label="Integrations" title="Integrations" className={section === "integrations" ? "selected" : ""} onClick={() => onSectionChange("integrations")}><span className="miru-symbol" aria-hidden="true">extension</span>Integrations</button>
-        <button aria-label="About" title="About" className={section === "about" ? "selected" : ""} onClick={handleAboutClick}><span className="miru-symbol" aria-hidden="true">info</span>About</button>
-        {developerUnlocked && <button aria-label="Developer Settings" title="Developer Settings" className={section === "developer" ? "selected" : ""} onClick={() => onSectionChange("developer")}><span className="miru-symbol" aria-hidden="true">code</span>Developer Settings</button>}
-        
+      <aside className="settings-sidebar" ref={sidebarRef}>
+        <div className="settings-nav-indicator" ref={indicatorRef} aria-hidden="true" />
+        {visibleSections.map(({ id, label, icon }) => (
+          <button
+            key={id}
+            ref={section === id ? activeButtonRef : undefined}
+            aria-label={label}
+            title={label}
+            aria-current={section === id ? "page" : undefined}
+            className={section === id ? "selected" : ""}
+            onClick={id === "about" ? handleAboutClick : () => navigate(id)}
+          >
+            <span className="miru-symbol settings-nav-icon" aria-hidden="true">{icon}</span>
+            {label}
+          </button>
+        ))}
       </aside>
       <div className="settings-main">{children}</div>
+      {developerToast && (
+        <div className="android-developer-toast" role="status" aria-live="polite">
+          <span className="miru-symbol" aria-hidden="true">{developerToast.includes("now a developer") ? "code" : "terminal"}</span>
+          <span>{developerToast}</span>
+        </div>
+      )}
     </section>
   );
 }

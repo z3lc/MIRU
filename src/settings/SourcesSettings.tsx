@@ -89,27 +89,30 @@ export function SourcesSettings({ availableSources, booruConfigs, settings, upda
     return <article className={`source-entry source-provider-card ${enabled ? "is-enabled" : ""}`} key={name}>
       <div className="source-provider-top">
         <div className="source-provider-heading"><h3>{name}</h3><StatusBadge status={status} /></div>
-        <div className="source-toggle-wrap"><small>{enabled ? "ON" : "OFF"}</small><label className="miru-switch"><input type="checkbox" checked={enabled} onChange={() => toggleSource(name)} /><span /></label></div>
+        <div className="source-toggle-wrap"><label className="miru-switch"><input type="checkbox" checked={enabled} onChange={() => toggleSource(name)} /><span /></label></div>
       </div>
-      <p className="source-description">{info.description}</p>
       {info.limitation && <p className="source-limitation">{info.limitation}</p>}
       <div className="source-config-clip" ref={element => { configClips.current[name] = element; }} aria-hidden={!enabled}><div className="source-config-inner"><SourceConfig name={name} settings={settings} updateSettings={updateSettings} info={info} /></div></div>
     </article>;
   };
   return <>
-    <div className="settings-page-heading"><span className="settings-eyebrow">YOUR BOORUS</span><h1>Sources</h1><p>Browse providers by category, manage which ones MIRU searches, and keep track of what you've tested.</p></div>
     <section className="settings-card source-manager-card">
-      <div className="source-actions"><h2>Connected sources</h2><div>
-        <button onClick={() => updateSettings({ sources: Object.fromEntries(availableSources.map(s => [s, true])) })}>Enable all</button>
-        <button onClick={() => updateSettings({ sources: Object.fromEntries(availableSources.map(s => [s, false])) })}>Disable all</button>
-      </div></div>
-      <div className="provider-status-legend"><StatusBadge status="verified" /><span>Autocomplete and tags tested and working</span><StatusBadge status="partial" /><span>Basic provider works; some features may be incomplete</span><StatusBadge status="not-working" /><span>Currently failing tests</span><StatusBadge status="buggy" /><span>Known unstable or frequently rate-limited</span></div>
+      <header className="source-manager-header">
+        <div>
+          <h2>Booru sources</h2>
+          <p>Choose which archives MIRU searches.</p>
+        </div>
+        <div className="source-actions"><div>
+          <button onClick={() => updateSettings({ sources: Object.fromEntries(availableSources.map(s => [s, true])) })}>Enable all</button>
+          <button onClick={() => updateSettings({ sources: Object.fromEntries(availableSources.map(s => [s, false])) })}>Disable all</button>
+        </div></div>
+      </header>
       {PROVIDER_GROUPS.map(group => <section className="provider-group" key={group.title}>
-        <header className="provider-group-heading"><div><h2>{group.title}</h2><p>{group.description}</p></div><span>{group.sources.length} providers</span></header>
+        <header className="provider-group-heading"><h2>{group.title}</h2></header>
         <div className="provider-grid">{group.sources.filter(name => availableSources.includes(name)).map(renderSource)}</div>
       </section>)}
       {availableSources.filter(name => !PROVIDER_GROUPS.some(group => group.sources.includes(name))).length > 0 && <section className="provider-group">
-        <header className="provider-group-heading"><div><h2>Custom</h2><p>Providers loaded from your local booru configuration folder.</p></div><span>{availableSources.filter(name => !PROVIDER_GROUPS.some(group => group.sources.includes(name))).length} providers</span></header>
+        <header className="provider-group-heading"><h2>Custom</h2></header>
         <div className="provider-grid">{availableSources.filter(name => !PROVIDER_GROUPS.some(group => group.sources.includes(name))).map(renderSource)}</div>
       </section>}
     </section>

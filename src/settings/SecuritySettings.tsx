@@ -71,17 +71,11 @@ export function SecuritySettings() {
 
   return (
     <>
-      <div className="settings-page-heading">
-        <span className="settings-eyebrow">DEVICE PROTECTION</span>
-        <h1>Security</h1>
-        <p>Protect this MIRU installation with a PIN before the app opens.</p>
-      </div>
 
       <section className="settings-card security-pin-card">
         <div className="settings-card-heading">
           <div>
             <h2>App PIN</h2>
-            <p>{enabled === null ? "Checking secure storage…" : enabled ? "A PIN is required when MIRU starts." : "No app PIN is currently configured."}</p>
           </div>
           <span className={enabled ? "security-status enabled" : "security-status"}>{enabled ? "Enabled" : "Disabled"}</span>
         </div>
@@ -95,7 +89,7 @@ export function SecuritySettings() {
             <button className="primary-button" onClick={openSetup} disabled={busy || enabled === null}>Set up PIN</button>
           )}
         </div>
-        <p className="security-note">Your PIN verifier is stored in the operating system keyring, not browser storage. MIRU derives a salted verifier and never saves the PIN itself. This is an app-level access gate, not full-disk encryption.</p>
+        <p className="security-note">Your PIN verifier is stored in the system keyring. This is an app lock, not full-disk encryption.</p>
         {error && !dialogOpen && <p className="security-error" role="alert">{error}</p>}
       </section>
 
@@ -104,7 +98,6 @@ export function SecuritySettings() {
           <form className="warning-panel pin-setup-panel" onSubmit={savePin}>
             <div className="settings-heading">
               <div>
-                <span className="settings-eyebrow">SECURITY</span>
                 <h2>{enabled ? "Change app PIN" : "Create app PIN"}</h2>
               </div>
               <button type="button" className="icon-button" onClick={() => setDialogOpen(false)} aria-label="Close">×</button>

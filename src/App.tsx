@@ -41,6 +41,7 @@ import { WireGuardSettings } from "./settings/WireGuardSettings";
 import { SettingsLayout } from "./settings/SettingsLayout";
 import { AutomaticWallpaperMenu } from "./components/AutomaticWallpaperMenu";
 import { DeveloperSettings } from "./settings/DeveloperSettings";
+import { UpdateSettings } from "./settings/UpdateSettings";
 import { useLongPress } from "./hooks/useLongPress";
 import { useSearchTabs } from "./hooks/useSearchTabs";
 import { useFollowing, primaryArtist } from "./hooks/useFollowing";
@@ -312,7 +313,7 @@ const warpUiMessage =
   <DownloadsPage downloads={downloads} setDownloads={setDownloads} />
 ) : settingsOpen ? (
   <SettingsLayout section={settingsSection} onSectionChange={setSettingsSection}>
-            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <section className="settings-card about-panel"><img src={logoUrl} alt="MIRU logo" /><p>Made with &lt;3 by Zel</p><a href="https://github.com/z3lc/MIRU" target="_blank" rel="noreferrer">GitHub repository ↗</a></section>}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings availableSources={availableSources} booruConfigs={booruConfigs} settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
+            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <section className="settings-card about-panel"><img src={logoUrl} alt="MIRU logo" /><p>Made with &lt;3 by Zel</p><a href="https://github.com/z3lc/MIRU" target="_blank" rel="noreferrer">GitHub repository ↗</a></section>}{settingsSection === "updates" && <UpdateSettings />}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings availableSources={availableSources} booruConfigs={booruConfigs} settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
   <>
     <div className="settings-page-heading">
       <span className="settings-eyebrow">CONNECT YOUR SERVICES</span>
@@ -354,26 +355,37 @@ const warpUiMessage =
       />
 
       <ContextMenu contextMenu={contextMenu} setContextMenu={setContextMenu} saveImage={saveImage} addToPhotoPrism={addToPhotoPrism} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} toggleSaved={toggleSavedWithAutomation} hidePost={hidePost} isFollowingArtist={following.isFollowingArtist} toggleFollowArtist={followPostArtist} />
-      <AutomaticWallpaperMenu position={automaticWallpaperMenu} onClose={() => setAutomaticWallpaperMenu(null)} onReject={() => { void rejectAutomaticWallpaper(); }} />
+      <AutomaticWallpaperMenu position={automaticWallpaperMenu} onClose={() => setAutomaticWallpaperMenu(null)} onReject={() => { void rejectAutomaticWallpaper(); }} onKeep={() => { if (currentAutomaticWallpaper?.imageUrl) updateSettings({ wallpaperUrl: currentAutomaticWallpaper.imageUrl }); }} />
 
       {nsfwPrompt && (
         <div className="settings-backdrop warning-backdrop">
-          <section className="warning-panel">
-            <h2>Adults only</h2>
+          <section
+            className="warning-panel"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="nsfw-dialog-title"
+            aria-describedby="nsfw-dialog-description"
+          >
+            <div className="warning-heading">
+              <span className="warning-icon miru-symbol" aria-hidden="true">warning</span>
+              <div>
+                <span className="warning-eyebrow">CONTENT RATING</span>
+                <h2 id="nsfw-dialog-title">Adults only</h2>
+              </div>
+            </div>
 
-            <p>
-              Enabling this setting may show sexually explicit or adult content.
-              Only continue if you are at least 18 years old and legally
-              permitted to view this material where you live.
+            <p id="nsfw-dialog-description">
+              This may show sexually explicit or adult content. Continue only if
+              you are at least 18 and legally permitted to view it where you live.
             </p>
 
             <div className="warning-actions">
-              <button onClick={() => setNsfwPrompt(false)}>
+              <button className="secondary-button" onClick={() => setNsfwPrompt(false)}>
                 Cancel
               </button>
 
               <button
-                className="confirm"
+                className="primary-button"
                 onClick={() => {
                   updateSettings({ nsfw: true });
                   setNsfwPrompt(false);
@@ -381,13 +393,9 @@ const warpUiMessage =
               >
                 I am 18 or older
               </button>
-
-              
             </div>
           </section>
         </div>
-
-        
       )}
 
       <div className="toast-stack">

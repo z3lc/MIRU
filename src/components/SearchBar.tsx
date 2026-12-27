@@ -126,7 +126,7 @@ export function SearchBar({
     inputRef.current?.focus();
   }
 
-  const showRecentSearches = historyOpen && recentSearches.length > 0;
+  const showRecentSearches = historyOpen && recentSearches.length > 0 && !currentToken;
 
   return (
     <div className="search tag-search" ref={searchRef}>
@@ -230,7 +230,7 @@ export function SearchBar({
             setSuggestions([]);
           }}
         >
-          ⌕
+          <span className="miru-symbol" aria-hidden="true">arrow_forward</span>
         </button>
       </div>
 
@@ -296,7 +296,7 @@ export function SearchBar({
           <div className="search-history-chips">
             {recentSearches.map(search => (
               <div className="recent-search-item" key={search}>
-                <button className="recent-search-chip" title={search} onMouseDown={event => event.preventDefault()} onClick={() => {
+                <button className="search-tag recent-search-chip" title={search} onMouseDown={event => event.preventDefault()} onClick={() => {
                   const nextQuery = changeQuery(search);
                   setShowForYou(false); setShowFavourites(false); setHistoryOpen(false); submitSearch(nextQuery);
                 }}>

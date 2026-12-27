@@ -62,11 +62,6 @@ export function MiruServerSettings({server}: {server:ServerController}) {
   }
 
   return <div className="miru-server-settings">
-    <header className="settings-page-heading">
-      <span className="settings-eyebrow">YOUR PRIVATE SYNC SERVER</span>
-      <h1>MIRU Server</h1>
-      <p>Keep favourites, saved posts, followed artists and preferences in sync across your devices.</p>
-    </header>
     <section className="settings-card miru-server-card">
       <div className="miru-server-status">
         <span className={server.online ? "status-dot online" : server.online===false ? "status-dot offline" : "status-dot"} />
@@ -81,9 +76,7 @@ export function MiruServerSettings({server}: {server:ServerController}) {
       </div>
       {server.paired ? <>
         <div className="miru-server-divider"/>
-        <p className="miru-server-muted">This device is paired. Sync runs automatically while MIRU is open and when the app resumes.</p>
         {server.lastSync && <p className="miru-server-muted">Last sync: {new Date(server.lastSync).toLocaleString()}</p>}
-        <p className="miru-server-muted">Unpairing revokes this device on MIRU-SERVER and removes its local credential. Your shared favourites, saved posts, settings and sync history remain on the server.</p>
         <button className="miru-server-danger" onClick={()=>void submitUnpair()} disabled={server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">link_off</span> Unpair this device</button>
       </> : <>
         <div className="miru-server-divider"/>
@@ -102,6 +95,6 @@ export function MiruServerSettings({server}: {server:ServerController}) {
       {cameraError && <p className="miru-server-error">{cameraError}</p>}
       {server.error && <p className="miru-server-error"><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">error</span>{server.error}</p>}
     </section>
-    <p className="miru-server-footnote"><span className="miru-symbol" style={{ fontSize: 14 }} aria-hidden="true">check_circle</span> Sync is encrypted in transit when your server uses HTTPS. Keep plain HTTP servers on your trusted LAN or Tailscale network.</p>
+    <p className="miru-server-footnote">Use HTTPS outside your trusted LAN or Tailscale network.</p>
   </div>;
 }

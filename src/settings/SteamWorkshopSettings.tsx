@@ -114,25 +114,21 @@ export function SteamWorkshopSettings({ compact = false }: { compact?: boolean }
       <div className="settings-card-heading">
         <div>
           <h2 className="integration-heading"><span className="miru-symbol" aria-hidden="true">sports_esports</span> Steam Workshop</h2>
-          <p>Download original MP4 and WebM wallpapers from the Wallpaper Engine Workshop.</p>
         </div>
         <span className={`photoprism-status ${status === "connected" ? "connected" : status === "error" ? "error" : status === "waiting" || status === "connecting" ? "testing" : "idle"}`}>
           {statusLabel}
         </span>
       </div>
 
-      <p className="steam-workshop-explainer">
-        Searching, tags and previews are public and never need a Steam login. Connect the Steam account
-        that owns Wallpaper Engine only to download original Workshop files. MIRU downloads them directly,
-        without Wallpaper Engine or MIRU Server.
-      </p>
+      <p className="steam-workshop-explainer">Steam login is only needed to download original Workshop files. Searching and previews are public.</p>
 
       {ios && <p className="steam-workshop-message">Workshop search works here, but Steam authentication and video downloads are currently desktop-only.</p>}
 
       {status === "connected" && (
         <div className="steam-workshop-connected">
-          <span className="miru-symbol" aria-hidden="true">verified_user</span>
-          <span>Connected{accountName ? ` as ${accountName}` : ""}. Your session is stored securely in the system keyring.</span>
+          <span className="miru-symbol" aria-hidden="true">account_circle</span>
+          <span className="steam-workshop-account-label">Signed in as</span>
+          <strong>{accountName || "Steam account"}</strong>
         </div>
       )}
 
@@ -150,7 +146,7 @@ export function SteamWorkshopSettings({ compact = false }: { compact?: boolean }
       {message && <p className={`steam-workshop-message ${status === "error" ? "is-error" : ""}`}>{message}</p>}
 
       {!ios && <div className="source-actions steam-workshop-actions">
-        <small>{status === "connected" ? "Steam refresh token is kept in your OS keyring, never in MIRU settings or source code." : "No login is needed to search. Downloads will ask you to connect Steam if required."}</small>
+        {status !== "connected" && <small>No login is needed to search. Downloads will ask you to connect Steam if required.</small>}
         <div>
           {status === "connected" ? (
             <button onClick={() => void disconnect()}><span className="miru-symbol" style={{ fontSize: 14 }} aria-hidden="true">logout</span> Disconnect</button>

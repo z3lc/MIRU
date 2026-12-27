@@ -20,7 +20,8 @@ export function GallerySortControl({ value, onChange }: { value: GallerySortMode
     {open && <>
       <button type="button" className="gallery-sort-dismiss" aria-label="Close sort menu" onClick={() => setOpen(false)} />
       <div className="gallery-sort-menu" role="menu" aria-label="Sort current page">
-        {OPTIONS.map(option => <button type="button" role="menuitemradio" aria-checked={value === option.value} className={value === option.value ? "selected" : ""} key={option.value} onClick={() => { onChange(option.value); setOpen(false); }}>
+        <span className="gallery-sort-indicator" aria-hidden="true" style={{ transform: `translateY(${OPTIONS.findIndex(option => option.value === value) * 44}px)` }} />
+        {OPTIONS.map(option => <button type="button" role="menuitemradio" aria-checked={value === option.value} className={value === option.value ? "selected" : ""} key={option.value} onClick={() => onChange(option.value)}>
           <span className="miru-symbol" aria-hidden="true">{option.icon}</span><span>{option.label}</span>
           {value === option.value && <span className="miru-symbol gallery-sort-check" aria-hidden="true">check</span>}
         </button>)}

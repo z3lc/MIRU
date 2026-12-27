@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { Settings } from "../types/settings";
 import { SettingRow } from "../components/SettingRow";
 import { imageReferrerPolicy } from "../lib/media";
@@ -5,19 +6,32 @@ import { imageReferrerPolicy } from "../lib/media";
 type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) => void; wallpaperLayers: {a:string;b:string}; activeWallpaperLayer: "a"|"b"; };
 
 export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, activeWallpaperLayer }: Props) {
+  const [dimValue, setDimValue] = useState(settings.nightDim);
+  const [isDraggingDim, setIsDraggingDim] = useState(false);
+
+  useEffect(() => {
+    if (!isDraggingDim) setDimValue(settings.nightDim);
+  }, [settings.nightDim, isDraggingDim]);
+
+  const updateDimWhileDragging = (value: number) => {
+    setDimValue(value);
+    updateSettings({ nightDim: value });
+  };
+
+  const finishDimDrag = (value = dimValue) => {
+    const snapped = Math.min(85, Math.max(10, Math.round((value - 10) / 5) * 5 + 10));
+    setIsDraggingDim(false);
+    setDimValue(snapped);
+    updateSettings({ nightDim: snapped });
+  };
+
   return (
 <>
-                <div className="settings-page-heading">
-                  <span className="settings-eyebrow">PERSONALISE MIRU</span>
-                  <h1>Appearance</h1>
-                  <p>Make MIRU feel right at home.</p>
-                </div>
 
                <section className="settings-card wallpaper-settings">
   <div className="settings-card-heading">
     <div>
       <h2>Background</h2>
-      <p>Choose your own image, or let MIRU handle it.</p>
     </div>
   </div>
 
@@ -65,7 +79,6 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                   <div className="settings-card-heading">
                     <div>
                       <h2>Theme</h2>
-                      <p>Choose a light, dark or true black interface.</p>
                     </div>
                   </div>
                   <div className="theme-options" role="group" aria-label="Interface theme">
@@ -81,7 +94,6 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                   <div className="settings-card-heading">
                     <div>
                       <h2>Image quality</h2>
-                      <p>Choose how images are loaded in the gallery.</p>
                     </div>
                   </div>
 
@@ -110,10 +122,6 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                   <div className="settings-card-heading">
                     <div>
                       <h2>Search cache</h2>
-                      <p>
-                        Keep previous search results locally so revisiting
-                        pages doesn't send another request.
-                      </p>
                     </div>
                   </div>
 
@@ -148,7 +156,6 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                   <div className="settings-card-heading">
                     <div>
                       <h2>Night mode</h2>
-                      <p>Dim artwork while keeping the interface readable.</p>
                     </div>
 
                     <label className="miru-switch">
@@ -167,21 +174,39 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                     <div className="range-setting">
                       <div>
                         <span>Image dimming</span>
-                        <strong>{settings.nightDim}%</strong>
+                        <strong>{Math.round(dimValue)}%</strong>
                       </div>
 
-                      <input
-                        type="range"
-                        min="10"
-                        max="85"
-                        step="5"
-                        value={settings.nightDim}
-                        onChange={event =>
-                          updateSettings({
-                            nightDim: Number(event.target.value),
-                          })
-                        }
-                      />
+                      <div
+                        className={`android-wavy-slider${isDraggingDim ? " is-dragging" : ""}`}
+                        style={{ "--slider-progress": `${((dimValue - 10) / 75) * 100}%`, "--slider-position": `${((dimValue - 10) / 75) * 100}%` } as React.CSSProperties}
+                      >
+                        <div className="android-wavy-track" aria-hidden="true">
+                          <span className="android-wavy-fill" />
+                        </div>
+                        <span className="android-wavy-terminal" aria-hidden="true" />
+                        <span className="android-wavy-thumb" aria-hidden="true" />
+                        <input
+                          type="range"
+                          min="10"
+                          max="85"
+                          step="any"
+                          value={dimValue}
+                          aria-label="Image dimming"
+                          onPointerDown={() => setIsDraggingDim(true)}
+                          onChange={event => updateDimWhileDragging(Number(event.target.value))}
+                          onPointerUp={event => finishDimDrag(Number(event.currentTarget.value))}
+                          onPointerCancel={event => finishDimDrag(Number(event.currentTarget.value))}
+                          onKeyUp={event => {
+                            if (event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End") {
+                              finishDimDrag(Number(event.currentTarget.value));
+                            }
+                          }}
+                          onBlur={() => {
+                            if (isDraggingDim) finishDimDrag();
+                          }}
+                        />
+                      </div>
 
                       <div className="range-labels">
                         <span>Subtle</span>
@@ -195,7 +220,6 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                   <div className="settings-card-heading">
                     <div>
                       <h2>Gallery</h2>
-                      <p>Fine-tune how posts appear.</p>
                     </div>
                   </div>
 
