@@ -1,4 +1,4 @@
-import { argbFromHex, hexFromArgb, themeFromSourceColor } from "@material/material-color-utilities";
+import { argbFromHex, hexFromArgb, themeFromImage, themeFromSourceColor } from "@material/material-color-utilities";
 
 export type MaterialPalettes = {
   light: Record<string, string>;
@@ -6,49 +6,6 @@ export type MaterialPalettes = {
 };
 
 const FALLBACK_SOURCE = "#b69be8";
-
-function dominantHex(image: HTMLImageElement): string {
-  const width = 48;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = width;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context || !image.naturalWidth || !image.naturalHeight) return FALLBACK_SOURCE;
-
-  const scale = Math.max(width / image.naturalWidth, width / image.naturalHeight);
-  const drawWidth = image.naturalWidth * scale;
-  const drawHeight = image.naturalHeight * scale;
-  context.drawImage(image, (width - drawWidth) / 2, (width - drawHeight) / 2, drawWidth, drawHeight);
-
-  const pixels = context.getImageData(0, 0, width, width).data;
-  const buckets = new Map<string, { count: number; score: number; rgb: [number, number, number] }>();
-
-  for (let index = 0; index < pixels.length; index += 16) {
-    const alpha = pixels[index + 3];
-    if (alpha < 180) continue;
-    const r = pixels[index];
-    const g = pixels[index + 1];
-    const b = pixels[index + 2];
-    const high = Math.max(r, g, b);
-    const low = Math.min(r, g, b);
-    const saturation = high - low;
-    const brightness = (r * 0.2126 + g * 0.7152 + b * 0.0722);
-    if (saturation < 24 || brightness < 24 || brightness > 242) continue;
-
-    const qr = Math.round(r / 32) * 32;
-    const qg = Math.round(g / 32) * 32;
-    const qb = Math.round(b / 32) * 32;
-    const key = `${qr},${qg},${qb}`;
-    const bucket = buckets.get(key) ?? { count: 0, score: 0, rgb: [r, g, b] };
-    bucket.count += 1;
-    bucket.score += 0.55 + saturation / 255;
-    buckets.set(key, bucket);
-  }
-
-  const winner = [...buckets.values()].sort((a, b) => b.score - a.score)[0];
-  if (!winner) return FALLBACK_SOURCE;
-  return `#${winner.rgb.map(value => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
-}
 
 function schemeTokens(scheme: { toJSON: () => Record<string, number> }, neutral: { tone: (tone: number) => number }, dark: boolean): Record<string, string> {
   const source = scheme.toJSON();
@@ -96,17 +53,17 @@ function schemeTokens(scheme: { toJSON: () => Record<string, number> }, neutral:
   return tokens;
 }
 
-export function createMaterialPalettes(image: HTMLImageElement): MaterialPalettes {
+export async function createMaterialPalettes(image: HTMLImageElement): Promise<MaterialPalettes> {
   try {
-    const sourceColor = argbFromHex(dominantHex(image));
-    const theme = themeFromSourceColor(sourceColor);
+    // Use Google's own image quantizer and HCT palette generation.
+    const theme = await themeFromImage(image);
     return {
       light: schemeTokens(theme.schemes.light, theme.palettes.neutral, false),
       dark: schemeTokens(theme.schemes.dark, theme.palettes.neutral, true),
     };
   } catch (error) {
-    // Cross-origin images without CORS headers cannot be sampled by canvas.
-    console.debug("[MIRU] Wallpaper colour extraction unavailable:", error);
+    // Cross-origin wallpapers without CORS headers cannot be sampled by canvas.
+    console.debug("[MIRU] Wallpaper colour extraction unavailable; using the MIRU fallback palette:", error);
     const fallback = themeFromSourceColor(argbFromHex(FALLBACK_SOURCE));
     return {
       light: schemeTokens(fallback.schemes.light, fallback.palettes.neutral, false),
