@@ -398,6 +398,8 @@ fn response(status: StatusCode, mime: &str, body: Vec<u8>) -> http::Response<Vec
         .status(status)
         .header(header::CONTENT_TYPE, mime)
         .header(header::CACHE_CONTROL, "no-store")
+        // The renderer samples this image for Material 3 dynamic colour extraction.
+        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
         .body(body)
         .unwrap_or_else(|_| http::Response::new(Vec::new()))
 }
