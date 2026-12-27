@@ -39,7 +39,7 @@ export function NavigationDrawer({
       <aside
         className={`navigation-drawer ${open ? "is-open" : "is-closed"}`}
         onClick={event => event.stopPropagation()}
-        inert={!open}
+        {...({ inert: !open } as any)}
         aria-label="Main navigation"
       >
         <div className="navigation-heading">
