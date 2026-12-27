@@ -96,7 +96,7 @@ function schemeTokens(scheme: { toJSON: () => Record<string, number> }, neutral:
   return tokens;
 }
 
-export function createMaterialPalettes(image: HTMLImageElement): MaterialPalettes | null {
+export function createMaterialPalettes(image: HTMLImageElement): MaterialPalettes {
   try {
     const sourceColor = argbFromHex(dominantHex(image));
     const theme = themeFromSourceColor(sourceColor);
@@ -107,6 +107,10 @@ export function createMaterialPalettes(image: HTMLImageElement): MaterialPalette
   } catch (error) {
     // Cross-origin images without CORS headers cannot be sampled by canvas.
     console.debug("[MIRU] Wallpaper colour extraction unavailable:", error);
-    return null;
+    const fallback = themeFromSourceColor(argbFromHex(FALLBACK_SOURCE));
+    return {
+      light: schemeTokens(fallback.schemes.light, fallback.palettes.neutral, false),
+      dark: schemeTokens(fallback.schemes.dark, fallback.palettes.neutral, true),
+    };
   }
 }
