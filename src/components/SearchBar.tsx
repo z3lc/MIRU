@@ -130,7 +130,7 @@ export function SearchBar({
 
   return (
     <div className="search tag-search" ref={searchRef}>
-      <span className="search-icon">⌕</span>
+      <span className="miru-symbol search-icon" aria-hidden="true">search</span>
 
       <div className="search-tag-container">
         {searchTags.map((tag, index) => (
