@@ -14,7 +14,7 @@ export function SettingsLayout({ section, onSectionChange, children }: { section
   return (
     <section className="settings-page">
       <aside className="settings-sidebar">
-        <div className="settings-sidebar-heading"><span>YOUR PREFERENCES</span></div>
+        
         <button aria-label="Appearance" title="Appearance" className={section === "appearance" ? "selected" : ""} onClick={() => onSectionChange("appearance")}><span className="miru-symbol" aria-hidden="true">palette</span>Appearance</button>
         <button aria-label="Sources" title="Sources" className={section === "sources" ? "selected" : ""} onClick={() => onSectionChange("sources")}><span className="miru-symbol" aria-hidden="true">photo_library</span>Sources</button>
         <button aria-label="Content" title="Content" className={section === "content" ? "selected" : ""} onClick={() => onSectionChange("content")}><span className="miru-symbol" aria-hidden="true">tune</span>Content</button>
@@ -23,7 +23,7 @@ export function SettingsLayout({ section, onSectionChange, children }: { section
         <button aria-label="Integrations" title="Integrations" className={section === "integrations" ? "selected" : ""} onClick={() => onSectionChange("integrations")}><span className="miru-symbol" aria-hidden="true">extension</span>Integrations</button>
         <button aria-label="About" title="About" className={section === "about" ? "selected" : ""} onClick={handleAboutClick}><span className="miru-symbol" aria-hidden="true">info</span>About</button>
         {developerUnlocked && <button aria-label="Developer Settings" title="Developer Settings" className={section === "developer" ? "selected" : ""} onClick={() => onSectionChange("developer")}><span className="miru-symbol" aria-hidden="true">code</span>Developer Settings</button>}
-        <div className="settings-sidebar-footer">MIRU · Preferences</div>
+        
       </aside>
       <div className="settings-main">{children}</div>
     </section>
