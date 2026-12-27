@@ -261,7 +261,7 @@ const warpUiMessage =
     aria-label="Open navigation"
     title="Navigation"
   >
-    ☰
+    <span className="miru-symbol" aria-hidden="true">menu</span>
   </button>
 
   <button
