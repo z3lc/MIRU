@@ -82,8 +82,16 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
     image.referrerPolicy = imageReferrerPolicy(displayUrl) ?? "strict-origin-when-cross-origin";
     image.onload = () => {
       if (sequence !== showSequence.current) return;
-      const nextPalettes = createMaterialPalettes(image);
-      if (nextPalettes) setMaterialPalettes(nextPalettes);
+      const paletteImage = new Image();
+      paletteImage.crossOrigin = "anonymous";
+      const applyPalette = () => {
+        if (sequence !== showSequence.current) return;
+        const nextPalettes = createMaterialPalettes(paletteImage);
+        if (nextPalettes) setMaterialPalettes(nextPalettes);
+      };
+      paletteImage.onload = applyPalette;
+      paletteImage.onerror = applyPalette;
+      paletteImage.src = displayUrl;
       currentRef.current = automaticPost;
       setCurrentAutomaticWallpaper(automaticPost);
       if (automaticPost) {
