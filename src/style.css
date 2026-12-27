@@ -3627,3 +3627,255 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
 }
+
+
+/* ─────────────────────────────────────────────────────────────
+   MIRU · Material 3 Expressive refinement
+   One token source, readable type, and consistent controls.
+   This layer supersedes legacy component declarations above.
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  font-family: "Roboto Flex", system-ui, sans-serif;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+body, button, input, select, textarea {
+  font-family: "Roboto Flex", system-ui, sans-serif;
+  font-optical-sizing: auto;
+}
+.app {
+  --bg: var(--md-background, #17151d);
+  --surface: var(--md-surface-container-low, #211e28);
+  --surface-raised: var(--md-surface-container, #282430);
+  --surface-high: var(--md-surface-container-high, #302b38);
+  --surface-glass: color-mix(in srgb, var(--md-surface-container, #282430) 88%, transparent);
+  --surface-glass-strong: color-mix(in srgb, var(--md-surface-container-high, #302b38) 96%, transparent);
+  --surface-content: color-mix(in srgb, var(--md-surface-container-low, #211e28) 94%, transparent);
+  --surface-hover: color-mix(in srgb, var(--md-on-surface, #f1edf6) 8%, transparent);
+  --surface-pressed: color-mix(in srgb, var(--md-primary, #d0bcff) 15%, transparent);
+  --line: color-mix(in srgb, var(--md-outline-variant, #494451) 72%, transparent);
+  --line-soft: color-mix(in srgb, var(--md-outline-variant, #494451) 42%, transparent);
+  --line-strong: var(--md-outline, #92899c);
+  --ink: var(--md-on-surface, #f1edf6);
+  --ink-soft: var(--md-on-surface-variant, #c8c1d0);
+  --muted: var(--md-on-surface-variant, #aaa2b2);
+  --quiet: color-mix(in srgb, var(--md-on-surface-variant, #aaa2b2) 68%, transparent);
+  --accent: var(--md-primary, #d0bcff);
+  --accent-strong: var(--md-primary, #d0bcff);
+  --accent-wash: color-mix(in srgb, var(--md-primary, #d0bcff) 14%, transparent);
+  --accent-glow: color-mix(in srgb, var(--md-primary, #d0bcff) 20%, transparent);
+  --pink: var(--md-tertiary, #e9b8c8);
+  --mint: var(--md-secondary, #b9cbbd);
+  --amber: var(--md-tertiary, #e9b8c8);
+  --danger: var(--md-error, #f2b8b5);
+  color: var(--md-on-background, var(--ink));
+}
+.app[data-theme="light"] { color-scheme: light; }
+.app[data-theme="dark"], .app[data-theme="oled"] { color-scheme: dark; }
+.app[data-theme="oled"] {
+  --md-background: #000;
+  --md-surface: #000;
+  --md-surface-container-low: #080808;
+  --md-surface-container: #101010;
+  --md-surface-container-high: #181818;
+  --md-surface-container-highest: #222;
+}
+.app::after {
+  background: color-mix(in srgb, var(--md-surface, #17151d) 68%, transparent);
+}
+.app[data-theme="light"]::after {
+  background: color-mix(in srgb, var(--md-surface, #f8f5fb) 58%, transparent);
+}
+.app[data-theme="oled"]::after { background: rgba(0,0,0,.72); }
+
+/* Type scale: no more tiny legacy labels. */
+.app { font-size: 15px; }
+.app p, .app li { font-size: 14px; line-height: 1.55; }
+.app small, .app .caption, .app .eyebrow { font-size: 12px; }
+.logo, .navigation-heading > span, .settings-page-heading h1, .settings-heading,
+.pin-gate-brand {
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-variation-settings: "wght" 680, "wdth" 96, "ROND" 18, "opsz" 32;
+}
+.logo { font-size: 30px; }
+.search input { font-size: 15px; }
+.navigation-label, .navigation-item, .navigation-tab-copy strong,
+.settings-sidebar > button { font-size: 14px; }
+.navigation-item small, .navigation-tab-copy small { font-size: 12px; }
+.settings-page-heading h1 { font-size: clamp(30px, 3.4vw, 42px); }
+.settings-card-heading h2, .settings-card > h2, .source-actions h2,
+.provider-group-heading h2 { font-size: 18px; }
+.settings-card-heading p, .settings-page-heading p { font-size: 14px; line-height: 1.6; }
+.setting-row strong { font-size: 14px; font-weight: 650; }
+.setting-row p, .setting-row small, .settings-card label,
+.source-config-fields label, .wallpaper-label { font-size: 13px; line-height: 1.5; }
+.provider-group-heading p, .source-description, .source-limitation,
+.provider-status-legend, .provider-status, .source-config-actions small { font-size: 12px; }
+.quality-options button small, .cache-description, .cache-description p,
+.range-labels, .range-setting > div { font-size: 12px; }
+
+/* Restore useful supporting copy removed by the earlier cleanup. */
+.settings-sidebar-heading, .settings-sidebar-footer,
+.settings-eyebrow, .settings-page-heading p, .settings-card-heading p,
+.settings-card > p:not(.content-warning):not(.photoprism-message),
+.setting-row small, .source-description, .provider-group-heading p {
+  display: initial !important;
+}
+.settings-sidebar-heading, .settings-sidebar-footer { color: var(--muted); }
+.settings-eyebrow { display: block !important; color: var(--md-primary); }
+.settings-card > p:not(.content-warning):not(.photoprism-message):not(.security-error):not(.security-note):not(.miru-server-error):not(.miru-server-muted):not(.miru-server-footnote):not(.steam-workshop-message) {
+  display: block !important;
+}
+
+/* All app surfaces use the generated neutral palette. */
+.topbar, .search, .search-panel-section, .search-history, .tag-autocomplete,
+.context-menu, .downloads-panel, .navigation-drawer,
+.settings-sidebar, .settings-card, .viewer-panel {
+  background: color-mix(in srgb, var(--md-surface-container, var(--surface)) 91%, transparent);
+  border-color: var(--md-outline-variant, var(--line));
+  color: var(--md-on-surface, var(--ink));
+}
+.topbar {
+  background: color-mix(in srgb, var(--md-surface-container, var(--surface)) 88%, transparent);
+  border-bottom-color: var(--md-outline-variant, var(--line));
+}
+.navigation-drawer {
+  background: color-mix(in srgb, var(--md-surface-container-low, var(--surface)) 96%, transparent);
+}
+.settings-sidebar, .settings-card {
+  background: var(--md-surface-container-low, var(--surface));
+  border: 1px solid var(--md-outline-variant, var(--line));
+  box-shadow: none;
+}
+.settings-card { border-radius: 26px; }
+.settings-sidebar { border-radius: 24px; }
+.source-provider-card {
+  background: var(--md-surface-container, var(--surface-raised));
+  border-color: var(--md-outline-variant, var(--line));
+}
+.source-provider-card.is-enabled {
+  background: color-mix(in srgb, var(--md-secondary-container, var(--surface-high)) 48%, var(--md-surface-container, var(--surface)));
+  border-color: var(--md-secondary, var(--accent));
+}
+.provider-status, .provider-status-legend {
+  background: var(--md-surface-container-high, var(--surface-high));
+  border-color: var(--md-outline-variant, var(--line));
+  color: var(--md-on-surface-variant, var(--ink-soft));
+}
+.provider-status.verified, .provider-status.partial, .provider-status.not-working, .provider-status.buggy {
+  color: var(--md-on-surface, var(--ink));
+  background: var(--md-surface-container-high, var(--surface-high));
+  border-color: var(--md-outline-variant, var(--line));
+}
+
+/* Material controls, including old buttons buried in settings. */
+.settings-card input:not([type="checkbox"]):not([type="range"]),
+.settings-card select, .settings-card textarea,
+.source-config input, .source-config select,
+.wallpaper-url-input, .miru-server-input, .blacklist-input, .pin-entry-input {
+  min-height: 46px;
+  padding: 11px 14px;
+  border: 1px solid var(--md-outline, var(--line-strong));
+  border-radius: 14px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface, var(--ink));
+  font-size: 14px;
+}
+.settings-card label, .source-config-fields label, .wallpaper-label {
+  color: var(--md-on-surface-variant, var(--ink-soft));
+}
+.settings-card button, .source-config-actions button, .source-actions button,
+.theme-options button, .quality-options button, .cache-size-options button {
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 14px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface, var(--ink));
+  font-size: 14px;
+  font-weight: 560;
+}
+.settings-card button:hover, .source-config-actions button:hover,
+.source-actions button:hover {
+  border-color: var(--md-primary, var(--accent));
+  background: var(--md-secondary-container, var(--surface-pressed));
+  color: var(--md-on-secondary-container, var(--ink));
+}
+.settings-card button.primary-button, .settings-card .primary-button,
+.primary-button {
+  border: 0 !important;
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+.settings-card button.secondary-button, .settings-card .secondary-button,
+.secondary-button {
+  border: 1px solid var(--md-outline, var(--line-strong)) !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-on-surface, var(--ink)) !important;
+}
+.theme-options button.chosen, .quality-options button.chosen,
+.cache-size-options button.chosen, .settings-sidebar > button.selected {
+  border-color: transparent;
+  background: var(--md-secondary-container, var(--accent-wash));
+  color: var(--md-on-secondary-container, var(--accent-strong));
+}
+.miru-switch { width: 52px; height: 32px; }
+.miru-switch span {
+  width: 52px; height: 32px;
+  border: 2px solid var(--md-outline, var(--line-strong));
+  border-radius: 999px;
+  background: var(--md-surface-container-highest, var(--surface-high));
+}
+.miru-switch span::after {
+  top: 5px; left: 5px; width: 18px; height: 18px;
+  background: var(--md-outline, var(--muted));
+}
+.miru-switch input:checked + span {
+  border-color: var(--md-primary, var(--accent));
+  background: var(--md-primary, var(--accent));
+}
+.miru-switch input:checked + span::after {
+  width: 24px; height: 24px; top: 2px; left: 2px;
+  transform: translateX(20px);
+  background: var(--md-on-primary, #fff);
+}
+.theme-swatch { border-radius: 50%; }
+.wallpaper-preview { border-color: var(--md-outline-variant, var(--line)); border-radius: 22px; }
+
+/* Gallery, menus and viewer inherit Material roles rather than old purple literals. */
+.source.active, .tag-suggestion.active, .tag-suggestion:hover {
+  background: var(--md-secondary-container, var(--accent-wash));
+  color: var(--md-on-secondary-container, var(--accent-strong));
+  border-color: var(--md-outline-variant, var(--line));
+}
+.post:hover { border-color: var(--md-outline, var(--line-strong)); }
+.post-heart, .post-badge, .post-source {
+  border-color: var(--md-outline-variant, var(--line));
+}
+.context-menu button, .automatic-wallpaper-menu button {
+  color: var(--md-on-surface, var(--ink));
+  font-size: 14px;
+}
+.viewer-heading h2, .viewer-section-heading h3,
+.viewer-metadata-grid strong { color: var(--md-on-surface, var(--ink)); }
+.viewer-description, .viewer-heading > div > span,
+.viewer-section-heading > span, .viewer-metadata-grid > div > span {
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.viewer-original-link, .viewer-metadata-link, .viewer-follow-artist {
+  color: var(--md-primary, var(--accent));
+}
+.download-toast-info, .download-toast-info strong, .download-toast-action {
+  color: var(--md-on-surface, var(--ink));
+}
+:focus-visible { outline-color: var(--md-primary, var(--accent)); }
+
+@media (max-width: 760px) {
+  .settings-page { gap: 16px; }
+  .settings-sidebar > button { min-height: 42px; font-size: 13px; }
+  .settings-card { padding: 18px; }
+}
