@@ -3608,3 +3608,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .developer-settings-heading p {
   display: none !important;
 }
+
+
+/* Expressive four-tone activity indicator. */
+.spinner {
+  border: 0;
+  background: conic-gradient(
+    from -35deg,
+    var(--md-primary, var(--accent)) 0deg 82deg,
+    transparent 82deg 98deg,
+    var(--md-primary-container, var(--accent-wash)) 98deg 172deg,
+    transparent 172deg 188deg,
+    var(--md-tertiary, var(--accent-strong)) 188deg 262deg,
+    transparent 262deg 278deg,
+    var(--md-tertiary-container, var(--accent-wash)) 278deg 345deg,
+    transparent 345deg 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+}
