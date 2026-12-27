@@ -86,8 +86,9 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
       paletteImage.crossOrigin = "anonymous";
       const applyPalette = () => {
         if (sequence !== showSequence.current) return;
-        const nextPalettes = createMaterialPalettes(paletteImage);
-        if (nextPalettes) setMaterialPalettes(nextPalettes);
+        void createMaterialPalettes(paletteImage).then(nextPalettes => {
+          if (sequence === showSequence.current) setMaterialPalettes(nextPalettes);
+        });
       };
       paletteImage.onload = applyPalette;
       paletteImage.onerror = applyPalette;
