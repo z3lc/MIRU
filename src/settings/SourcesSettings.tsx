@@ -19,6 +19,21 @@ const PROVIDER_GROUPS = [
   { title: "Wallpapers", description: "High-resolution still and animated wallpapers.", sources: ["Wallhaven", "Bing Wallpapers", "Wallpaper Engine"] },
 ];
 
+const SCORE_SEARCH_ADAPTERS = new Set(["danbooru", "moebooru", "gelbooru", "e621", "philomena", "booru_on_rails"]);
+const USER_SEARCH_ADAPTERS = new Set(["danbooru", "moebooru", "gelbooru", "e621"]);
+const AUTOCOMPLETE_SOURCES = new Set(["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "Sakugabooru", "Genboard", "IIBooru", "Xbooru", "HypnoHub", "Sankaku Complex", "Idol Complex", "Derpibooru", "Ponybooru", "Twibooru", "Wallpaper Engine"]);
+
+function getSourceCapabilities(name: string, adapter: string): string[] {
+  if (adapter === "bing" || adapter === "wallhaven") return ["Keyword Search", "Resolution Filter", "Colour Filter", "Sorting"];
+  if (adapter === "steam") return ["Keyword Search", "Workshop Search"];
+  const capabilities = ["Tag Search", "Artist Search", "Rating Filter"];
+  if (SCORE_SEARCH_ADAPTERS.has(adapter)) capabilities.push("Score Search");
+  if (USER_SEARCH_ADAPTERS.has(adapter)) capabilities.push("User Search");
+  if (AUTOCOMPLETE_SOURCES.has(name)) capabilities.push("Tag Autocomplete");
+  if (adapter === "wallhaven") capabilities.push("Resolution Filter", "Colour Filter", "Sorting");
+  return capabilities;
+}
+
 function getProviderStatus(name: string): ProviderStatus {
   if (BUGGY_SOURCES.has(name)) return "buggy";
   if (VERIFIED_SOURCES.has(name)) return "verified";
@@ -86,12 +101,17 @@ export function SourcesSettings({ availableSources, booruConfigs, settings, upda
     const enabled = settings.sources[name] ?? LEGACY_SOURCES.includes(name);
     const info = booruConfigs.find(config => config.name === name) ?? SOURCE_INFO[name] ?? { description: "Custom provider loaded from your booru configuration folder." };
     const status = getProviderStatus(name);
+    const capabilities = getSourceCapabilities(name, booruConfigs.find(config => config.name === name)?.adapter ?? "");
     return <article className={`source-entry source-provider-card ${enabled ? "is-enabled" : ""}`} key={name}>
       <div className="source-provider-top">
         <div className="source-provider-heading"><h3>{name}</h3><StatusBadge status={status} /></div>
         <div className="source-toggle-wrap"><label className="miru-switch"><input type="checkbox" checked={enabled} onChange={() => toggleSource(name)} /><span /></label></div>
       </div>
       {info.limitation && <p className="source-limitation">{info.limitation}</p>}
+      <div className="source-capabilities" aria-label={`Supports: ${capabilities.join(", ")}`}>
+        <span className="source-capabilities-label">Supports</span>
+        <div className="source-capability-list">{capabilities.map(capability => <span className="source-capability" key={capability}>{capability}</span>)}</div>
+      </div>
       <div className="source-config-clip" ref={element => { configClips.current[name] = element; }} aria-hidden={!enabled}><div className="source-config-inner"><SourceConfig name={name} settings={settings} updateSettings={updateSettings} info={info} /></div></div>
     </article>;
   };

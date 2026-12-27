@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { notifyToast, type ToastTone } from "../lib/toast";
 
 type LegacySource = { id: string; name: string; detail: string; location: string; detected: boolean; data: Record<string, unknown> };
 type Preview = { location: string; sources: LegacySource[] };
@@ -158,6 +159,21 @@ export function DeveloperSettings() {
           <span>{spoofMessage || "Leave unset to use the actual app version."}</span>
           <button className="secondary-button" onClick={resetVersionSpoof}>Reset version spoof</button>
         </div>
+      </div>
+    </section>
+
+    <section className="settings-card developer-toast-test-card">
+      <header className="developer-settings-heading">
+        <span className="developer-settings-icon miru-symbol" aria-hidden="true">notifications_active</span>
+        <div><h2>Toast notifications</h2><p>Preview notification styling and behaviour without triggering an app action.</p></div>
+      </header>
+      <div className="developer-toast-test-actions">
+        {(["info", "success", "warning", "error"] as ToastTone[]).map(tone => (
+          <button key={tone} className={tone === "success" ? "primary-button" : "secondary-button"} onClick={() => notifyToast(`This is a ${tone} test notification. It will dismiss automatically.`, { title: `Test ${tone}`, tone })}>
+            <span className="miru-symbol" aria-hidden="true">{tone === "success" ? "check_circle" : tone === "warning" || tone === "error" ? "error" : "info"}</span>
+            Test {tone}
+          </button>
+        ))}
       </div>
     </section>
     </>

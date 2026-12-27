@@ -1,6 +1,15 @@
 use crate::{booru_config::BooruConfig, SearchPagination};
 use serde_json::Value;
 
+fn parse_score_filter(value: &str) -> Option<(&'static str, &str)> {
+    let (operator, number) = [">=", "<=", ">", "<", "="]
+        .into_iter()
+        .find_map(|operator| value.strip_prefix(operator).map(|number| (operator, number)))
+        .unwrap_or(("=", value));
+    if number.is_empty() || !number.parse::<i64>().is_ok() { return None; }
+    Some((operator, number))
+}
+
 /// A provider adapter is resolved from each provider's config. Providers that
 /// implement the same API protocol share a protocol implementation, while
 /// retaining their own URL, page size, credentials, rate limit and quirks.
@@ -27,8 +36,27 @@ impl<'a> ProviderAdapter<'a> {
     pub(crate) fn is_sankaku(&self) -> bool { self.kind() == "sankaku" }
     pub(crate) fn is_bing(&self) -> bool { self.kind() == "bing" }
 
-    pub(crate) fn provider_tags(&self, tags: &str) -> String {
-        match self.kind() {
+    pub(crate) fn provider_tags(&self, tags: &str) -> Result<String, String> {
+        let mut translated = Vec::new();
+        for token in tags.split_whitespace() {
+            if let Some((operator, value)) = token.strip_prefix("score:").and_then(parse_score_filter) {
+                let score_tag = match self.kind() {
+                    "danbooru" | "moebooru" | "gelbooru" | "e621" => format!("score:{operator}{value}"),
+                    "philomena" | "booru_on_rails" => {
+                        let field = match operator { ">" => "gt", ">=" => "gte", "<" => "lt", "<=" => "lte", "=" => "eq", _ => "" };
+                        if field.is_empty() { return Err(format!("{} does not support this score comparison.", self.source)); }
+                        format!("score.{field}:{value}")
+                    }
+                    _ => return Err(format!("{} does not support score filtering.", self.source)),
+                };
+                translated.push(score_tag);
+            } else {
+                translated.push(token.to_string());
+            }
+        }
+        let tags = translated.join(" ");
+        let tags = tags.as_str();
+        Ok(match self.kind() {
             "danbooru" => tags.to_string(),
             "philomena" | "booru_on_rails" | "anime_pictures" => tags.replace('_', " "),
             _ => tags.split_whitespace().map(|tag| {
@@ -36,7 +64,7 @@ impl<'a> ProviderAdapter<'a> {
                     .or_else(|| tag.strip_prefix("artist:"))
                     .unwrap_or(tag)
             }).collect::<Vec<_>>().join(" "),
-        }
+        })
     }
 
     pub(crate) fn query_params(
@@ -214,6 +242,21 @@ mod tests {
         assert_eq!(page.total_pages, None);
         assert!(page.has_more);
         assert!(!page.end_reached);
+    }
+
+    #[test]
+    fn score_filters_translate_to_each_supported_query_dialect() {
+        let danbooru_config = config("danbooru", 20);
+        let danbooru = ProviderAdapter::new("Danbooru", &danbooru_config).unwrap();
+        assert_eq!(danbooru.provider_tags("cat score:>50 score:<=100").unwrap(), "cat score:>50 score:<=100");
+
+        let twibooru_config = config("booru_on_rails", 20);
+        let twibooru = ProviderAdapter::new("Twibooru", &twibooru_config).unwrap();
+        assert_eq!(twibooru.provider_tags("cute score:>50 score:>=100 score:<200 score:<=300").unwrap(), "cute score.gt:50 score.gte:100 score.lt:200 score.lte:300");
+
+        let sankaku_config = config("sankaku", 20);
+        let sankaku = ProviderAdapter::new("Sankaku Complex", &sankaku_config).unwrap();
+        assert!(sankaku.provider_tags("score:>50").unwrap_err().contains("does not support score filtering"));
     }
 
     #[test]

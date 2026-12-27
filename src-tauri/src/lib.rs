@@ -517,7 +517,7 @@ let file_type = if matches!(adapter, "anime_pictures" | "sankaku") {
         preview_url: if preview_url.is_empty() { image_url.clone() } else { preview_url },
         tags,
         rating: normalize_rating_with_adapter(post, source, adapter),
-        score: post["score"].as_i64().or_else(|| post["score"].as_f64().map(|value| value as i64)).or_else(|| post["total_score"].as_i64()).or_else(|| post["upvotes"].as_i64()).or_else(|| post["fav_count"].as_i64()).or_else(|| post["favorites"].as_i64()).unwrap_or(0),
+        score: post["score"].as_i64().or_else(|| post["score"].as_f64().map(|value| value as i64)).or_else(|| post["stats"]["score"]["total"].as_i64()).or_else(|| post["total_score"].as_i64()).or_else(|| post["upvotes"].as_i64()).or_else(|| post["fav_count"].as_i64()).or_else(|| post["favorites"].as_i64()).unwrap_or(0),
         artist,
         width: number_u32(post, &["image_width", "width", "dimension_x"]).max(number_u32(&post["file"], &["width"])).max(number_u32(&post["files"]["original"], &["width"])),
         height: number_u32(post, &["image_height", "height", "dimension_y"]).max(number_u32(&post["file"], &["height"])).max(number_u32(&post["files"]["original"], &["height"])),
@@ -1259,7 +1259,7 @@ async fn fetch_source(
     let endpoint = config.posts_path.as_str();
     let api_type = adapter.kind();
     let url = format!("{base}{endpoint}");
-    let provider_tags = adapter.provider_tags(tags);
+    let provider_tags = adapter.provider_tags(tags)?;
 
     let credentialled = !config.credentials.is_empty();
     let credentials = if credentialled { load_source_credentials(source)? } else { serde_json::json!({}) };

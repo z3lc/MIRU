@@ -66,32 +66,43 @@ export function MiruServerSettings({server}: {server:ServerController}) {
       <div className="miru-server-status">
         <span className={server.online ? "status-dot online" : server.online===false ? "status-dot offline" : "status-dot"} />
         <strong>{server.online ? "Server reachable" : server.online===false ? "Server unavailable" : "Not checked"}</strong>
-        <span>{server.paired ? " · This device is paired" : " · This device is not paired"}</span>
+        <span className="miru-server-pair-state">{server.paired ? "Paired" : "Not paired"}</span>
       </div>
-      <label className="miru-server-label">Server address</label>
-      <input className="miru-server-input" value={server.serverUrl} onChange={event=>server.setServerUrl(event.target.value)} placeholder="http://100.x.x.x:8787" spellCheck={false} />
-      <div className="miru-server-actions">
-        <button onClick={()=>void server.probe()} disabled={!server.serverUrl || server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">refresh</span> Test connection</button>
-        {server.paired && <button onClick={()=>void server.sync()} disabled={server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">refresh</span> Sync now</button>}
-      </div>
-      {server.paired ? <>
-        <div className="miru-server-divider"/>
+      <section className="miru-server-section">
+        <div className="miru-server-section-heading">
+          <h2>Connection</h2>
+          <p>Choose the MIRU-SERVER address this device should connect to.</p>
+        </div>
+        <label className="miru-server-label">Server address</label>
+        <input className="miru-server-input" value={server.serverUrl} onChange={event=>server.setServerUrl(event.target.value)} placeholder="http://100.x.x.x:8787" spellCheck={false} />
+        <div className="miru-server-actions">
+          <button className="miru-server-button tonal" onClick={()=>void server.probe()} disabled={!server.serverUrl || server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">refresh</span> Test connection</button>
+          {server.paired && <button className="miru-server-button tonal" onClick={()=>void server.sync()} disabled={server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">refresh</span> Sync now</button>}
+        </div>
+      </section>
+      <div className="miru-server-divider"/>
+      {server.paired ? <section className="miru-server-section miru-server-paired-section">
+        <div className="miru-server-section-heading">
+          <h2>Device pairing</h2>
+          <p>This device is linked to your MIRU-SERVER instance.</p>
+        </div>
         {server.lastSync && <p className="miru-server-muted">Last sync: {new Date(server.lastSync).toLocaleString()}</p>}
-        <button className="miru-server-danger" onClick={()=>void submitUnpair()} disabled={server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">link_off</span> Unpair this device</button>
-      </> : <>
-        <div className="miru-server-divider"/>
-        <h2>Pair this device</h2>
-        <p className="miru-server-muted">Create a pairing code in the MIRU-SERVER dashboard, then enter it here or scan its QR code.</p>
+        <button className="miru-server-button danger" onClick={()=>void submitUnpair()} disabled={server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">link_off</span> Unpair this device</button>
+      </section> : <section className="miru-server-section miru-server-pairing-section">
+        <div className="miru-server-section-heading">
+          <h2>Pair this device</h2>
+          <p>Create a pairing code in the MIRU-SERVER dashboard, then enter it here or scan its QR code.</p>
+        </div>
         <label className="miru-server-label">Device name</label>
         <input className="miru-server-input" value={deviceName} onChange={event=>setDeviceName(event.target.value)} maxLength={64}/>
         <label className="miru-server-label">8-digit pairing code</label>
         <div className="miru-server-code-row">
           <input className="miru-server-input code" value={code} onChange={event=>setCode(event.target.value.replace(/\D/g,"").slice(0,8))} inputMode="numeric" placeholder="00000000" maxLength={8}/>
-          <button onClick={()=>void startScanner()}><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">qr_code_2</span> Scan QR</button>
+          <button className="miru-server-button scan" onClick={()=>void startScanner()}><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">qr_code_2</span> Scan QR</button>
         </div>
-        <button className="miru-server-primary" disabled={code.length!==8 || !server.serverUrl || server.busy} onClick={()=>void submitPair()}>{server.busy?"Pairing…":"Pair device"}</button>
-      </>}
-      {cameraOpen && <div className="miru-server-camera"><video ref={videoRef} playsInline muted/><button onClick={stopScanner}><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">close</span> Close scanner</button></div>}
+        <button className="miru-server-button primary" disabled={code.length!==8 || !server.serverUrl || server.busy} onClick={()=>void submitPair()}>{server.busy?"Pairing…":"Pair device"}</button>
+      </section>}
+      {cameraOpen && <div className="miru-server-camera"><video ref={videoRef} playsInline muted/><button className="miru-server-button scan" onClick={stopScanner}><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">close</span> Close scanner</button></div>}
       {cameraError && <p className="miru-server-error">{cameraError}</p>}
       {server.error && <p className="miru-server-error"><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">error</span>{server.error}</p>}
     </section>

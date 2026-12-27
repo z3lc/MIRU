@@ -210,7 +210,7 @@ export function SearchBar({
             }
           }}
           onFocus={() => setHistoryOpen(true)}
-          placeholder={searchTags.length ? "Add another tag..." : "Search tags or user:..."}
+          placeholder={searchTags.length ? "Add another tag..." : "Search for: tags, score:>50, user:..."}
           spellCheck={false}
           autoComplete="off"
         />

@@ -6833,3 +6833,1725 @@ body, button, input, select, textarea {
 .app .topbar .logo span {
   color: var(--ink-soft) !important;
 }
+
+/* Mobile recent-search history: viewport-aligned, compact and independently scrollable. */
+@media (max-width: 600px) {
+  .app .search-history {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 76px);
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: min(52vh, 440px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px;
+    border-radius: 16px;
+    background: var(--md-surface-container, #24212b) !important;
+    border: 1px solid var(--md-outline-variant, var(--line)) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .32) !important;
+  }
+
+  .app .search-history .search-panel-heading {
+    position: sticky;
+    top: -12px;
+    z-index: 1;
+    margin: -2px -2px 9px;
+    padding: 5px 2px 8px;
+    background: var(--md-surface-container, #24212b) !important;
+  }
+
+  .app .search-history-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .app .search-history .recent-search-item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+    gap: 5px;
+  }
+
+  .app .search-history .recent-search-chip {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    min-height: 34px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .app .search-history .recent-search-chip > span {
+    flex: 0 0 auto;
+  }
+
+  .app .search-history .recent-search-remove {
+    display: grid;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--md-surface-container-high, var(--surface-high));
+  }
+}
+
+/* Keep the sort menu attached to the trigger's left edge when the mobile
+   toolbar makes the control full-width and left-aligns its button. */
+@media (max-width: 460px) {
+  .app .gallery-sort-menu {
+    right: auto;
+    left: 0;
+    width: min(224px, calc(100vw - 28px));
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+
+/* Phone search hierarchy: a single compact composer row with a viewport-wide
+   suggestion surface beneath it. Keep selected tags on one horizontal track. */
+@media (max-width: 600px) {
+  .app .topbar {
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .app .search.tag-search {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    min-width: 0;
+    min-height: 48px;
+    height: 48px;
+    padding: 5px 6px 5px 10px;
+    border-radius: 16px;
+  }
+
+  .app .search.tag-search > .search-icon {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 20px;
+  }
+
+  .app .search.tag-search .search-tag-container {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+    height: 34px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .app .search.tag-search .search-tag-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app .search.tag-search .search-tag {
+    flex: 0 0 auto;
+    max-width: 145px;
+    min-height: 28px;
+    padding: 4px 7px;
+    border-radius: 9px;
+    font-size: 11px;
+  }
+
+  .app .search.tag-search .search-tag-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app .search.tag-search .search-tag-container input {
+    flex: 1 0 64px;
+    width: 64px;
+    min-width: 64px;
+    padding: 4px 0;
+    font-size: 13px;
+  }
+
+  .app .search.tag-search > .search-submit {
+    grid-column: 3;
+    grid-row: 1;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    border-radius: 12px;
+  }
+
+  .app .search.tag-search > .clear-search {
+    position: absolute;
+    right: 44px;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    transform: translateY(-50%);
+    background: var(--md-surface-container-high, var(--surface-high));
+    border-radius: 50%;
+  }
+
+  .app .search.tag-search .autocomplete-section {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 112px);
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+    max-height: min(54vh, 460px);
+    overflow: hidden;
+    padding: 10px;
+    border-radius: 18px;
+    box-sizing: border-box;
+  }
+
+  .app .search.tag-search .autocomplete-section .search-panel-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 5px 8px 9px;
+    background: var(--md-surface-container, var(--surface-raised));
+  }
+
+  .app .search.tag-search .autocomplete-section .tag-autocomplete {
+    max-height: calc(min(54vh, 460px) - 42px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .app .search.tag-search .tag-suggestion {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 10px;
+    min-height: 52px;
+    padding: 8px 9px;
+  }
+
+  .app .search.tag-search .tag-suggestion-name {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 13px;
+  }
+
+  .app .search.tag-search .tag-suggestion-count {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 11px;
+  }
+
+  .app .search.tag-search .tag-suggestion-category {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-left: 40px;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Make each recent-search row occupy the full panel width, with the
+   query stretching and its remove control pinned consistently at the end. */
+@media (max-width: 600px) {
+  .app .search-history-chips {
+    display: flex !important;
+    align-items: stretch !important;
+    width: 100% !important;
+  }
+  .app .search-history .recent-search-item {
+    display: flex !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .app .search-history .recent-search-chip {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .app .search-history .recent-search-remove {
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+  }
+}
+
+/* MIRU Material 3 expressive tag language.
+   Use one shared pill silhouette and tonal container treatment everywhere. */
+.app .search-tag,
+.app .blacklist-tag,
+.app .blacklisted-tag,
+.app .recommendation-tag,
+.app .viewer-tags button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background: var(--md-secondary-container, var(--surface-high)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+  font-family: "Roboto Flex", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  box-shadow: none !important;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.app .search-tag:hover,
+.app .blacklist-tag:hover,
+.app .blacklisted-tag:hover,
+.app .recommendation-tag:hover,
+.app .viewer-tags button:hover {
+  border-color: color-mix(in srgb, var(--md-on-secondary-container, var(--ink)) 16%, transparent) !important;
+  background: var(--md-secondary-container, var(--surface-high)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.app .search-tag-name,
+.app .search-tag > .miru-symbol,
+.app .recommendation-tag > .miru-symbol {
+  color: inherit;
+}
+
+.app .search-tag-remove,
+.app .blacklist-tag .search-tag-remove {
+  display: inline-grid;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin: 0 -5px 0 1px;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: color-mix(in srgb, var(--md-on-secondary-container, var(--ink)) 10%, transparent) !important;
+  color: inherit !important;
+  font-size: 14px;
+  line-height: 1;
+  opacity: .82;
+}
+
+.app .search-tag-remove:hover,
+.app .blacklist-tag .search-tag-remove:hover {
+  background: color-mix(in srgb, var(--md-on-secondary-container, var(--ink)) 20%, transparent) !important;
+  opacity: 1;
+}
+
+.app .viewer-tags button {
+  min-height: 30px;
+  padding: 5px 11px;
+  cursor: pointer;
+}
+
+.app .recommendation-tag {
+  min-height: 30px;
+  font-size: 11px;
+}
+
+.app .search-history .recent-search-chip {
+  min-height: 36px;
+  border-radius: 14px !important;
+  text-align: left;
+}
+
+.app .search-history .recent-search-remove {
+  border-radius: 50% !important;
+}
+
+.app .search.tag-search .tag-suggestion {
+  border-radius: 18px;
+}
+
+/* MIRU tags: deliberately separate from source filters and generic Material chips.
+   Flat filled pills, restrained grey labels, and a hard generated-colour state. */
+.app .search-tag,
+.app .blacklisted-tag,
+.app .blacklist-tag,
+.app .recommendation-tag,
+.app .viewer-tags button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 6px 11px;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: #aaa5b2 !important;
+  font-family: "Google Sans Flex", "Roboto Flex", sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transform: none !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+.app .search-tag:hover,
+.app .blacklisted-tag:hover,
+.app .blacklist-tag:hover,
+.app .recommendation-tag:hover,
+.app .viewer-tags button:hover {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.app .search-tag *,
+.app .blacklisted-tag *,
+.app .blacklist-tag *,
+.app .recommendation-tag *,
+.app .viewer-tags button * {
+  color: inherit !important;
+  font-family: inherit !important;
+}
+
+.app .search-tag-remove,
+.app .blacklist-tag .search-tag-remove {
+  display: inline-grid;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0 -5px 0 1px;
+  padding: 0;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(0, 0, 0, .12) !important;
+  color: inherit !important;
+  font-family: "Google Sans Flex", "Roboto Flex", sans-serif !important;
+  font-size: 13px !important;
+  opacity: .9;
+}
+.app .search-tag-remove:hover,
+.app .blacklist-tag .search-tag-remove:hover {
+  background: rgba(0, 0, 0, .24) !important;
+  color: inherit !important;
+  opacity: 1;
+}
+
+.app .search-history .recent-search-chip {
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: #aaa5b2 !important;
+  font-family: "Google Sans Flex", "Roboto Flex", sans-serif !important;
+  font-weight: 550 !important;
+}
+.app .search-history .recent-search-chip:hover {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+
+.app .search.tag-search .tag-suggestion {
+  border-radius: 12px !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: #aaa5b2 !important;
+  font-family: "Google Sans Flex", "Roboto Flex", sans-serif !important;
+}
+.app .search.tag-search .tag-suggestion:hover,
+.app .search.tag-search .tag-suggestion.active {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .search.tag-search .tag-suggestion:hover *,
+.app .search.tag-search .tag-suggestion.active * {
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .search.tag-search .tag-suggestion-icon {
+  border-radius: 9px !important;
+  background: rgba(0, 0, 0, .12) !important;
+  color: inherit !important;
+}
+.app .search.tag-search .tag-suggestion-icon .miru-symbol {
+  color: inherit !important;
+}
+
+/* Search glyphs keep a fixed box and optical size at every breakpoint. */
+.app .search.tag-search > .search-icon {
+  display: inline-grid !important;
+  flex: 0 0 24px !important;
+  width: 24px !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  place-items: center !important;
+  font-size: 22px !important;
+  line-height: 24px !important;
+  overflow: hidden;
+  transform: none !important;
+}
+
+.app .search.tag-search > .search-submit {
+  display: inline-grid !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  place-items: center !important;
+}
+
+.app .search.tag-search > .search-submit > .miru-symbol {
+  display: inline-grid !important;
+  flex: 0 0 22px !important;
+  width: 22px !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  place-items: center !important;
+  font-size: 22px !important;
+  line-height: 22px !important;
+  overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  .app .search.tag-search > .search-icon {
+    flex-basis: 24px !important;
+    width: 24px !important;
+    min-width: 24px !important;
+    height: 24px !important;
+    font-size: 22px !important;
+  }
+
+  .app .search.tag-search > .search-submit {
+    flex-basis: 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+  }
+
+  .app .search.tag-search > .search-submit > .miru-symbol {
+    flex-basis: 22px !important;
+    width: 22px !important;
+    min-width: 22px !important;
+    height: 22px !important;
+    font-size: 22px !important;
+  }
+}
+
+/* Search submit is a small trailing glyph, not a large filled action tile. */
+.app .search.tag-search > .search-submit {
+  display: inline-flex !important;
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  margin: 0 2px 0 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--md-on-surface-variant, #aaa5b2) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.app .search.tag-search > .search-submit:hover,
+.app .search.tag-search > .search-submit:focus-visible {
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-primary, var(--accent)) !important;
+  box-shadow: none !important;
+}
+
+.app .search.tag-search > .search-submit > .miru-symbol {
+  display: inline-block !important;
+  flex: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20 !important;
+}
+
+@media (max-width: 600px) {
+  .app .search.tag-search {
+    grid-template-columns: 24px minmax(0, 1fr) 30px !important;
+  }
+  .app .search.tag-search > .search-submit {
+    flex-basis: 30px !important;
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+  }
+  .app .search.tag-search > .search-submit > .miru-symbol {
+    font-size: 18px !important;
+  }
+}
+
+/* The submit arrow lives INSIDE .search-tag-container, not beside it.
+   Keep the composer as a flex row so the arrow gets a real trailing slot. */
+.app .search.tag-search {
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+}
+.app .search.tag-search > .search-icon {
+  flex: 0 0 24px !important;
+  margin: 0 7px 0 0 !important;
+}
+.app .search.tag-search .search-tag-container {
+  display: flex !important;
+  flex: 1 1 0% !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  width: 0 !important;
+  gap: 5px !important;
+}
+.app .search.tag-search .search-tag-container > input {
+  flex: 1 1 64px !important;
+  min-width: 48px !important;
+  width: 48px !important;
+}
+.app .search.tag-search .search-tag-container > .search-submit {
+  display: inline-flex !important;
+  flex: 0 0 24px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 24px !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  margin: 0 3px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--md-on-surface-variant, #aaa5b2) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.app .search.tag-search .search-tag-container > .search-submit:hover,
+.app .search.tag-search .search-tag-container > .search-submit:focus-visible {
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-primary, var(--accent)) !important;
+}
+.app .search.tag-search .search-tag-container > .search-submit > .miru-symbol {
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  font-size: 17px !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+}
+@media (max-width: 600px) {
+  .app .search.tag-search {
+    display: flex !important;
+    grid-template-columns: none !important;
+  }
+  .app .search.tag-search .search-tag-container {
+    height: 34px !important;
+    overflow: hidden !important;
+  }
+  .app .search.tag-search .search-tag-container > .search-submit {
+    flex-basis: 24px !important;
+    width: 24px !important;
+    min-width: 24px !important;
+    height: 24px !important;
+    min-height: 24px !important;
+  }
+}
+
+
+/* Phone header: reserve the remaining header width for the actual tag composer. */
+@media (max-width: 600px) {
+  .app .topbar > .search.tag-search {
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    gap: 6px !important;
+    padding: 5px 5px 5px 9px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    overflow: visible !important;
+  }
+  .app .topbar > .search.tag-search > .search-icon {
+    flex: 0 0 22px !important;
+    width: 22px !important;
+    min-width: 22px !important;
+    height: 22px !important;
+    margin: 0 !important;
+    font-size: 19px !important;
+  }
+  .app .topbar > .search.tag-search > .search-tag-container {
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+  .app .topbar > .search.tag-search .search-tag-container > input {
+    flex: 1 1 48px !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: none !important;
+    height: 30px !important;
+    padding: 3px 0 !important;
+    font-size: 12px !important;
+  }
+  .app .topbar > .search.tag-search .search-tag-container > .search-submit {
+    flex: 0 0 25px !important;
+    width: 25px !important;
+    min-width: 25px !important;
+    height: 25px !important;
+    min-height: 25px !important;
+    margin: 0 2px 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    color: var(--md-on-surface-variant, #aaa5b2) !important;
+    box-shadow: none !important;
+  }
+  .app .topbar > .search.tag-search .search-tag-container > .search-submit > .miru-symbol {
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    font-size: 17px !important;
+    line-height: 1 !important;
+    overflow: visible !important;
+  }
+}
+
+
+
+/* Navigation trigger: flat M3E tonal pill, with no legacy glow or lift. */
+.app .topbar > .menu-toggle,
+.app .topbar > .menu-toggle:visited {
+  box-sizing: border-box !important;
+  display: inline-grid !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  place-items: center !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 15px !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-on-surface-variant, #aaa5b2) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  animation: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+.app .topbar > .menu-toggle:hover,
+.app .topbar > .menu-toggle:focus-visible {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  animation: none !important;
+  outline: none !important;
+}
+.app .topbar > .menu-toggle:active {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.app .topbar > .menu-toggle > .miru-symbol {
+  color: inherit !important;
+  font-size: 21px !important;
+  line-height: 1 !important;
+}
+@media (max-width: 760px) {
+  .app .topbar > .menu-toggle {
+    flex-basis: 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    border-radius: 14px !important;
+  }
+}
+@media (max-width: 460px) {
+  .app .topbar > .menu-toggle {
+    flex-basis: 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 13px !important;
+  }
+  .app .topbar > .menu-toggle > .miru-symbol {
+    font-size: 19px !important;
+  }
+}
+
+
+
+/* Source pills: Material 3 Expressive press-in and spring release microinteraction. */
+.app .source {
+  transform: scale(1) !important;
+  border-radius: 999px !important;
+  transform-origin: center !important;
+  transition:
+    transform 420ms cubic-bezier(.2, 1.55, .35, 1),
+    border-radius 220ms cubic-bezier(.2, .8, .2, 1),
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .source:active {
+  transform: scale(.93) !important;
+  border-radius: 18px !important;
+  background: var(--md-primary, var(--accent)) !important;
+  border-color: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  box-shadow: none !important;
+  transition:
+    transform 90ms cubic-bezier(.2, .7, .2, 1),
+    border-radius 120ms ease,
+    background-color 90ms ease,
+    color 90ms ease !important;
+}
+.app .source.active:not(:active) {
+  background: var(--md-secondary-container, var(--accent-wash)) !important;
+  color: var(--md-on-secondary-container, var(--accent-strong)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .source,
+  .app .source:active {
+    transition: none !important;
+  }
+}
+
+
+
+/* M3 Expressive source toggles: persistent selected colour + transient spring press. */
+.app .source {
+  transform: scale(1) !important;
+  transform-origin: center;
+  border-radius: 999px !important;
+  transition:
+    transform 460ms cubic-bezier(.2, 1.65, .35, 1),
+    border-radius 300ms cubic-bezier(.2, 1.4, .35, 1),
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .source:active {
+  transform: scale(.94) !important;
+  border-radius: 16px !important;
+  background: var(--md-primary, var(--accent)) !important;
+  border-color: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  box-shadow: none !important;
+  transition:
+    transform 85ms ease-out,
+    border-radius 110ms ease-out,
+    background-color 90ms ease,
+    color 90ms ease !important;
+}
+/* A selected source keeps the exact colour it acquired during the press. */
+.app .source.active,
+.app .source.active:hover,
+.app .source.active:focus-visible {
+  background: var(--md-primary, var(--accent)) !important;
+  border-color: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  box-shadow: none !important;
+}
+.app .source.active:active {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .source,
+  .app .source:active {
+    transition: none !important;
+  }
+}
+
+
+
+/* Source pills: selection is a persistent hover-toned state; press only changes shape/scale. */
+.app .source {
+  transform: scale(1) !important;
+  transform-origin: center;
+  transition:
+    transform 440ms cubic-bezier(.2, 1.55, .35, 1),
+    border-radius 260ms cubic-bezier(.2, 1.2, .35, 1),
+    background-color 140ms ease,
+    color 140ms ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .source:hover,
+.app .source.active,
+.app .source.active:hover {
+  background: var(--surface-hover, var(--md-surface-container-high)) !important;
+  color: var(--ink, var(--md-on-surface)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .source:active {
+  transform: scale(1.045) !important;
+  border-radius: 12px !important;
+  transition:
+    transform 90ms ease-out,
+    border-radius 100ms ease-out !important;
+}
+/* Pressing never previews or alters the toggle colour. */
+.app .source:not(.active):active {
+  background: var(--surface-hover, var(--md-surface-container-high)) !important;
+  color: var(--ink, var(--md-on-surface)) !important;
+}
+.app .source.active:active {
+  background: var(--surface-hover, var(--md-surface-container-high)) !important;
+  color: var(--ink, var(--md-on-surface)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .source,
+  .app .source:active {
+    transition: none !important;
+  }
+}
+
+
+/* Correct M3 source toggle: selected uses the real generated hover container colour. */
+.app .gallery-toolbar .source {
+  transform: scale(1) !important;
+  border-radius: 14px !important;
+  transform-origin: center;
+  transition: transform 480ms cubic-bezier(.2, 1.65, .35, 1), border-radius 260ms cubic-bezier(.2, 1.3, .35, 1), background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .gallery-toolbar .source:hover,
+.app .gallery-toolbar .source.active,
+.app .gallery-toolbar .source.active:hover {
+  background: var(--md-secondary-container, var(--surface-high)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .gallery-toolbar .source:active {
+  transform: scale(1.055) !important;
+  border-radius: 9px !important;
+  transition: transform 90ms ease-out, border-radius 100ms ease-out !important;
+}
+.app .gallery-toolbar .source.active:active,
+.app .gallery-toolbar .source:not(.active):active {
+  background: var(--md-secondary-container, var(--surface-high)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .gallery-toolbar .source,
+  .app .gallery-toolbar .source:active {
+    transition: none !important;
+  }
+}
+
+
+/* Source selection matches the Home navigation item's solid M3 primary treatment. */
+.app .gallery-toolbar .source.active,
+.app .gallery-toolbar .source.active:hover,
+.app .gallery-toolbar .source.active:focus-visible {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .gallery-toolbar .source.active:active {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+
+
+
+/* Final source-pill interaction: hover is inert; only pointer/touch press animates. */
+.app .source-bar .source {
+  transform: scale(1) !important;
+  border-radius: 999px !important;
+  transform-origin: center;
+  transition: transform 420ms cubic-bezier(.2, 1.55, .35, 1),
+              border-radius 300ms cubic-bezier(.2, 1.35, .35, 1) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .source-bar .source:hover,
+.app .source-bar .source.active:hover {
+  /* Deliberately no hover feedback. */
+  transform: scale(1) !important;
+}
+.app .source-bar .source:active {
+  transform: scale(1.055) !important;
+  border-radius: 13px !important;
+  transition: transform 85ms ease-out, border-radius 100ms ease-out !important;
+}
+.app .source-bar .source.active,
+.app .source-bar .source.active:hover,
+.app .source-bar .source.active:focus-visible,
+.app .source-bar .source.active:active {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .source-bar .source:not(.active),
+.app .source-bar .source:not(.active):hover,
+.app .source-bar .source:not(.active):focus-visible,
+.app .source-bar .source:not(.active):active {
+  background: var(--md-surface-container, var(--surface-raised)) !important;
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .source-bar .source { transition: none !important; }
+}
+
+
+/* Settings choice pills share the Gallery source-pill press/release motion. */
+.app .settings-page .theme-options button,
+.app .settings-page .quality-options button,
+.app .settings-page .cache-size-options button {
+  transform: scale(1) !important;
+  transform-origin: center;
+  border-radius: 999px !important;
+  transition: transform 420ms cubic-bezier(.2, 1.55, .35, 1),
+              border-radius 300ms cubic-bezier(.2, 1.35, .35, 1) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .settings-page .theme-options button:hover,
+.app .settings-page .quality-options button:hover,
+.app .settings-page .cache-size-options button:hover {
+  transform: scale(1) !important;
+}
+.app .settings-page .theme-options button.chosen:active,
+.app .settings-page .theme-options button:not(.chosen):active,
+.app .settings-page .quality-options button.chosen:active,
+.app .settings-page .quality-options button:not(.chosen):active,
+.app .settings-page .cache-size-options button.chosen:active,
+.app .settings-page .cache-size-options button:not(.chosen):active {
+  transform: scale(1.055) !important;
+  border-radius: 13px !important;
+  transition: transform 85ms ease-out, border-radius 100ms ease-out !important;
+}
+.app .settings-page .theme-options button.chosen,
+.app .settings-page .theme-options button.chosen:hover,
+.app .settings-page .quality-options button.chosen,
+.app .settings-page .quality-options button.chosen:hover,
+.app .settings-page .cache-size-options button.chosen,
+.app .settings-page .cache-size-options button.chosen:hover {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .settings-page .theme-options button:not(.chosen),
+.app .settings-page .theme-options button:not(.chosen):hover,
+.app .settings-page .quality-options button:not(.chosen),
+.app .settings-page .quality-options button:not(.chosen):hover,
+.app .settings-page .cache-size-options button:not(.chosen),
+.app .settings-page .cache-size-options button:not(.chosen):hover {
+  background: var(--md-surface-container, var(--surface-high)) !important;
+  color: #aaa5b2 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .settings-page .theme-options button.chosen:active *,
+.app .settings-page .quality-options button.chosen:active *,
+.app .settings-page .cache-size-options button.chosen:active * {
+  color: var(--md-on-primary, #fff) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .settings-page .theme-options button,
+  .app .settings-page .quality-options button,
+  .app .settings-page .cache-size-options button {
+    transition: none !important;
+  }
+}
+
+
+/* Global typography: Google Sans Flex throughout the interface. Keep icon and code fonts specialised. */
+:root,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: "Google Sans Flex", system-ui, sans-serif !important;
+  font-optical-sizing: auto;
+}
+.app,
+.app :where(*):not(.miru-symbol):not(code):not(pre) {
+  font-family: "Google Sans Flex", system-ui, sans-serif !important;
+  font-optical-sizing: auto;
+}
+
+
+/* Sort control: inactive labels use the same neutral grey as other inactive controls. */
+.app .gallery-sort-trigger,
+.app .gallery-sort-trigger:hover,
+.app .gallery-sort-trigger[aria-expanded="true"] {
+  color: #aaa5b2 !important;
+}
+.app .gallery-sort-trigger > .miru-symbol,
+.app .gallery-sort-chevron {
+  color: #aaa5b2 !important;
+}
+.app .gallery-sort-menu button,
+.app .gallery-sort-menu button:hover,
+.app .gallery-sort-menu button:not(.selected) {
+  color: #aaa5b2 !important;
+}
+.app .gallery-sort-menu button > .miru-symbol,
+.app .gallery-sort-menu button:not(.selected) > .miru-symbol,
+.app .gallery-sort-menu button:hover > .miru-symbol {
+  color: #aaa5b2 !important;
+}
+.app .gallery-sort-menu button.selected,
+.app .gallery-sort-menu button.selected:hover {
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .gallery-sort-menu button.selected > .miru-symbol,
+.app .gallery-sort-menu .gallery-sort-check {
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .gallery-sort-indicator {
+  background: var(--md-primary, var(--accent)) !important;
+}
+
+
+/* Mobile settings navigation: full-width, labelled horizontal tab rail. */
+@media (max-width: 760px) {
+  .app .settings-page {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+    width: calc(100% - 20px) !important;
+    margin: 12px 10px 28px !important;
+  }
+  .app .settings-sidebar {
+    position: sticky !important;
+    top: 8px !important;
+    z-index: 30 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    padding: 8px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin !important;
+    scrollbar-color: var(--md-outline-variant, #625b70) transparent !important;
+    border-radius: 16px !important;
+  }
+  .app .settings-sidebar::-webkit-scrollbar {
+    display: block !important;
+    height: 4px !important;
+  }
+  .app .settings-sidebar::-webkit-scrollbar-track { background: transparent; }
+  .app .settings-sidebar::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--md-outline-variant, #625b70);
+  }
+  .app .settings-sidebar .settings-nav-indicator { display: none !important; }
+  .app .settings-sidebar > button {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    width: auto !important;
+    min-width: max-content !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0 13px !important;
+    overflow: visible !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    border-radius: 999px !important;
+  }
+  .app .settings-sidebar > button .settings-nav-icon {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: 18px !important;
+    height: 18px !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+  }
+  .app .settings-sidebar > button.selected {
+    background: var(--md-primary, var(--accent)) !important;
+    color: var(--md-on-primary, #fff) !important;
+  }
+  .app .settings-sidebar > button.selected .settings-nav-icon {
+    color: var(--md-on-primary, #fff) !important;
+  }
+  .app .settings-main {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+}
+
+
+/* About page: project identity, useful metadata and clear destinations. */
+.app .about-page { display: grid; gap: 14px; min-width: 0; }
+.app .about-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 174px;
+  padding: clamp(20px, 3vw, 32px);
+  background: var(--md-surface-container, var(--surface));
+}
+.app .about-hero-brand { display: flex; align-items: center; gap: 22px; min-width: 0; }
+.app .about-hero-brand img { width: clamp(76px, 10vw, 112px); height: clamp(76px, 10vw, 112px); flex: 0 0 auto; object-fit: contain; }
+.app .about-eyebrow { color: var(--md-primary, var(--accent)); font-size: 10px; font-weight: 750; letter-spacing: .14em; }
+.app .about-hero h2 { margin: 5px 0 2px; color: var(--md-on-surface, var(--ink)); font-size: clamp(34px, 5vw, 48px); font-weight: 760; letter-spacing: -.075em; line-height: 1; }
+.app .about-hero h2 span, .app .about-footer-mark span { color: var(--md-primary, var(--accent)); }
+.app .about-hero p { margin: 9px 0 0; color: var(--md-on-surface-variant, var(--muted)); font-size: 13px; }
+.app .about-version-pill { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 7px; padding: 9px 13px; border-radius: 999px; background: var(--md-surface-container-high, var(--surface-raised)); color: var(--md-on-surface-variant, var(--muted)); font-size: 12px; font-weight: 650; }
+.app .about-version-pill .miru-symbol { color: var(--md-primary, var(--accent)); font-size: 17px; }
+.app .about-details-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.app .about-detail-card { display: grid; min-width: 0; gap: 5px; padding: 17px; border: 1px solid var(--line); border-radius: 17px; background: var(--md-surface-container, var(--surface)); }
+.app .about-detail-card > .miru-symbol { margin-bottom: 5px; color: var(--md-primary, var(--accent)); font-size: 21px; }
+.app .about-detail-label { color: var(--md-on-surface-variant, var(--muted)); font-size: 9px; font-weight: 750; letter-spacing: .13em; }
+.app .about-detail-card strong { overflow-wrap: anywhere; color: var(--md-on-surface, var(--ink)); font-size: 17px; font-weight: 680; }
+.app .about-detail-card small { color: var(--md-on-surface-variant, var(--muted)); font-size: 10px; line-height: 1.4; }
+.app .about-links-card { padding: 20px; }
+.app .about-links-card .settings-card-heading { margin-bottom: 12px; }
+.app .about-links-list { display: grid; }
+.app .about-link-row { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 14px 5px; border-bottom: 1px solid var(--line-soft); color: inherit; text-decoration: none; transition: background 140ms ease; }
+.app .about-link-row:last-child { border-bottom: 0; }
+.app .about-link-row:hover { background: var(--md-surface-container-high, var(--surface-raised)); }
+.app .about-link-icon { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border-radius: 13px; background: var(--md-surface-container-high, var(--surface-raised)); color: var(--md-primary, var(--accent)); font-size: 21px; }
+.app .about-link-copy { display: grid; flex: 1; min-width: 0; gap: 4px; }
+.app .about-link-copy strong { color: var(--md-on-surface, var(--ink)); font-size: 13px; font-weight: 650; }
+.app .about-link-copy small { color: var(--md-on-surface-variant, var(--muted)); font-size: 11px; line-height: 1.4; }
+.app .about-link-action { color: var(--md-on-surface-variant, var(--muted)); font-size: 11px; white-space: nowrap; }
+.app .about-link-arrow { color: var(--md-on-surface-variant, var(--muted)); font-size: 17px; }
+.app .about-footer-card { display: flex; align-items: center; gap: 17px; padding: 18px 21px; }
+.app .about-footer-mark { flex: 0 0 auto; color: var(--md-on-surface, var(--ink)); font-size: 27px; font-weight: 800; letter-spacing: -.08em; }
+.app .about-footer-card > div:nth-child(2) { flex: 1; min-width: 0; }
+.app .about-footer-card h2 { margin: 0; color: var(--md-on-surface, var(--ink)); font-size: 13px; font-weight: 680; }
+.app .about-footer-card p { margin: 5px 0 0; color: var(--md-on-surface-variant, var(--muted)); font-size: 11px; line-height: 1.5; }
+.app .about-heart { color: var(--md-primary, var(--accent)); font-size: 21px; }
+.app .about-build-note { margin: 0; color: var(--md-on-surface-variant, var(--muted)); font-size: 10px; text-align: center; }
+@media (max-width: 760px) {
+  .app .about-hero { align-items: flex-start; flex-direction: column; min-height: 0; }
+  .app .about-hero-brand { gap: 15px; }
+  .app .about-hero-brand img { width: 72px; height: 72px; }
+  .app .about-version-pill { align-self: flex-start; }
+  .app .about-details-grid { grid-template-columns: 1fr; gap: 8px; }
+  .app .about-detail-card { grid-template-columns: 26px 1fr; align-items: center; column-gap: 9px; padding: 12px 14px; }
+  .app .about-detail-card > .miru-symbol { grid-row: span 3; margin: 0; }
+  .app .about-detail-label { grid-column: 2; }
+  .app .about-detail-card strong, .app .about-detail-card small { grid-column: 2; }
+  .app .about-links-card { padding: 15px; }
+  .app .about-link-row { gap: 10px; }
+  .app .about-link-action { display: none; }
+}
+
+/* About metadata now has two balanced cards. */
+.app .about-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.app .about-inline-heart { display: inline-flex; vertical-align: -3px; margin: 0 2px; color: var(--md-primary, var(--accent)); font-size: 17px; font-variation-settings: 'FILL' 1, 'wght' 650, 'GRAD' 0, 'opsz' 20; }
+
+/* Recent searches: an opaque, flat Material surface with consistent typography. */
+.app .search-history {
+  background: var(--md-surface-container, #24212b) !important;
+  background-image: none !important;
+  border: 1px solid var(--md-outline-variant, var(--line)) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.app .search-history .search-panel-heading {
+  font-family: "Google Sans Flex", system-ui, sans-serif !important;
+  font-optical-sizing: auto;
+}
+
+/* Short-window navigation: keep the drawer anchored, scroll its contents instead of clipping tabs. */
+.app .navigation-drawer {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--md-on-surface-variant, #aaa) 38%, transparent) transparent;
+  scroll-padding-block: 18px;
+}
+
+.app .navigation-drawer > * {
+  flex-shrink: 0;
+}
+
+.app .navigation-drawer .navigation-tabs {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(220px, 28dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.app .navigation-drawer::-webkit-scrollbar,
+.app .navigation-drawer .navigation-tabs::-webkit-scrollbar {
+  width: 5px;
+}
+
+.app .navigation-drawer::-webkit-scrollbar-track,
+.app .navigation-drawer .navigation-tabs::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app .navigation-drawer::-webkit-scrollbar-thumb,
+.app .navigation-drawer .navigation-tabs::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--md-on-surface-variant, #aaa) 34%, transparent);
+}
+
+@media (max-height: 760px) {
+  .app .navigation-drawer {
+    padding-top: 16px;
+    padding-bottom: 12px;
+    gap: 0;
+  }
+
+  .app .navigation-heading {
+    padding-bottom: 10px;
+  }
+
+  .app .navigation-label,
+  .app .navigation-tabs-heading .navigation-label {
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+
+  .app .navigation-item {
+    min-height: 40px;
+  }
+
+  .app .navigation-tabs {
+    max-height: 24dvh;
+  }
+
+  .app .navigation-settings-label {
+    margin-top: 12px;
+  }
+}
+
+/* Let the drawer scroll as one continuous column; never crop a tab row between sections. */
+.app .navigation-drawer .navigation-tabs {
+  flex: 0 0 auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding-bottom: 8px;
+}
+
+/* Provider capability summary */
+.app .source-capabilities {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 12px 0 14px;
+}
+.app .source-capabilities-label {
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.app .source-capability-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.app .source-capability {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--md-surface-container-high, var(--surface));
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 10px;
+  font-weight: 550;
+  line-height: 1.2;
+}
+
+/* Keep every nested tag label/icon on the generated primary hover colour. */
+.app .search-tag:hover .search-tag-name,
+.app .search-tag:hover .search-tag-name *,
+.app .search-tag:hover > .miru-symbol,
+.app .blacklist-tag:hover .search-tag-name,
+.app .blacklist-tag:hover .search-tag-name *,
+.app .blacklisted-tag:hover *,
+.app .recommendation-tag:hover *,
+.app .viewer-tags button:hover * {
+  color: var(--md-on-primary, #fff) !important;
+}
+
+/* The editable tag is a nested button, so give its own hover state the same
+   treatment as the parent pill instead of inheriting generic button hover ink. */
+.app .search-tag .search-tag-name,
+.app .search-tag .search-tag-name:hover,
+.app .search-tag:hover .search-tag-name,
+.app .search-tag:hover .search-tag-name:hover,
+.app .blacklist-tag .search-tag-name,
+.app .blacklist-tag .search-tag-name:hover,
+.app .blacklist-tag:hover .search-tag-name,
+.app .blacklist-tag:hover .search-tag-name:hover {
+  background: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  opacity: 1 !important;
+  filter: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+.app .search-tag .search-tag-name *,
+.app .search-tag .search-tag-name:hover *,
+.app .blacklist-tag .search-tag-name *,
+.app .blacklist-tag .search-tag-name:hover * {
+  color: var(--md-on-primary, #fff) !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Search tokens: visible neutral pill at rest, generated primary pill on hover. */
+.app .search-tag {
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  color: var(--md-on-surface-variant, #c4bfca) !important;
+}
+.app .search-tag .search-tag-name {
+  background: transparent !important;
+  color: var(--md-on-surface-variant, #c4bfca) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+.app .search-tag .search-tag-remove {
+  background: color-mix(in srgb, var(--md-on-surface-variant, #c4bfca) 12%, transparent) !important;
+  color: var(--md-on-surface-variant, #c4bfca) !important;
+}
+.app .search-tag:hover {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .search-tag:hover .search-tag-name,
+.app .search-tag:hover .search-tag-name *,
+.app .search-tag:hover .search-tag-remove {
+  background: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Preserve the Material Symbols font inside tag labels. The generic nested
+   tag typography rule must not turn icon ligatures into literal words. */
+.app .search-tag .miru-symbol,
+.app .blacklist-tag .miru-symbol,
+.app .recommendation-tag .miru-symbol {
+  font-family: "Material Symbols Rounded" !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  font-style: normal !important;
+  line-height: 1 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  font-feature-settings: "liga" !important;
+  -webkit-font-feature-settings: "liga" !important;
+  font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 20 !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+
+/* Search-tag icon follows the pill's state: neutral at rest, white on hover. */
+.app .search.tag-search .search-tag .search-tag-name > .miru-symbol {
+  color: var(--md-on-surface-variant, #c4bfca) !important;
+}
+.app .search.tag-search .search-tag:hover .search-tag-name > .miru-symbol,
+.app .search.tag-search .search-tag .search-tag-name:hover > .miru-symbol {
+  color: var(--md-on-primary, #fff) !important;
+}
+
+
+.developer-toast-test-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.developer-toast-test-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.developer-toast-test-actions .miru-symbol { font-size: 17px; }
+
+
+/* Toasts are passive status surfaces: hover must not interrupt/restart their entrance animation. */
+.app .download-toast:hover,
+.app .system-toast:hover {
+  border-color: var(--line) !important;
+  background: var(--surface-glass-strong, var(--surface-raised)) !important;
+  transform: none !important;
+  filter: none !important;
+  box-shadow: var(--shadow-float) !important;
+}
+.app .system-toast,
+.app .system-toast:hover {
+  transition: none !important;
+}
+.app .system-toast .download-toast-action:hover {
+  background: transparent !important;
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+}
+
+
+/* MIRU Server: give connection state, endpoint and pairing distinct hierarchy. */
+.miru-server-card {
+  display: grid;
+  gap: 0;
+  padding: clamp(18px, 2.2vw, 24px);
+}
+.miru-server-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 23px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--surface-hover);
+}
+.miru-server-status strong {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+.miru-server-pair-state {
+  margin-left: 3px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+}
+.miru-server-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.miru-server-section-heading {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.miru-server-section-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 740;
+  letter-spacing: -.025em;
+}
+.miru-server-section-heading p {
+  max-width: 560px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.miru-server-section .miru-server-label {
+  gap: 5px;
+  margin-top: 3px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 680;
+}
+.miru-server-section .miru-server-input {
+  margin-top: -4px;
+}
+.miru-server-actions {
+  gap: 8px;
+  margin-top: 3px;
+}
+.miru-server-divider {
+  margin: 21px 0;
+}
+.miru-server-pairing-section .miru-server-code-row {
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.miru-server-pairing-section .miru-server-code-row button {
+  flex: 0 0 auto;
+  min-width: 104px;
+}
+.miru-server-pairing-section .miru-server-primary {
+  justify-self: start;
+  min-width: 128px;
+  margin-top: 5px;
+}
+.miru-server-paired-section .miru-server-muted {
+  margin: 2px 0 4px;
+}
+.miru-server-paired-section .miru-server-danger {
+  justify-self: start;
+}
+.miru-server-footnote {
+  margin: 0 2px;
+}
+@media (max-width: 560px) {
+  .miru-server-status { margin-bottom: 19px; }
+  .miru-server-pairing-section .miru-server-code-row { align-items: stretch; }
+  .miru-server-pairing-section .miru-server-code-row button { min-width: 94px; }
+}
+
+
+/* Material 3 Expressive actions for MIRU Server. */
+.app .miru-server-card .miru-server-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--md-surface-container-high, var(--surface-hover));
+  color: var(--md-on-surface, var(--ink));
+  font: inherit;
+  font-size: 11px;
+  font-weight: 680;
+  letter-spacing: .005em;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transform: scale(1);
+  transition:
+    transform 180ms cubic-bezier(.2,.8,.2,1),
+    border-radius 220ms cubic-bezier(.2,.8,.2,1),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.app .miru-server-card .miru-server-button .miru-symbol {
+  font-size: 18px !important;
+  line-height: 1;
+}
+.app .miru-server-card .miru-server-button.primary {
+  min-height: 46px;
+  min-width: 142px;
+  justify-self: start;
+  margin-top: 7px;
+  padding-inline: 22px;
+  border-radius: 18px 18px 18px 8px;
+  background: var(--md-primary, var(--accent));
+  color: var(--md-on-primary, #fff);
+  font-weight: 740;
+}
+.app .miru-server-card .miru-server-button.tonal {
+  background: var(--md-secondary-container, var(--md-surface-container-high, var(--surface-hover)));
+  color: var(--md-on-secondary-container, var(--md-on-surface, var(--ink)));
+}
+.app .miru-server-card .miru-server-button.scan {
+  min-height: 42px;
+  padding-inline: 15px;
+  background: var(--md-surface-container, var(--surface-glass));
+  color: var(--md-on-surface-variant, var(--ink-soft));
+}
+.app .miru-server-card .miru-server-button.danger {
+  min-height: 40px;
+  padding-inline: 15px;
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, transparent));
+  color: var(--md-on-error-container, var(--danger));
+}
+.app .miru-server-card .miru-server-button:active:not(:disabled) {
+  transform: scale(.96);
+  border-radius: 15px;
+}
+.app .miru-server-card .miru-server-button.primary:active:not(:disabled) {
+  border-radius: 11px 11px 11px 17px;
+}
+.app .miru-server-card .miru-server-button:focus-visible {
+  outline: 2px solid var(--md-primary, var(--accent));
+  outline-offset: 3px;
+}
+.app .miru-server-card .miru-server-button:disabled {
+  cursor: not-allowed;
+  opacity: .42;
+  transform: none;
+}
+.app .miru-server-card .miru-server-actions {
+  gap: 10px;
+}
+.app .miru-server-pairing-section .miru-server-primary {
+  justify-self: start;
+}
