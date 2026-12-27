@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { searchBoorus, type BooruPost } from "../booru";
 import { displayMediaUrl, imageReferrerPolicy, postKey } from "../lib/media";
 import { isIos } from "../lib/platform";
-import type { Settings } from "../types/settings";
+import type { Settings } from "../types/settings";\nimport { createMaterialPalettes, type MaterialPalettes } from "../lib/materialTheme";
 
 const WALLPAPER_QUERIES = [
   "wallpaper", "landscape", "scenery", "nature", "cityscape", "sky",
@@ -63,7 +63,7 @@ async function findWallpaper(
 export function useWallpaper(settings: Settings, warpInitialised: boolean, warpConnected: boolean) {
   const [wallpaperLayers, setWallpaperLayers] = useState({ a: "", b: "" });
   const [activeWallpaperLayer, setActiveWallpaperLayer] = useState<"a" | "b">("a");
-  const [currentAutomaticWallpaper, setCurrentAutomaticWallpaper] = useState<BooruPost | null>(null);
+  const [currentAutomaticWallpaper, setCurrentAutomaticWallpaper] = useState<BooruPost | null>(null);\n  const [materialPalettes, setMaterialPalettes] = useState<MaterialPalettes | null>(null);
   const activeRef = useRef<"a" | "b">("a");
   const currentRef = useRef<BooruPost | null>(null);
   const recentWallpaperKeys = useRef<string[]>([]);
@@ -80,7 +80,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
     image.referrerPolicy = imageReferrerPolicy(displayUrl) ?? "strict-origin-when-cross-origin";
     image.onload = () => {
       if (sequence !== showSequence.current) return;
-      currentRef.current = automaticPost;
+      const nextPalettes = createMaterialPalettes(image);\n      if (nextPalettes) setMaterialPalettes(nextPalettes);\n      currentRef.current = automaticPost;
       setCurrentAutomaticWallpaper(automaticPost);
       if (automaticPost) {
         const key = postKey(automaticPost);
@@ -99,7 +99,7 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
     if (url) showWallpaper(url, null);
   }, [settings.wallpaperUrl, showWallpaper]);
 
-  const enabledSources = Object.entries(settings.sources)
+  useEffect(() => {\n    const palette = materialPalettes?.[settings.theme === "light" ? "light" : "dark"];\n    if (!palette) return;\n    document.querySelectorAll<HTMLElement>(".app").forEach(target => {\n      for (const [token, value] of Object.entries(palette)) target.style.setProperty(token, value);\n    });\n  }, [materialPalettes, settings.theme]);\n\n  const enabledSources = Object.entries(settings.sources)
     .filter(([, enabled]) => enabled)
     .map(([name]) => name);
 
