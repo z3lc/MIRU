@@ -1,5 +1,4 @@
 
-import { useState } from "react";
 import { version } from "../../package.json";
 import type { SearchTab } from "../hooks/useSearchTabs";
 
@@ -35,7 +34,6 @@ export function NavigationDrawer({
   downloadsActive, settingsActive, followingActive, followingCount, tabs, activeTabId, onClose, onHome, onForYou, onFollowing,
   onFavourites, onDownloads, onSettings, onSelectTab, onCreateTab, onCloseTab, onReverseSearch,
 }: Props) {
-  const [logoHovered, setLogoHovered] = useState(false);
   return (
     <div className={`navigation-backdrop ${open ? "is-open" : "is-closed"}`} aria-hidden={!open}>
       <aside
@@ -75,7 +73,7 @@ export function NavigationDrawer({
         <button className={`navigation-item ${downloadsActive ? "active" : ""}`} onClick={onDownloads}><span className="miru-symbol" aria-hidden="true">download</span>Downloads{downloadsCount > 0 && <small>{downloadsCount}</small>}</button>
         <div className="navigation-label navigation-settings-label">PREFERENCES</div>
         <button className={`navigation-item ${settingsActive ? "active" : ""}`} onClick={onSettings}><span className="miru-symbol" aria-hidden="true">settings</span>Settings</button>
-        <div className="navigation-footer"><span className="navigation-footer-logo" onMouseEnter={() => setLogoHovered(true)} onMouseLeave={() => setLogoHovered(false)}>{logoHovered ? "miruwu." : "miru."}</span><span>{`v${version}`}</span></div>
+        <div className="navigation-footer"><span className="navigation-footer-logo">miru.</span><span>{`v${version}`}</span></div>
       </aside>
     </div>
   );
