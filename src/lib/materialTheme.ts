@@ -50,7 +50,7 @@ function dominantHex(image: HTMLImageElement): string {
   return `#${winner.rgb.map(value => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
 }
 
-function schemeTokens(scheme: { toJSON: () => Record<string, number> }): Record<string, string> {
+function schemeTokens(scheme: { toJSON: () => Record<string, number> }, neutral: { tone: (tone: number) => number }, dark: boolean): Record<string, string> {
   const source = scheme.toJSON();
   const names = [
     "primary", "onPrimary", "primaryContainer", "onPrimaryContainer",
@@ -67,6 +67,16 @@ function schemeTokens(scheme: { toJSON: () => Record<string, number> }): Record<
   for (const name of names) {
     const value = source[name];
     if (typeof value === "number") tokens[`--md-${name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`] = hexFromArgb(value);
+  }
+
+  // Material Color Utilities 0.4 exposes the classic Scheme roles. Build the
+  // newer Expressive surface-container roles from the same neutral tonal palette.
+  const neutralTones = dark
+    ? { surfaceDim: 6, surfaceBright: 24, surfaceContainerLowest: 4, surfaceContainerLow: 10, surfaceContainer: 12, surfaceContainerHigh: 17, surfaceContainerHighest: 22 }
+    : { surfaceDim: 87, surfaceBright: 98, surfaceContainerLowest: 100, surfaceContainerLow: 96, surfaceContainer: 94, surfaceContainerHigh: 92, surfaceContainerHighest: 90 };
+  for (const [name, tone] of Object.entries(neutralTones)) {
+    const cssName = name.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+    tokens["--md-" + cssName] = hexFromArgb(neutral.tone(tone));
   }
 
   // Bridge the Material 3 tonal palette into MIRU's existing design tokens.
@@ -91,8 +101,8 @@ export function createMaterialPalettes(image: HTMLImageElement): MaterialPalette
     const sourceColor = argbFromHex(dominantHex(image));
     const theme = themeFromSourceColor(sourceColor);
     return {
-      light: schemeTokens(theme.schemes.light),
-      dark: schemeTokens(theme.schemes.dark),
+      light: schemeTokens(theme.schemes.light, theme.palettes.neutral, false),
+      dark: schemeTokens(theme.schemes.dark, theme.palettes.neutral, true),
     };
   } catch (error) {
     // Cross-origin images without CORS headers cannot be sampled by canvas.
