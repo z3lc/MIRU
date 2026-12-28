@@ -148,6 +148,7 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 MIRU is built with Tauri 2, Rust and React, with platform-aware features rather than a one-size-fits-all experience.
 
 - **Linux and Windows:** native desktop app, optional Cloudflare WARP routing through Aether, and built-in WireGuard using BoringTun.
+- **Android:** native Android APK for ARM64 (arm64-v8a) devices, with built-in WireGuard support.
 - **iOS:** iPhone and iPad builds distributed as unsigned IPAs for sideloading.
 - **Self-hosted sync:** pair your own MIRU Server and sync favourites, artists, settings, searches and more.
 - **Wallpaper Engine:** browse Steam Workshop wallpapers; desktop downloads support original video files.
@@ -172,6 +173,13 @@ Build a production app:
 npm run tauri -- build
 ```
 
+For Android, install Android Studio, the Android SDK and NDK, and Java 17. Initialise and build the ARM64 APK:
+
+```sh
+npm run tauri -- android init
+npm run tauri -- android build --apk --target aarch64
+```
+
 For Windows, install the MSVC toolchain, Visual Studio Build Tools with the C++ workload and the WebView2 Runtime. Fetch the verified Aether sidecar before running:
 
 ```powershell
@@ -186,9 +194,13 @@ For detailed platform prerequisites and iOS sideloading instructions, see the [T
 
 MIRU is an independent project and is not affiliated with its integrated services.
 
-The optional WARP integration uses [Aether](https://github.com/CluvexStudio/Aether), licensed under AGPL-3.0-only. Third-party licences and notices are included in `src-tauri/resources/aether/LICENSES/`.
+The optional desktop WARP integration uses [Aether](https://github.com/CluvexStudio/Aether), licensed under AGPL-3.0-only. Aether is bundled with Linux and Windows builds; it is not included or available on Android or iOS. Third-party Aether notices are included in src-tauri/resources/aether/LICENSES/.
 
-MIRU also integrates with independent image-board providers, IQDB, PhotoPrism, Steam Workshop and user-operated WireGuard endpoints. Each service remains subject to its own terms and policies.
+MIRU bundles **Google Sans Flex** and **Roboto Flex** under the SIL Open Font License 1.1. Their licence texts and copyright notices are included alongside the font files in src/assets/fonts/GOOGLE-SANS-FLEX-OFL.txt and src/assets/fonts/ROBOTO-FLEX-OFL.txt.
+
+MIRU also bundles **Material Symbols Rounded** by Google under the Apache License 2.0; its licence is included at src/assets/fonts/LICENSE.
+
+MIRU is independent and is not affiliated with Google or the font authors. MIRU also integrates with independent image-board providers, IQDB, PhotoPrism, Steam Workshop and user-operated WireGuard endpoints. Each service remains subject to its own terms and policies.
 
 ## License
 

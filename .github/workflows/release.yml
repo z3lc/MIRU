@@ -74,9 +74,11 @@ jobs:
           tagName: v__VERSION__
           releaseName: MIRU v__VERSION__
           releaseBody: |
-            ## MIRU v__VERSION__
+            <p align="center"><img src="https://raw.githubusercontent.com/z3lc/MIRU/${{ github.ref_name }}/assets/miru_logo.png" alt="MIRU" width="180"></p>
 
-            Cross-platform release for Windows, Linux and iOS.
+            <h1 align="center">MIRU v__VERSION__</h1>
+
+            Cross-platform release for Windows, Linux, Android and iOS.
 
             ### Windows
 
@@ -88,6 +90,10 @@ jobs:
             - Fedora: Install the `.rpm` package.
             - Arch Linux: Download the `.pkg.tar.zst` package and install it with `sudo pacman -U miru-bin-*.pkg.tar.zst`.
 
+            ### Android
+
+            Download `MIRU-__VERSION__-android-arm64-v8a.apk` and its `.sha256` checksum file. This build targets 64-bit ARM Android devices (arm64-v8a).
+
             ### iOS
 
             Download `MIRU-__VERSION__-iOS-Unsigned.ipa` and its `.sha256` checksum file.
@@ -96,7 +102,7 @@ jobs:
 
             ### Third-party software
 
-            MIRU includes Aether v2.5.0, licensed under AGPL-3.0-only.
+            Linux and Windows builds include Aether v2.5.0, licensed under AGPL-3.0-only. Aether is not included on Android or iOS.
 
             - [Aether v2.5.0 source code](https://github.com/CluvexStudio/Aether/tree/v2.5.0)
             - Third-party licence notices are included with MIRU in `src-tauri/resources/aether/LICENSES/`.
@@ -172,6 +178,79 @@ jobs:
           $assets += Get-ChildItem "src-tauri/target/release/bundle/msi" -Filter "*.msi" -File | ForEach-Object { $_.FullName }
           if ($assets.Count -lt 2) { throw "Expected both NSIS and MSI installers, found $($assets.Count)." }
           gh release upload $env:GITHUB_REF_NAME @assets --clobber
+
+  android:
+    name: Build and attach Android APK (ARM64)
+    runs-on: ubuntu-24.04
+    needs: release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android NDK and platform
+        run: |
+          sdkmanager "ndk;29.0.14206865" "platforms;android-36" "build-tools;36.0.0"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Cache Rust builds
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Initialise Tauri Android project
+        run: npx tauri android init --ci
+      - name: Build ARM64 Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version package.json)"
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Release tag and package version do not match." >&2
+            exit 1
+          fi
+          npx tauri android build --ci --apk --target aarch64
+          apk_path="$(find src-tauri/gen/android/app/build/outputs/apk -type f -name "*.apk" -print -quit)"
+          if [[ -z "$apk_path" || ! -s "$apk_path" ]]; then
+            echo "Android build completed without producing an APK." >&2
+            find src-tauri/gen/android/app/build/outputs -type f -print >&2 || true
+            exit 1
+          fi
+          apk_name="MIRU-$version-android-arm64-v8a.apk"
+          cp "$apk_path" "$RUNNER_TEMP/$apk_name"
+          cd "$RUNNER_TEMP"
+          sha256sum "$apk_name" > "$apk_name.sha256"
+          echo "APK: $apk_name"
+      - name: Attach Android APK and checksum to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(jq -r .version package.json)"
+          apk_name="MIRU-$version-android-arm64-v8a.apk"
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/$apk_name" "$RUNNER_TEMP/$apk_name.sha256" --clobber
+      - name: Preserve Android build diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIRU-Android-Failure-Diagnostics
+          path: src-tauri/gen/android/app/build/outputs
+          if-no-files-found: warn
+          retention-days: 30
 
   ios:
     name: Build and attach iOS IPA
@@ -312,7 +391,7 @@ jobs:
   publish:
     name: Verify assets and publish stable release
     runs-on: ubuntu-22.04
-    needs: [release, windows, ios]
+    needs: [release, windows, android, ios]
 
     steps:
       - name: Verify every platform asset is attached
@@ -347,10 +426,12 @@ jobs:
           require_pattern '\.pkg\.tar\.zst$'
           require_pattern '\.exe$'
           require_pattern '\.msi$'
+          require_asset "MIRU-${version}-android-arm64-v8a.apk"
+          require_asset "MIRU-${version}-android-arm64-v8a.apk.sha256"
           require_asset "MIRU-${version}-iOS-Unsigned.ipa"
           require_asset "MIRU-${version}-iOS-Unsigned.ipa.sha256"
 
-          echo "All required Linux, Windows and iOS release assets are present:"
+          echo "All required Linux, Windows, Android and iOS release assets are present:"
           printf '%s\n' "$assets"
 
       - name: Publish complete stable release
