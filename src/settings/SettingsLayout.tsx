@@ -36,8 +36,17 @@ export function SettingsLayout({ section, onSectionChange, children }: { section
     const updateIndicator = () => {
       const sidebarRect = sidebar.getBoundingClientRect();
       const buttonRect = activeButton.getBoundingClientRect();
-      indicator.style.transform = `translateY(${buttonRect.top - sidebarRect.top + sidebar.scrollTop}px)`;
-      indicator.style.height = `${buttonRect.height}px`;
+      const mobile = window.matchMedia("(max-width: 760px)").matches;
+
+      if (mobile) {
+        indicator.style.transform = `translateX(${buttonRect.left - sidebarRect.left + sidebar.scrollLeft - 8}px)`;
+        indicator.style.width = `${buttonRect.width}px`;
+        indicator.style.height = `${buttonRect.height}px`;
+      } else {
+        indicator.style.transform = `translateY(${buttonRect.top - sidebarRect.top + sidebar.scrollTop}px)`;
+        indicator.style.width = "";
+        indicator.style.height = `${buttonRect.height}px`;
+      }
       indicator.style.opacity = "1";
     };
 
@@ -45,7 +54,13 @@ export function SettingsLayout({ section, onSectionChange, children }: { section
     const observer = new ResizeObserver(updateIndicator);
     observer.observe(sidebar);
     observer.observe(activeButton);
-    return () => observer.disconnect();
+    sidebar.addEventListener("scroll", updateIndicator, { passive: true });
+    window.addEventListener("resize", updateIndicator);
+    return () => {
+      observer.disconnect();
+      sidebar.removeEventListener("scroll", updateIndicator);
+      window.removeEventListener("resize", updateIndicator);
+    };
   }, [section, developerUnlocked]);
 
   const navigate = (target: SettingsSection) => {

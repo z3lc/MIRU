@@ -964,8 +964,6 @@ a { color: inherit; }
 .provider-status.verified { color: #8ed6ae; background: rgba(80,160,115,.1); }
 .provider-status.partial { color: #e8c17f; background: rgba(194,146,64,.1); }
 .provider-status.not-working { color: #ef929c; background: rgba(197,80,95,.1); }
-.provider-status.buggy { color: #ff777f; background: rgba(205,48,61,.16); border-color: rgba(239,92,104,.28); }
-.provider-status.buggy .provider-status-symbol { font-size: 10px; }
 .provider-status-symbol { font-size: 12px; line-height: 1; }
 .provider-group { margin-top: 21px; }
 .provider-group-heading { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 10px; padding-bottom: 9px; border-bottom: 1px solid var(--line-soft); }
@@ -3770,7 +3768,7 @@ body, button, input, select, textarea {
   border-color: var(--md-outline-variant, var(--line));
   color: var(--md-on-surface-variant, var(--ink-soft));
 }
-.provider-status.verified, .provider-status.partial, .provider-status.not-working, .provider-status.buggy {
+.provider-status.verified, .provider-status.partial, .provider-status.not-working {
   color: var(--md-on-surface, var(--ink));
   background: var(--md-surface-container-high, var(--surface-high));
   border-color: var(--md-outline-variant, var(--line));
@@ -7572,6 +7570,8 @@ body, button, input, select, textarea {
 /* Navigation trigger: flat M3E tonal pill, with no legacy glow or lift. */
 .app .topbar > .menu-toggle,
 .app .topbar > .menu-toggle:visited {
+  position: relative !important;
+  isolation: isolate !important;
   box-sizing: border-box !important;
   display: inline-grid !important;
   flex: 0 0 42px !important;
@@ -7583,8 +7583,8 @@ body, button, input, select, textarea {
   padding: 0 !important;
   border: 0 !important;
   border-radius: 15px !important;
-  background: var(--md-surface-container-high, var(--surface-high)) !important;
-  color: var(--md-on-surface-variant, #aaa5b2) !important;
+  background: transparent !important;
+  color: var(--md-on-primary-container, var(--md-on-surface-variant, #aaa5b2)) !important;
   box-shadow: none !important;
   filter: none !important;
   transform: none !important;
@@ -7593,9 +7593,24 @@ body, button, input, select, textarea {
   backdrop-filter: none !important;
   transition: background-color 140ms ease, color 140ms ease !important;
 }
+.app .topbar > .menu-toggle::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background: var(--md-primary-container, var(--surface-high)) !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%209.81C50.48%209.44%2050.97%209.07%2051.45%208.7C62.76%200%2078.77%201.04%2088.87%2011.13C98.96%2021.23%20100%2037.24%2091.3%2048.55C90.93%2049.03%2090.56%2049.52%2090.19%2050C90.56%2050.48%2090.93%2050.97%2091.3%2051.45C100%2062.76%2098.96%2078.77%2088.87%2088.87C78.77%2098.96%2062.76%20100%2051.45%2091.3C50.97%2090.93%2050.48%2090.56%2050%2090.19C49.52%2090.56%2049.03%2090.93%2048.55%2091.3C37.24%20100%2021.23%2098.96%2011.13%2088.87C1.04%2078.77%200%2062.76%208.7%2051.45C9.07%2050.97%209.44%2050.48%209.81%2050C9.44%2049.52%209.07%2049.03%208.7%2048.55C0%2037.24%201.04%2021.23%2011.13%2011.13C21.23%201.04%2037.24%200%2048.55%208.7C49.03%209.07%2049.52%209.44%2050%209.81Z%22%2F%3E%3C%2Fsvg%3E") center / 100% 100% no-repeat !important;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%209.81C50.48%209.44%2050.97%209.07%2051.45%208.7C62.76%200%2078.77%201.04%2088.87%2011.13C98.96%2021.23%20100%2037.24%2091.3%2048.55C90.93%2049.03%2090.56%2049.52%2090.19%2050C90.56%2050.48%2090.93%2050.97%2091.3%2051.45C100%2062.76%2098.96%2078.77%2088.87%2088.87C78.77%2098.96%2062.76%20100%2051.45%2091.3C50.97%2090.93%2050.48%2090.56%2050%2090.19C49.52%2090.56%2049.03%2090.93%2048.55%2091.3C37.24%20100%2021.23%2098.96%2011.13%2088.87C1.04%2078.77%200%2062.76%208.7%2051.45C9.07%2050.97%209.44%2050.48%209.81%2050C9.44%2049.52%209.07%2049.03%208.7%2048.55C0%2037.24%201.04%2021.23%2011.13%2011.13C21.23%201.04%2037.24%200%2048.55%208.7C49.03%209.07%2049.52%209.44%2050%209.81Z%22%2F%3E%3C%2Fsvg%3E") center / 100% 100% no-repeat !important;
+  transition: background-color 140ms ease !important;
+}
+.app .topbar > .menu-toggle:hover::before,
+.app .topbar > .menu-toggle:focus-visible::before,
+.app .topbar > .menu-toggle:active::before {
+  background: var(--md-primary, var(--accent)) !important;
+}
 .app .topbar > .menu-toggle:hover,
 .app .topbar > .menu-toggle:focus-visible {
-  background: var(--md-primary, var(--accent)) !important;
+  background: transparent !important;
   color: var(--md-on-primary, #fff) !important;
   border-color: transparent !important;
   box-shadow: none !important;
@@ -7605,12 +7620,14 @@ body, button, input, select, textarea {
   outline: none !important;
 }
 .app .topbar > .menu-toggle:active {
-  background: var(--md-primary, var(--accent)) !important;
+  background: transparent !important;
   color: var(--md-on-primary, #fff) !important;
   box-shadow: none !important;
   transform: none !important;
 }
 .app .topbar > .menu-toggle > .miru-symbol {
+  position: relative !important;
+  z-index: 1 !important;
   color: inherit !important;
   font-size: 21px !important;
   line-height: 1 !important;
@@ -8554,4 +8571,2810 @@ textarea {
 }
 .app .miru-server-pairing-section .miru-server-primary {
   justify-self: start;
+}
+
+
+/* Downloads refresh: compact Material 3 hierarchy with animated wavy progress. */
+.app .downloads-page { max-width: 1120px; margin: 28px auto 0; padding: 0 24px 48px; }
+.app .downloads-page-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:20px; }
+.app .downloads-page-heading h1 { margin:0; font-size:clamp(28px,3vw,34px); letter-spacing:-.045em; }
+.app .downloads-page-heading p { margin:5px 0 0; color:var(--md-on-surface-variant,var(--muted)); font-size:13px; }
+.app .downloads-clear,
+.app .downloads-empty-filtered button {
+  min-height:40px; padding:0 16px; border:0; border-radius:999px;
+  background:var(--md-surface-container-high,var(--surface-high));
+  color:var(--md-on-surface,var(--ink)); font-size:13px; font-weight:600;
+}
+.app .downloads-clear:hover,.app .downloads-empty-filtered button:hover { background:var(--md-surface-container-highest,var(--surface-high)); transform:none; box-shadow:none; }
+.app .downloads-overview { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:20px; }
+.app .downloads-overview > div { display:flex; align-items:baseline; gap:8px; min-width:0; padding:13px 16px; border-radius:16px; background:var(--md-surface-container,var(--surface-raised)); }
+.app .downloads-overview strong { color:var(--md-on-surface,var(--ink)); font-size:21px; font-weight:650; font-variant-numeric:tabular-nums; }
+.app .downloads-overview span { color:var(--md-on-surface-variant,var(--muted)); font-size:12px; }
+.app .downloads-filters { display:flex; gap:6px; margin:0 0 16px; padding:4px; width:max-content; max-width:100%; border-radius:999px; background:var(--md-surface-container,var(--surface-raised)); overflow-x:auto; }
+.app .downloads-filters button { display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:0 13px; border:0; border-radius:999px; background:transparent; color:var(--md-on-surface-variant,var(--muted)); font-size:12px; font-weight:600; white-space:nowrap; }
+.app .downloads-filters button span { display:grid; place-items:center; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:var(--md-surface-container-highest,var(--surface-high)); font-size:10px; font-variant-numeric:tabular-nums; }
+.app .downloads-filters button.selected { background:var(--md-secondary-container,var(--surface-high)); color:var(--md-on-secondary-container,var(--ink)); }
+.app .downloads-filters button.selected span { background:color-mix(in srgb,var(--md-on-secondary-container,var(--ink)) 10%,transparent); }
+.app .downloads-list { display:grid; gap:10px; }
+.app .downloads-card { display:grid; grid-template-columns:76px minmax(0,1fr); align-items:start; gap:15px; padding:14px; border:1px solid transparent; border-radius:20px; background:var(--md-surface-container,var(--surface-raised)); }
+.app .downloads-card:hover { background:var(--md-surface-container,var(--surface-raised)); border-color:var(--md-outline-variant,var(--line)); }
+.app .downloads-card.is-failed { background:color-mix(in srgb,var(--danger) 4%,var(--md-surface-container,var(--surface-raised))); }
+.app .downloads-thumbnail { width:76px; height:76px; flex:none; overflow:hidden; border-radius:14px; background:var(--md-surface-container-highest,var(--surface-high)); }
+.app .downloads-thumbnail img { width:100%; height:100%; object-fit:cover; }
+.app .downloads-details { display:grid; min-width:0; gap:9px; }
+.app .downloads-file-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; min-width:0; }
+.app .downloads-file-title { min-width:0; }
+.app .downloads-file-title h3 { overflow:hidden; margin:0 0 3px; color:var(--md-on-surface,var(--ink)); font-size:14px; font-weight:650; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
+.app .downloads-file-title > span { color:var(--md-on-surface-variant,var(--muted)); font-size:11px; }
+.app .downloads-status { display:inline-flex; align-items:center; gap:7px; flex:none; padding:5px 9px; border-radius:999px; background:var(--md-surface-container-highest,var(--surface-high)); color:var(--md-on-surface-variant,var(--muted)); font-size:11px; font-weight:650; }
+.app .downloads-status-dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+.app .downloads-status.active { color:var(--md-primary,var(--accent-strong)); background:var(--md-primary-container,var(--surface-high)); }
+.app .downloads-status.complete { color:var(--md-on-secondary-container,var(--mint)); background:var(--md-secondary-container,var(--surface-high)); }
+.app .downloads-status.failed { color:var(--danger); background:color-mix(in srgb,var(--danger) 12%,var(--md-surface-container-high)); }
+.app .downloads-progress-info { display:flex; justify-content:space-between; gap:10px; color:var(--md-on-surface-variant,var(--muted)); font-size:11px; font-variant-numeric:tabular-nums; }
+.app .downloads-progress { position:relative; height:14px; overflow:hidden; border-radius:999px; background:var(--md-surface-container-highest,var(--surface-high)); }
+.app .downloads-progress-fill { position:relative; display:block; height:100%; min-width:0; overflow:hidden; border-radius:inherit; background:var(--md-primary,var(--accent)); transition:width 260ms cubic-bezier(.2,0,0,1); }
+.app .downloads-progress.active .downloads-progress-fill { background:var(--md-primary,var(--accent)); }
+.app .downloads-progress.active .downloads-progress-fill::before {
+  content:""; position:absolute; inset:0; width:200%;
+  background-color:var(--md-on-primary,#fff);
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M0 7 Q7.5 0 15 7 T30 7' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M0 7 Q7.5 0 15 7 T30 7' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  -webkit-mask-repeat:repeat-x; mask-repeat:repeat-x; -webkit-mask-size:30px 14px; mask-size:30px 14px;
+  animation:downloads-wave 2.2s linear infinite;
+}
+.app .downloads-progress.complete .downloads-progress-fill { background:var(--md-tertiary,var(--mint)); }
+.app .downloads-progress.failed { background:color-mix(in srgb,var(--danger) 12%,var(--md-surface-container-highest,var(--surface-high))); }
+.app .downloads-progress.failed .downloads-progress-fill { background:var(--danger); }
+@keyframes downloads-wave { from { transform:translateX(0); } to { transform:translateX(-30px); } }
+.app .downloads-card-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; }
+.app .downloads-location { display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; color:var(--md-on-surface-variant,var(--muted)); font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.app .downloads-location .miru-symbol { flex:none; font-size:16px; }
+.app .downloads-item-actions { display:flex; align-items:center; gap:6px; flex:none; }
+.app .downloads-retry { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:0 12px; border:0; border-radius:999px; background:var(--md-primary,var(--accent)); color:var(--md-on-primary,#fff); font-size:12px; font-weight:650; }
+.app .downloads-retry:hover { filter:brightness(1.06); transform:none; box-shadow:none; }
+.app .downloads-retry:disabled { opacity:.6; cursor:wait; }
+.app .downloads-retry .miru-symbol { font-size:16px; }
+.app .downloads-remove { display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--md-on-surface-variant,var(--muted)); }
+.app .downloads-remove:hover { background:var(--md-surface-container-highest,var(--surface-high)); color:var(--md-on-surface,var(--ink)); transform:none; box-shadow:none; }
+.app .downloads-remove .miru-symbol { font-size:18px; }
+.app .downloads-error { margin:0; color:var(--danger); font-size:11px; line-height:1.45; overflow-wrap:anywhere; }
+.app .downloads-byte-count { margin:0; color:var(--md-on-surface-variant,var(--muted)); font-size:10px; }
+.app .downloads-empty { padding:56px 24px; border-radius:22px; background:var(--md-surface-container,var(--surface-raised)); text-align:center; }
+.app .downloads-empty > .miru-symbol { display:inline-grid; place-items:center; width:52px; height:52px; margin-bottom:12px; border-radius:18px; background:var(--md-secondary-container,var(--surface-high)); color:var(--md-on-secondary-container,var(--ink)); font-size:27px; }
+.app .downloads-empty h2 { margin:0 0 7px; color:var(--md-on-surface,var(--ink)); font-size:17px; font-weight:650; }
+.app .downloads-empty p { margin:0; color:var(--md-on-surface-variant,var(--muted)); font-size:12px; }
+.app .downloads-empty-filtered button { margin-top:16px; }
+@media (max-width:620px) {
+  .app .downloads-page { margin-top:18px; padding:0 14px 32px; }
+  .app .downloads-page-heading { align-items:flex-start; }
+  .app .downloads-overview { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .app .downloads-overview > div { padding:10px 12px; }
+  .app .downloads-card { grid-template-columns:58px minmax(0,1fr); gap:11px; padding:11px; border-radius:17px; }
+  .app .downloads-thumbnail { width:58px; height:58px; border-radius:11px; }
+  .app .downloads-file-heading { align-items:flex-start; }
+  .app .downloads-status { padding:4px 7px; font-size:10px; }
+  .app .downloads-file-title h3 { white-space:normal; overflow-wrap:anywhere; }
+  .app .downloads-card-footer { align-items:flex-start; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app .downloads-progress.active .downloads-progress-fill::before { animation:none; }
+  .app .downloads-progress-fill { transition:none; }
+}
+
+
+/* Downloads filters: one solid M3 selection pill glides between options. */
+.app .downloads-filters {
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  width:min(100%,520px);
+  padding:4px;
+  gap:2px;
+  overflow:visible;
+  isolation:isolate;
+  background:var(--md-surface-container,var(--surface-raised));
+}
+.app .downloads-filter-indicator {
+  position:absolute;
+  z-index:0;
+  top:4px;
+  bottom:4px;
+  left:4px;
+  width:calc((100% - 8px - 6px) / 4);
+  border-radius:999px;
+  background:var(--md-primary,var(--accent));
+  transform:translateX(calc(var(--downloads-filter-index,0) * (100% + 2px)));
+  transition:transform 360ms cubic-bezier(.2,.8,.2,1);
+  pointer-events:none;
+}
+.app .downloads-filters[data-active-index="0"] { --downloads-filter-index:0; }
+.app .downloads-filters[data-active-index="1"] { --downloads-filter-index:1; }
+.app .downloads-filters[data-active-index="2"] { --downloads-filter-index:2; }
+.app .downloads-filters[data-active-index="3"] { --downloads-filter-index:3; }
+.app .downloads-filters button,
+.app .downloads-filters button.selected,
+.app .downloads-filters button:hover {
+  position:relative;
+  z-index:1;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-width:0;
+  min-height:36px;
+  padding:0 9px;
+  border:0 !important;
+  border-radius:999px !important;
+  background:transparent !important;
+  color:var(--md-on-surface-variant,var(--muted)) !important;
+  box-shadow:none !important;
+  transform:none !important;
+  transition:color 220ms ease !important;
+}
+.app .downloads-filters button.selected,
+.app .downloads-filters button.selected *,
+.app .downloads-filters button[aria-pressed="true"] {
+  color:var(--md-on-primary,#fff) !important;
+}
+.app .downloads-filters button span {
+  background:var(--md-surface-container-highest,var(--surface-high)) !important;
+  color:inherit !important;
+  transition:background-color 220ms ease,color 220ms ease;
+}
+.app .downloads-filters button.selected span {
+  background:color-mix(in srgb,var(--md-on-primary,#fff) 18%,var(--md-primary,var(--accent))) !important;
+  color:var(--md-on-primary,#fff) !important;
+}
+
+/* Downloads reuse the exact animated M3 wavy rail used by Image dimming. */
+.app .downloads-progress.android-wavy-slider {
+  position:relative;
+  display:block;
+  width:100%;
+  height:20px;
+  min-height:20px;
+  overflow:hidden;
+  border-radius:0;
+  background:transparent;
+}
+.app .downloads-progress .android-wavy-track {
+  position:absolute;
+  inset:0;
+  height:20px;
+  overflow:hidden;
+  background:transparent !important;
+}
+.app .downloads-progress .android-wavy-track::after {
+  top:9px;
+  height:2px;
+  background:color-mix(in srgb,var(--md-on-surface-variant,var(--muted)) 34%,transparent);
+}
+.app .downloads-progress .android-wavy-fill {
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:0;
+  height:20px;
+  max-width:100%;
+  overflow:hidden;
+  transition:width 260ms cubic-bezier(.2,0,0,1);
+}
+.app .downloads-progress .android-wavy-fill::before {
+  top:0;
+  bottom:0;
+  left:0;
+  width:2000px;
+  background-color:var(--md-primary,var(--accent)) !important;
+  background-image:none !important;
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='22' viewBox='0 0 30 22'%3E%3Cpath d='M0 11 Q7.5 2 15 11 T30 11' fill='none' stroke='white' stroke-width='3.1' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='22' viewBox='0 0 30 22'%3E%3Cpath d='M0 11 Q7.5 2 15 11 T30 11' fill='none' stroke='white' stroke-width='3.1' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+  -webkit-mask-repeat:repeat-x !important;
+  mask-repeat:repeat-x !important;
+  -webkit-mask-size:30px 22px !important;
+  mask-size:30px 22px !important;
+  animation:android-wave-glide 2.4s linear infinite !important;
+}
+.app .downloads-progress.complete .android-wavy-fill::before {
+  background-color:var(--md-tertiary,var(--md-primary,var(--accent))) !important;
+  animation:none !important;
+}
+.app .downloads-progress.failed .android-wavy-fill::before {
+  background-color:var(--danger) !important;
+  animation:none !important;
+}
+@media (prefers-reduced-motion:reduce) {
+  .app .downloads-filter-indicator { transition:none; }
+  .app .downloads-progress .android-wavy-fill { transition:none; }
+  .app .downloads-progress .android-wavy-fill::before { animation:none !important; }
+}
+
+
+/* Full M3 wavy progress component: inactive rail, clipped animated fill, value marker and end bead. */
+.app .downloads-progress.android-wavy-slider {
+  height:28px;
+  min-height:28px;
+  overflow:visible;
+}
+.app .downloads-progress .android-wavy-track {
+  position:absolute;
+  top:3px;
+  bottom:3px;
+  left:0;
+  right:0;
+  height:22px;
+  overflow:hidden;
+  background:transparent !important;
+}
+.app .downloads-progress .android-wavy-track::after {
+  content:"";
+  position:absolute;
+  left:var(--slider-progress, 0%);
+  right:0;
+  top:9px !important;
+  height:4px !important;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--md-on-surface-variant,var(--muted)) 38%,transparent) !important;
+}
+.app .downloads-progress .android-wavy-fill {
+  position:absolute;
+  z-index:1;
+  top:0;
+  bottom:0;
+  left:0;
+  height:22px;
+  max-width:100%;
+  overflow:hidden;
+  transition:width 260ms cubic-bezier(.2,0,0,1);
+}
+.app .downloads-progress .android-wavy-fill::before {
+  content:"";
+  position:absolute;
+  top:1px;
+  bottom:1px;
+  left:0;
+  width:2000px;
+  background-color:var(--md-primary,var(--accent)) !important;
+  background-image:none !important;
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='22' viewBox='0 0 30 22'%3E%3Cpath d='M0 11 Q7.5 2 15 11 T30 11' fill='none' stroke='white' stroke-width='3.1' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='22' viewBox='0 0 30 22'%3E%3Cpath d='M0 11 Q7.5 2 15 11 T30 11' fill='none' stroke='white' stroke-width='3.1' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+  -webkit-mask-repeat:repeat-x !important;
+  mask-repeat:repeat-x !important;
+  -webkit-mask-size:30px 22px !important;
+  mask-size:30px 22px !important;
+  animation:downloads-wave-glide 2.4s linear infinite !important;
+}
+@keyframes downloads-wave-glide {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-30px,0,0); }
+}
+.app .downloads-progress .android-wavy-thumb {
+  position:absolute;
+  z-index:3;
+  top:50%;
+  width:3px;
+  height:25px;
+  border:0;
+  border-radius:3px;
+  background:var(--md-primary,var(--accent));
+  box-shadow:none;
+  transform:translate(-50%,-50%);
+  transition:left 220ms cubic-bezier(.2,0,0,1);
+  pointer-events:none;
+}
+.app .downloads-progress .android-wavy-terminal {
+  position:absolute;
+  z-index:2;
+  top:50%;
+  right:0;
+  width:5px;
+  height:5px;
+  box-sizing:border-box;
+  border:1px solid color-mix(in srgb,var(--md-on-surface-variant,var(--muted)) 30%,transparent);
+  border-radius:50%;
+  background:color-mix(in srgb,var(--md-on-surface-variant,var(--muted)) 34%,transparent);
+  transform:translateY(-50%);
+  pointer-events:none;
+}
+.app .downloads-progress.complete .android-wavy-fill::before,
+.app .downloads-progress.complete .android-wavy-thumb {
+  background-color:var(--md-tertiary,var(--md-primary,var(--accent))) !important;
+}
+.app .downloads-progress.complete .android-wavy-fill::before { animation:none !important; }
+.app .downloads-progress.failed .android-wavy-fill::before,
+.app .downloads-progress.failed .android-wavy-thumb {
+  background-color:var(--danger) !important;
+}
+.app .downloads-progress.failed .android-wavy-fill::before { animation:none !important; }
+@media (prefers-reduced-motion:reduce) {
+  .app .downloads-progress .android-wavy-fill,
+  .app .downloads-progress .android-wavy-thumb { transition:none; }
+  .app .downloads-progress .android-wavy-fill::before { animation:none !important; }
+}
+
+/* Settings navigation has one moving surface. Keep the selected button itself transparent,
+   and animate only the indicator position, not its height as it travels. */
+.app .settings-page .settings-sidebar > button,
+.app .settings-page .settings-sidebar > button.selected,
+.app .settings-page .settings-sidebar > button.selected:hover {
+  background:transparent !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+  transition:color 180ms ease !important;
+}
+.app .settings-page .settings-nav-indicator {
+  transition:transform 260ms cubic-bezier(.2,0,0,1), opacity 100ms ease !important;
+}
+
+/* Developer-only slow download preview */
+.developer-slow-download-card {
+  display:grid;
+  gap:18px;
+  max-width:860px;
+  padding:24px;
+  border-radius:24px;
+  background:color-mix(in srgb,var(--md-surface-container,var(--surface)) 94%,transparent);
+}
+.developer-slow-download-toggle {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  padding:15px 17px;
+  border-radius:18px;
+  background:var(--md-surface-container-low,var(--surface));
+  cursor:pointer;
+}
+.developer-slow-download-toggle > span { display:grid; gap:5px; }
+.developer-slow-download-toggle strong { color:var(--md-on-surface,var(--ink)); font-size:13px; font-weight:650; }
+.developer-slow-download-toggle small { color:var(--md-on-surface-variant,var(--muted)); font-size:11px; line-height:1.5; }
+.developer-slow-download-toggle input { width:42px; height:24px; flex:0 0 auto; accent-color:var(--md-primary,var(--accent)); cursor:pointer; }
+.downloads-thumbnail-demo { display:grid; place-items:center; color:var(--md-primary,var(--accent)); background:var(--md-primary-container,var(--surface-high)) !important; }
+.downloads-thumbnail-demo .miru-symbol { font-size:25px; }
+
+
+/* Fullscreen M3 media viewer: responsive stage with persistent, glanceable controls. */
+.app .viewer {
+  position:fixed;
+  inset:0;
+  z-index:100;
+  display:grid;
+  place-items:center;
+  padding:clamp(8px,1.4vw,20px);
+  overflow:hidden;
+  background:color-mix(in srgb,var(--md-scrim, #000) 72%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(115%);
+  backdrop-filter:blur(18px) saturate(115%);
+}
+.app .viewer-panel {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:0;
+  width:min(1800px,100%);
+  height:100%;
+  max-height:100%;
+  min-height:0;
+  padding:0;
+  overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--md-outline-variant,var(--line)) 55%,transparent);
+  border-radius:clamp(18px,2vw,28px);
+  background:var(--md-surface,var(--surface));
+  box-shadow:0 24px 90px rgba(0,0,0,.42);
+  animation:viewer-image-arrive 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+.app .viewer-topbar {
+  position:relative;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  min-width:0;
+  min-height:68px;
+  padding:10px 18px;
+  border-bottom:1px solid var(--md-outline-variant,var(--line));
+  background:var(--md-surface-container,var(--surface-raised));
+}
+.app .viewer-post-identity {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+}
+.app .viewer-source-icon {
+  display:grid;
+  flex:none;
+  width:42px;
+  height:42px;
+  place-items:center;
+  border-radius:14px;
+  background:var(--md-secondary-container,var(--surface-high));
+  color:var(--md-on-secondary-container,var(--ink));
+  font-size:22px;
+}
+.app .viewer-post-identity > div { display:grid; gap:4px; min-width:0; }
+.app .viewer-post-identity strong {
+  overflow:hidden;
+  color:var(--md-on-surface,var(--ink));
+  font-size:14px;
+  font-weight:650;
+  letter-spacing:-.02em;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.app .viewer-post-identity > div > span {
+  overflow:hidden;
+  color:var(--md-on-surface-variant,var(--muted));
+  font-size:11px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.app .viewer-topbar-actions { display:flex; align-items:center; gap:7px; flex:none; }
+.app .viewer-nav-button {
+  display:grid;
+  width:42px;
+  height:42px;
+  place-items:center;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:var(--md-surface-container-high,var(--surface-high));
+  color:var(--md-on-surface,var(--ink));
+  cursor:pointer;
+  transition:background-color 160ms ease,transform 160ms ease;
+}
+.app .viewer-nav-button .miru-symbol { font-size:22px; }
+.app .viewer-nav-button:hover { background:var(--md-surface-container-highest,var(--surface-hover)); transform:scale(1.04); }
+.app .viewer-close-button { margin-left:5px; background:var(--md-secondary-container,var(--surface-high)); }
+.app .viewer-media-column {
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  max-height:none;
+  padding:clamp(10px,1.6vw,24px);
+  overflow:hidden;
+  background:var(--md-surface,var(--surface));
+}
+.app .viewer-media-frame {
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  max-height:none;
+  overflow:hidden;
+}
+.app .viewer-media-frame > img,
+.app .viewer-media-frame > video {
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  border-radius:12px;
+  filter:none;
+}
+.app .viewer-media-frame > video { width:100%; height:100%; }
+.app .viewer-controls {
+  display:grid;
+  gap:10px;
+  min-width:0;
+  padding:12px 18px max(12px,env(safe-area-inset-bottom));
+  border-top:1px solid var(--md-outline-variant,var(--line));
+  background:var(--md-surface-container,var(--surface-raised));
+}
+.app .viewer-quick-actions {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:8px;
+  width:100%;
+}
+.app .viewer-quick-actions button,
+.app .viewer-source-link {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:42px;
+  padding:0 17px;
+  border:0;
+  border-radius:999px;
+  background:var(--md-surface-container-high,var(--surface-high));
+  color:var(--md-on-surface,var(--ink));
+  font-family:inherit;
+  font-size:12px;
+  font-weight:650;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background-color 160ms ease,transform 160ms ease;
+}
+.app .viewer-quick-actions button .miru-symbol,
+.app .viewer-source-link .miru-symbol { font-size:18px; }
+.app .viewer-quick-actions button:hover,
+.app .viewer-source-link:hover { background:var(--md-surface-container-highest,var(--surface-hover)); transform:translateY(-1px); }
+.app .viewer-quick-actions .viewer-action-favourite {
+  background:var(--md-primary,var(--accent));
+  color:var(--md-on-primary,#fff);
+}
+.app .viewer-quick-actions .viewer-action-favourite:hover { background:var(--md-primary,var(--accent)); filter:brightness(1.08); }
+.app .viewer-quick-actions .viewer-action-favourite.saved {
+  background:var(--md-tertiary-container,var(--surface-high));
+  color:var(--md-on-tertiary-container,var(--md-on-surface,var(--ink)));
+}
+.app .viewer-quick-actions .viewer-action-secondary { background:var(--md-secondary-container,var(--surface-high)); color:var(--md-on-secondary-container,var(--ink)); }
+.app .viewer-tags {
+  display:flex;
+  justify-content:flex-start;
+  flex-wrap:nowrap;
+  gap:7px;
+  width:100%;
+  max-height:42px;
+  padding:0 0 2px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:thin;
+}
+.app .viewer-tags button {
+  display:inline-flex;
+  align-items:center;
+  flex:none;
+  min-height:32px;
+  max-width:240px;
+  padding:0 12px;
+  overflow:hidden;
+  border:0;
+  border-radius:999px;
+  background:var(--md-surface-container-high,var(--surface-high));
+  color:var(--md-on-surface-variant,var(--muted));
+  font-family:inherit;
+  font-size:11px;
+  font-weight:550;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background-color 140ms ease,color 140ms ease;
+}
+.app .viewer-tags button:hover {
+  background:var(--md-secondary-container,var(--surface-high));
+  color:var(--md-on-secondary-container,var(--ink));
+  transform:none;
+}
+@media (max-width:760px) {
+  .app .viewer { padding:0; }
+  .app .viewer-panel { width:100%; height:100%; border:0; border-radius:0; }
+  .app .viewer-topbar { min-height:60px; padding:8px 12px; }
+  .app .viewer-source-icon { width:38px; height:38px; border-radius:12px; }
+  .app .viewer-post-identity strong { max-width:58vw; font-size:13px; }
+  .app .viewer-nav-button { width:38px; height:38px; }
+  .app .viewer-media-column { padding:8px; }
+  .app .viewer-media-frame > img,
+  .app .viewer-media-frame > video { border-radius:8px; }
+  .app .viewer-controls { gap:8px; padding:9px 10px max(10px,env(safe-area-inset-bottom)); }
+  .app .viewer-quick-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:6px; }
+  .app .viewer-quick-actions button,
+  .app .viewer-source-link { min-width:0; min-height:40px; gap:5px; padding:0 9px; font-size:11px; }
+  .app .viewer-tags { max-height:38px; }
+}
+@media (max-width:420px) {
+  .app .viewer-topbar { gap:8px; padding-inline:9px; }
+  .app .viewer-post-identity { gap:8px; }
+  .app .viewer-source-icon { width:34px; height:34px; font-size:19px; }
+  .app .viewer-post-identity strong { max-width:48vw; }
+  .app .viewer-topbar-actions { gap:4px; }
+  .app .viewer-nav-button { width:34px; height:34px; }
+  .app .viewer-quick-actions button,
+  .app .viewer-source-link { font-size:10px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app .viewer-panel,
+  .app .viewer-nav-button,
+  .app .viewer-quick-actions button,
+  .app .viewer-source-link,
+  .app .viewer-tags button { animation:none !important; transition:none !important; }
+}
+
+
+/* Floating M3 viewer: image-led layout, compact details card, detached action dock. */
+.app .viewer {
+  padding:clamp(20px,3vw,48px);
+  background:rgba(5,4,9,.68);
+  -webkit-backdrop-filter:blur(22px) saturate(125%);
+  backdrop-filter:blur(22px) saturate(125%);
+}
+.app .viewer-panel {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:18px;
+  width:min(1600px,100%);
+  height:100%;
+  max-height:100%;
+  padding:0;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  animation:viewer-image-arrive 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+.app .viewer-workspace {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(270px,340px);
+  align-items:stretch;
+  gap:16px;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  flex:1 1 auto;
+}
+.app .viewer-image-card {
+  display:grid;
+  place-items:center;
+  min-width:0;
+  min-height:0;
+  padding:clamp(10px,1.4vw,20px);
+  overflow:hidden;
+  border:1px solid var(--md-outline-variant,var(--line));
+  border-radius:26px;
+  background:var(--md-surface-container-low,var(--surface));
+  box-shadow:0 18px 60px rgba(0,0,0,.32);
+}
+.app .viewer-media-frame {
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+}
+.app .viewer-media-frame > img,
+.app .viewer-media-frame > video {
+  display:block;
+  width:auto;
+  height:auto;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  border-radius:14px;
+  filter:none;
+}
+.app .viewer-media-frame > video { width:100%; height:100%; }
+.app .viewer-info-card {
+  display:flex;
+  flex-direction:column;
+  gap:22px;
+  min-width:0;
+  min-height:0;
+  padding:22px;
+  overflow:hidden;
+  border:1px solid var(--md-outline-variant,var(--line));
+  border-radius:26px;
+  background:var(--md-surface-container,var(--surface-raised));
+  box-shadow:0 18px 60px rgba(0,0,0,.28);
+}
+.app .viewer-info-heading { display:flex; align-items:center; gap:13px; min-width:0; }
+.app .viewer-info-heading .viewer-source-icon {
+  display:grid; flex:none; width:48px; height:48px; place-items:center;
+  border-radius:17px; background:var(--md-secondary-container,var(--surface-high));
+  color:var(--md-on-secondary-container,var(--ink)); font-size:24px;
+}
+.app .viewer-post-identity { display:grid; gap:6px; min-width:0; }
+.app .viewer-post-identity strong {
+  display:-webkit-box; overflow:hidden; color:var(--md-on-surface,var(--ink));
+  font-size:16px; font-weight:680; letter-spacing:-.035em;
+  -webkit-line-clamp:2; -webkit-box-orient:vertical;
+}
+.app .viewer-post-identity > span { color:var(--md-on-surface-variant,var(--muted)); font-size:12px; }
+.app .viewer-info-section { display:grid; gap:12px; min-width:0; }
+.app .viewer-info-label { color:var(--md-on-surface-variant,var(--muted)); font-size:10px; font-weight:750; letter-spacing:.12em; }
+.app .viewer-info-detail { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--md-outline-variant,var(--line)); }
+.app .viewer-info-detail span { color:var(--md-on-surface-variant,var(--muted)); font-size:12px; }
+.app .viewer-info-detail strong { overflow:hidden; color:var(--md-on-surface,var(--ink)); font-size:12px; font-weight:620; text-overflow:ellipsis; white-space:nowrap; }
+.app .viewer-tag-section { min-height:0; overflow:hidden; }
+.app .viewer-tag-section .viewer-tags {
+  display:flex; flex-wrap:wrap; align-content:flex-start; gap:7px;
+  max-height:min(34vh,300px); overflow-y:auto; overflow-x:hidden;
+}
+.app .viewer-tag-section .viewer-tags button { max-width:100%; }
+.app .viewer-info-navigation {
+  display:flex; align-items:center; gap:7px; margin-top:auto; padding-top:12px;
+  border-top:1px solid var(--md-outline-variant,var(--line));
+}
+.app .viewer-info-navigation .viewer-nav-button {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  width:auto; height:40px; padding:0 11px; border-radius:999px;
+  background:var(--md-surface-container-high,var(--surface-high));
+  color:var(--md-on-surface,var(--ink)); font-size:11px; font-weight:620;
+}
+.app .viewer-info-navigation .viewer-close-button { width:40px; margin-left:auto; padding:0; }
+.app .viewer-controls {
+  display:flex;
+  justify-content:center;
+  width:fit-content;
+  max-width:100%;
+  padding:7px;
+  border:1px solid var(--md-outline-variant,var(--line));
+  border-radius:999px;
+  background:var(--md-surface-container,var(--surface-raised));
+  box-shadow:0 12px 36px rgba(0,0,0,.32);
+}
+.app .viewer-quick-actions { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:7px; width:auto; }
+.app .viewer-quick-actions button,
+.app .viewer-source-link { min-height:44px; padding:0 18px; }
+.app .viewer-quick-actions .viewer-action-favourite { background:var(--md-primary,var(--accent)); color:var(--md-on-primary,#fff); }
+@media (max-width:900px) {
+  .app .viewer { padding:14px; }
+  .app .viewer-workspace { grid-template-columns:minmax(0,1fr) 260px; gap:12px; }
+  .app .viewer-info-card { padding:17px; gap:17px; }
+}
+@media (max-width:680px) {
+  .app .viewer { padding:10px; }
+  .app .viewer-panel { gap:10px; }
+  .app .viewer-workspace { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; gap:9px; }
+  .app .viewer-image-card { padding:7px; border-radius:19px; }
+  .app .viewer-media-frame > img { max-height:100%; }
+  .app .viewer-info-card { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; max-height:30vh; padding:13px; overflow-y:auto; border-radius:19px; }
+  .app .viewer-info-heading .viewer-source-icon { width:38px; height:38px; border-radius:13px; font-size:20px; }
+  .app .viewer-info-heading .viewer-post-identity strong { font-size:13px; }
+  .app .viewer-info-section:not(.viewer-tag-section) { display:none; }
+  .app .viewer-tag-section .viewer-tags { flex-wrap:nowrap; max-height:36px; overflow-x:auto; overflow-y:hidden; }
+  .app .viewer-info-navigation { padding-top:7px; }
+  .app .viewer-info-navigation .viewer-nav-button { height:34px; }
+  .app .viewer-controls { flex:none; padding:5px; }
+  .app .viewer-quick-actions { gap:4px; }
+  .app .viewer-quick-actions button, .app .viewer-source-link { min-height:39px; padding:0 11px; font-size:10px; }
+}
+@media (max-height:620px) and (min-width:681px) {
+  .app .viewer { padding-block:12px; }
+  .app .viewer-panel { gap:10px; }
+  .app .viewer-info-card { gap:13px; padding:16px; }
+  .app .viewer-tag-section .viewer-tags { max-height:20vh; }
+}
+
+
+/* Preserve the source image's intrinsic aspect ratio, overriding gallery thumbnail rules. */
+.app .viewer .viewer-image-card .viewer-media-frame > img {
+  width:auto !important;
+  height:auto !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  max-width:100% !important;
+  max-height:calc(100dvh - 190px) !important;
+  aspect-ratio:auto !important;
+  object-fit:contain !important;
+  object-position:center !important;
+  flex:none !important;
+}
+.app .viewer .viewer-image-card .viewer-media-frame {
+  width:100%;
+  height:100%;
+  aspect-ratio:auto !important;
+}
+@media (max-width:680px) {
+  .app .viewer .viewer-image-card .viewer-media-frame > img {
+    max-height:calc(100dvh - 280px) !important;
+  }
+}
+
+
+/* Expressive press feedback for viewer navigation, matching the home source buttons. */
+.app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button) {
+  border:1px solid transparent;
+  border-radius:999px;
+  background:transparent;
+  color:var(--md-on-surface-variant,var(--muted));
+  transform:scale(1);
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    border-radius 220ms cubic-bezier(.2,.8,.2,1),
+    transform 220ms cubic-bezier(.2,.8,.2,1),
+    border-color 180ms ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button):active {
+  border-radius:13px;
+  border-color:var(--md-primary,var(--accent));
+  background:var(--md-primary,var(--accent));
+  color:var(--md-on-primary,#fff);
+  transform:scale(1.09);
+}
+@media (hover:hover) {
+  .app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button):hover {
+    background:var(--md-surface-container-high,var(--surface-high));
+    color:var(--md-on-surface,var(--ink));
+  }
+  .app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button):active:hover {
+    background:var(--md-primary,var(--accent));
+    color:var(--md-on-primary,#fff);
+  }
+}
+/* PhotoPrism and source are both neutral tonal actions; Favourite stays primary. */
+.app .viewer-quick-actions .viewer-action-secondary,
+.app .viewer-quick-actions .viewer-source-link {
+  border:1px solid var(--md-outline-variant,var(--line));
+  border-radius:999px;
+  background:var(--md-surface-container-high,var(--surface-high));
+  color:var(--md-on-surface,var(--ink));
+}
+.app .viewer-quick-actions .viewer-action-secondary:hover,
+.app .viewer-quick-actions .viewer-source-link:hover {
+  border-color:var(--md-outline,var(--line-strong));
+  background:var(--md-surface-container-highest,var(--surface-hover));
+  color:var(--md-on-surface,var(--ink));
+}
+
+
+/* Keep the gallery toolbar above transformed masonry cards while its sort menu is open. */
+.app .gallery-toolbar:has(.gallery-sort-menu) {
+  position: relative;
+  z-index: 50;
+}
+
+
+/* Mobile settings tabs: restore the selected pill and prevent generic button
+   hover/active accent styles from leaking into navigation labels. This sits
+   after the shared navigation overrides intentionally. */
+@media (max-width: 760px) {
+  .app .settings-page .settings-sidebar > button,
+  .app .settings-page .settings-sidebar > button:not(.selected),
+  .app .settings-page .settings-sidebar > button:not(.selected):hover,
+  .app .settings-page .settings-sidebar > button:not(.selected):active {
+    background: transparent !important;
+    color: #aaa5b2 !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  .app .settings-page .settings-sidebar > button:not(.selected) *,
+  .app .settings-page .settings-sidebar > button:not(.selected):hover *,
+  .app .settings-page .settings-sidebar > button:not(.selected):active * {
+    color: #aaa5b2 !important;
+  }
+  .app .settings-page .settings-sidebar > button.selected,
+  .app .settings-page .settings-sidebar > button.selected:hover,
+  .app .settings-page .settings-sidebar > button.selected:active {
+    background: var(--md-primary, var(--accent)) !important;
+    color: var(--md-on-primary, #fff) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  .app .settings-page .settings-sidebar > button.selected *,
+  .app .settings-page .settings-sidebar > button.selected:hover *,
+  .app .settings-page .settings-sidebar > button.selected:active * {
+    color: var(--md-on-primary, #fff) !important;
+  }
+}
+
+
+/* Mobile settings tabs reuse the travelling selection surface, moving it
+   horizontally between variable-width pills. */
+@media (max-width: 760px) {
+  .app .settings-page .settings-sidebar .settings-nav-indicator {
+    display: block !important;
+    top: 8px !important;
+    left: 8px !important;
+    right: auto !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--md-primary, var(--accent)) !important;
+    transition:
+      transform 300ms cubic-bezier(.2, 0, 0, 1),
+      width 260ms cubic-bezier(.2, 0, 0, 1),
+      height 180ms ease,
+      opacity 100ms ease !important;
+  }
+  .app .settings-page .settings-sidebar > button {
+    z-index: 1 !important;
+  }
+}
+
+
+/* SoftBurst swatches: each theme gets its own slowly rotating shape. */
+.app .theme-options .theme-swatch {
+  display: inline-grid;
+  flex: 0 0 21px;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+}
+.app .theme-swatch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: miru-softburst-spin 22s linear infinite;
+  transform-origin: 50% 50%;
+}
+.app .theme-swatch svg path {
+  stroke: none;
+}
+.app .theme-swatch.light svg path { fill: #f2edf7; }
+.app .theme-swatch.dark svg path { fill: #201b29; }
+.app .theme-swatch.oled svg path { fill: #000; }
+@keyframes miru-softburst-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .theme-swatch svg { animation: none; }
+}
+
+/* Material 3 spring motion: shared spatial response for expressive movement. */
+:root {
+  --md-motion-spring-default-spatial: linear(
+    0, 0.0201, 0.0718, 0.144, 0.2281, 0.3173, 0.4069, 0.4932,
+    0.574, 0.6478, 0.7137, 0.7715, 0.8214, 0.8637, 0.8991, 0.928,
+    0.9514, 0.9699, 0.9842, 0.995, 1.0029, 1.0084, 1.012, 1.0141,
+    1.015, 1.0151, 1.0146, 1.0137, 1.0125, 1.0112, 1.0099, 1.0085,
+    1.0072, 1.006, 1.005, 1.004, 1.0032, 1.0025, 1.0019, 1.0014, 1
+  );
+}
+
+/* Buttons compress into their pressed state, then spring back on release. */
+.app button:not(:disabled) {
+  transition:
+    transform 436ms var(--md-motion-spring-default-spatial),
+    border-radius 436ms var(--md-motion-spring-default-spatial),
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    opacity 180ms ease !important;
+}
+.app button:active:not(:disabled) {
+  transform: scale(0.96) !important;
+}
+
+/* Source pills get the expressive Material press treatment used on Home. */
+.app .source-bar .source {
+  transform: scale(1);
+  border-radius: 999px;
+  transition:
+    transform 436ms var(--md-motion-spring-default-spatial),
+    border-radius 436ms var(--md-motion-spring-default-spatial),
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease !important;
+}
+.app .source-bar .source:active {
+  transform: scale(1.075) !important;
+  border-radius: 13px !important;
+  border-color: var(--md-primary, var(--accent)) !important;
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .source-bar .source:active * {
+  color: var(--md-on-primary, #fff) !important;
+}
+
+/* Navigation drawer enters and exits with the same spatial spring. */
+.app .navigation-drawer.is-open {
+  animation: navigation-slide-in 436ms var(--md-motion-spring-default-spatial) both !important;
+}
+.app .navigation-drawer.is-closed {
+  animation: navigation-slide-out 436ms var(--md-motion-spring-default-spatial) both !important;
+}
+
+/* The settings selection pill springs between destinations instead of easing linearly. */
+.app .settings-page .settings-nav-indicator {
+  transition:
+    transform 436ms var(--md-motion-spring-default-spatial),
+    width 436ms var(--md-motion-spring-default-spatial),
+    height 180ms ease,
+    opacity 100ms ease !important;
+}
+@media (max-width: 760px) {
+  .app .settings-page .settings-sidebar .settings-nav-indicator {
+    transition:
+      transform 436ms var(--md-motion-spring-default-spatial),
+      width 436ms var(--md-motion-spring-default-spatial),
+      height 180ms ease,
+      opacity 100ms ease !important;
+  }
+}
+
+/* Mobile settings navigation has one animated selection surface: the travelling pill.
+   Keep the tab buttons transparent so their own selected-state transition cannot
+   animate underneath it. */
+@media (max-width: 760px) {
+  .app .settings-page .settings-sidebar .settings-nav-indicator {
+    z-index: 0 !important;
+    transition:
+      transform 436ms var(--md-motion-spring-default-spatial),
+      width 436ms var(--md-motion-spring-default-spatial) !important;
+  }
+  .app .settings-page .settings-sidebar > button,
+  .app .settings-page .settings-sidebar > button:hover,
+  .app .settings-page .settings-sidebar > button:active,
+  .app .settings-page .settings-sidebar > button.selected,
+  .app .settings-page .settings-sidebar > button.selected:hover,
+  .app .settings-page .settings-sidebar > button.selected:active {
+    position: relative !important;
+    z-index: 1 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: color 180ms ease !important;
+  }
+}
+
+/* Keep the spring system respectful of the user's motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .app button:not(:disabled),
+  .app .source-bar .source,
+  .app .navigation-drawer.is-open,
+  .app .navigation-drawer.is-closed,
+  .app .settings-page .settings-nav-indicator {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .app button:active:not(:disabled),
+  .app .source-bar .source:active {
+    transform: none !important;
+  }
+}
+
+/* Material 3 Expressive context menu: opaque tonal surface, sculpted actions. */
+.app .context-menu {
+  width: min(316px, calc(100vw - 24px)) !important;
+  min-width: 276px !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: calc(100dvh - 24px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 10px !important;
+  border: 1px solid var(--md-outline-variant, var(--line)) !important;
+  border-radius: 28px !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  box-shadow: 0 16px 44px rgba(0,0,0,.30), 0 3px 10px rgba(0,0,0,.16) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  scrollbar-width: thin;
+  transform-origin: top left;
+  animation: miru-context-spring-in 436ms var(--md-motion-spring-default-spatial) both !important;
+}
+@keyframes miru-context-spring-in {
+  from { opacity: 0; transform: translateY(-9px) scale(.94); }
+  72% { opacity: 1; transform: translateY(0) scale(1.018); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.app .context-menu .context-preview {
+  gap: 13px;
+  padding: 8px 8px 13px;
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .context-menu .context-preview img {
+  width: 52px;
+  height: 52px;
+  flex-basis: 52px;
+  border-radius: 17px;
+  object-fit: cover;
+  box-shadow: none;
+}
+.app .context-menu .context-preview > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.app .context-menu .context-preview strong {
+  overflow: hidden;
+  color: var(--md-on-surface, var(--ink));
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+}
+.app .context-menu .context-preview small {
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 11px;
+}
+.app .context-menu .context-divider {
+  height: 1px;
+  margin: 5px 8px 8px;
+  background: var(--md-outline-variant, var(--line));
+  opacity: .8;
+}
+.app .context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 12px 7px 9px;
+  border: 1px solid transparent !important;
+  border-radius: 17px !important;
+  background: transparent !important;
+  color: var(--md-on-surface, var(--ink)) !important;
+  font-family: inherit;
+  font-size: 13px !important;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  text-align: left;
+  transform: scale(1);
+  transition:
+    transform 436ms var(--md-motion-spring-default-spatial),
+    border-radius 436ms var(--md-motion-spring-default-spatial),
+    background-color 160ms ease,
+    color 160ms ease !important;
+}
+.app .context-menu button > .miru-symbol {
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--md-surface-container-highest, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 19px;
+  line-height: 1;
+  transition:
+    transform 436ms var(--md-motion-spring-default-spatial),
+    border-radius 436ms var(--md-motion-spring-default-spatial),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.app .context-menu button small {
+  margin-left: auto;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 10px;
+  font-weight: 550;
+}
+.app .context-menu button:hover {
+  background: var(--md-secondary-container, var(--surface-hover)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+}
+.app .context-menu button:hover > .miru-symbol {
+  background: var(--md-primary, var(--accent));
+  color: var(--md-on-primary, #fff);
+  transform: rotate(-7deg) scale(1.06);
+}
+.app .context-menu button:active {
+  border-radius: 13px !important;
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  transform: scale(.965) !important;
+}
+.app .context-menu button:active > .miru-symbol {
+  background: var(--md-on-primary, #fff);
+  color: var(--md-primary, var(--accent));
+  transform: rotate(8deg) scale(1.08);
+}
+.app .context-menu button:active small {
+  color: var(--md-on-primary, #fff);
+}
+.app .context-menu .context-danger {
+  color: var(--md-error, var(--danger)) !important;
+}
+.app .context-menu .context-danger > .miru-symbol {
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, var(--md-surface-container-highest, var(--surface-high))));
+  color: var(--md-error, var(--danger));
+}
+.app .context-menu .context-danger:hover {
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, var(--md-surface-container-high, var(--surface-high)))) !important;
+  color: var(--md-on-error-container, var(--danger)) !important;
+}
+.app .context-menu .context-danger:hover > .miru-symbol {
+  background: var(--md-error, var(--danger));
+  color: var(--md-on-error, #fff);
+}
+
+/* Every context-menu icon sits inside its own Very Sunny cookie. */
+.app .context-menu button > .miru-symbol {
+  border-radius: 0 !important;
+  clip-path: polygon(50% 0%, 60% 8%, 74% 3%, 82% 16%, 96% 20%, 92% 35%, 100% 50%, 92% 62%, 96% 78%, 81% 83%, 75% 97%, 60% 92%, 50% 100%, 38% 92%, 23% 97%, 17% 82%, 3% 77%, 8% 62%, 0 50%, 8% 37%, 3% 22%, 18% 17%, 24% 3%, 39% 8%);
+  background: var(--md-primary-container, var(--surface-hover));
+  color: var(--md-on-primary-container, var(--md-primary, var(--accent)));
+  transform: rotate(0deg) scale(1);
+  transition:
+    transform 650ms cubic-bezier(.2,.8,.2,1),
+    background-color 160ms ease,
+    color 160ms ease !important;
+}
+.app .context-menu button:hover > .miru-symbol {
+  transform: rotate(180deg) scale(1.08) !important;
+}
+.app .context-menu button:active > .miru-symbol {
+  transform: rotate(360deg) scale(1.08) !important;
+}
+.app .context-menu button:focus-visible > .miru-symbol {
+  transform: rotate(90deg) scale(1.06);
+}
+.app .context-menu .context-danger > .miru-symbol {
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, var(--md-surface-container-highest, var(--surface-high))));
+  color: var(--md-on-error-container, var(--md-error, var(--danger)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .context-menu .miru-symbol {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .context-menu,
+  .app .context-menu button,
+  .app .context-menu button > .miru-symbol {
+    animation: none !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Slow, always-on cookie microanimation. The glyph stays perfectly still. */
+.app .context-menu button > .miru-symbol {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  overflow: visible;
+  border-radius: 0 !important;
+  clip-path: none !important;
+  background: transparent !important;
+  color: var(--md-on-primary-container, var(--md-primary, var(--accent))) !important;
+  transform: none !important;
+  transition: color 160ms ease !important;
+}
+.app .context-menu button > .miru-symbol::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--md-primary-container, var(--surface-hover));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='white' d='M57.1 94.64C53.89 100 46.12 100 42.9 94.64C41.71 92.65 40.52 90.66 39.33 88.67C37.45 85.54 33.75 84.01 30.22 84.89C27.96 85.46 25.71 86.02 23.46 86.59C17.39 88.1 11.9 82.61 13.42 76.54C13.98 74.29 14.55 72.04 15.11 69.8C16 66.26 14.46 62.56 11.34 60.68C9.35 59.49 7.35 58.3 5.36 57.1C0 53.89 0 46.12 5.36 42.9C7.35 41.71 9.34 40.52 11.33 39.33C14.46 37.45 15.99 33.75 15.11 30.22C14.54 27.96 13.98 25.71 13.41 23.46C11.9 17.39 17.39 11.9 23.46 13.42C25.71 13.98 27.96 14.55 30.2 15.11C33.74 16 37.44 14.46 39.32 11.34C40.51 9.35 41.7 7.35 42.9 5.36C46.11 0 53.88 0 57.1 5.36C58.29 7.35 59.48 9.34 60.67 11.33C62.55 14.46 66.25 15.99 69.78 15.11C72.04 14.54 74.29 13.98 76.54 13.41C82.61 11.9 88.1 17.39 86.58 23.46C86.02 25.71 85.45 27.96 84.89 30.2C84 33.74 85.54 37.44 88.66 39.32C90.65 40.51 92.65 41.7 94.64 42.9C100 46.11 100 53.88 94.64 57.1C92.65 58.29 90.66 59.48 88.67 60.67C85.54 62.55 84.01 66.25 84.89 69.78C85.46 72.04 86.02 74.29 86.59 76.54C88.1 82.61 82.61 88.1 76.54 86.58C74.29 86.02 72.04 85.45 69.8 84.89C66.26 84 62.56 85.54 60.68 88.66C59.49 90.65 58.3 92.65 57.1 94.64Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='white' d='M57.1 94.64C53.89 100 46.12 100 42.9 94.64C41.71 92.65 40.52 90.66 39.33 88.67C37.45 85.54 33.75 84.01 30.22 84.89C27.96 85.46 25.71 86.02 23.46 86.59C17.39 88.1 11.9 82.61 13.42 76.54C13.98 74.29 14.55 72.04 15.11 69.8C16 66.26 14.46 62.56 11.34 60.68C9.35 59.49 7.35 58.3 5.36 57.1C0 53.89 0 46.12 5.36 42.9C7.35 41.71 9.34 40.52 11.33 39.33C14.46 37.45 15.99 33.75 15.11 30.22C14.54 27.96 13.98 25.71 13.41 23.46C11.9 17.39 17.39 11.9 23.46 13.42C25.71 13.98 27.96 14.55 30.2 15.11C33.74 16 37.44 14.46 39.32 11.34C40.51 9.35 41.7 7.35 42.9 5.36C46.11 0 53.88 0 57.1 5.36C58.29 7.35 59.48 9.34 60.67 11.33C62.55 14.46 66.25 15.99 69.78 15.11C72.04 14.54 74.29 13.98 76.54 13.41C82.61 11.9 88.1 17.39 86.58 23.46C86.02 25.71 85.45 27.96 84.89 30.2C84 33.74 85.54 37.44 88.66 39.32C90.65 40.51 92.65 41.7 94.64 42.9C100 46.11 100 53.88 94.64 57.1C92.65 58.29 90.66 59.48 88.67 60.67C85.54 62.55 84.01 66.25 84.89 69.78C85.46 72.04 86.02 74.29 86.59 76.54C88.1 82.61 82.61 88.1 76.54 86.58C74.29 86.02 72.04 85.45 69.8 84.89C66.26 84 62.56 85.54 60.68 88.66C59.49 90.65 58.3 92.65 57.1 94.64Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: miru-cookie-turn 32s linear infinite;
+  pointer-events: none;
+}
+@keyframes miru-cookie-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.app .context-menu button:hover > .miru-symbol,
+.app .context-menu button:active > .miru-symbol,
+.app .context-menu button:focus-visible > .miru-symbol {
+  color: var(--md-on-primary-container, var(--md-primary, var(--accent))) !important;
+  transform: none !important;
+}
+.app .context-menu button:hover > .miru-symbol::before,
+.app .context-menu button:active > .miru-symbol::before,
+.app .context-menu button:focus-visible > .miru-symbol::before {
+  animation-play-state: running;
+}
+.app .context-menu .context-danger > .miru-symbol {
+  color: var(--md-on-error-container, var(--md-error, var(--danger))) !important;
+}
+.app .context-menu .context-danger > .miru-symbol::before {
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, var(--md-surface-container-highest, var(--surface-high))));
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .context-menu button > .miru-symbol::before { animation: none !important; }
+}
+
+/* Material 3 Expressive notification surfaces and rotating star icons. */
+.app .download-toast,
+.app .system-toast {
+  font-family: "Google Sans Flex", "Roboto Flex", sans-serif !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-on-surface, var(--ink)) !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.22), 0 2px 6px rgba(0,0,0,.12) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.app .download-toast-info,
+.app .system-toast .download-toast-info {
+  font-family: "Google Sans Flex", "Roboto Flex", sans-serif !important;
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  font-size: 12px !important;
+  letter-spacing: -.015em;
+  line-height: 1.4;
+}
+.app .download-toast-info strong {
+  color: var(--md-on-surface, var(--ink)) !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.025em;
+}
+.app .download-toast-info > span {
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  font-size: 12px !important;
+}
+.app .download-toast-icon,
+.app .system-toast-icon {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--md-on-primary-container, var(--md-primary, var(--accent))) !important;
+}
+.app .download-toast-icon::before,
+.app .system-toast-icon::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--md-primary-container, var(--accent-wash));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='white' d='M57.1 94.64C53.89 100 46.12 100 42.9 94.64C41.71 92.65 40.52 90.66 39.33 88.67C37.45 85.54 33.75 84.01 30.22 84.89C27.96 85.46 25.71 86.02 23.46 86.59C17.39 88.1 11.9 82.61 13.42 76.54C13.98 74.29 14.55 72.04 15.11 69.8C16 66.26 14.46 62.56 11.34 60.68C9.35 59.49 7.35 58.3 5.36 57.1C0 53.89 0 46.12 5.36 42.9C7.35 41.71 9.34 40.52 11.33 39.33C14.46 37.45 15.99 33.75 15.11 30.22C14.54 27.96 13.98 25.71 13.41 23.46C11.9 17.39 17.39 11.9 23.46 13.42C25.71 13.98 27.96 14.55 30.2 15.11C33.74 16 37.44 14.46 39.32 11.34C40.51 9.35 41.7 7.35 42.9 5.36C46.11 0 53.88 0 57.1 5.36C58.29 7.35 59.48 9.34 60.67 11.33C62.55 14.46 66.25 15.99 69.78 15.11C72.04 14.54 74.29 13.98 76.54 13.41C82.61 11.9 88.1 17.39 86.58 23.46C86.02 25.71 85.45 27.96 84.89 30.2C84 33.74 85.54 37.44 88.66 39.32C90.65 40.51 92.65 41.7 94.64 42.9C100 46.11 100 53.88 94.64 57.1C92.65 58.29 90.66 59.48 88.67 60.67C85.54 62.55 84.01 66.25 84.89 69.78C85.46 72.04 86.02 74.29 86.59 76.54C88.1 82.61 82.61 88.1 76.54 86.58C74.29 86.02 72.04 85.45 69.8 84.89C66.26 84 62.56 85.54 60.68 88.66C59.49 90.65 58.3 92.65 57.1 94.64Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='white' d='M57.1 94.64C53.89 100 46.12 100 42.9 94.64C41.71 92.65 40.52 90.66 39.33 88.67C37.45 85.54 33.75 84.01 30.22 84.89C27.96 85.46 25.71 86.02 23.46 86.59C17.39 88.1 11.9 82.61 13.42 76.54C13.98 74.29 14.55 72.04 15.11 69.8C16 66.26 14.46 62.56 11.34 60.68C9.35 59.49 7.35 58.3 5.36 57.1C0 53.89 0 46.12 5.36 42.9C7.35 41.71 9.34 40.52 11.33 39.33C14.46 37.45 15.99 33.75 15.11 30.22C14.54 27.96 13.98 25.71 13.41 23.46C11.9 17.39 17.39 11.9 23.46 13.42C25.71 13.98 27.96 14.55 30.2 15.11C33.74 16 37.44 14.46 39.32 11.34C40.51 9.35 41.7 7.35 42.9 5.36C46.11 0 53.88 0 57.1 5.36C58.29 7.35 59.48 9.34 60.67 11.33C62.55 14.46 66.25 15.99 69.78 15.11C72.04 14.54 74.29 13.98 76.54 13.41C82.61 11.9 88.1 17.39 86.58 23.46C86.02 25.71 85.45 27.96 84.89 30.2C84 33.74 85.54 37.44 88.66 39.32C90.65 40.51 92.65 41.7 94.64 42.9C100 46.11 100 53.88 94.64 57.1C92.65 58.29 90.66 59.48 88.67 60.67C85.54 62.55 84.01 66.25 84.89 69.78C85.46 72.04 86.02 74.29 86.59 76.54C88.1 82.61 82.61 88.1 76.54 86.58C74.29 86.02 72.04 85.45 69.8 84.89C66.26 84 62.56 85.54 60.68 88.66C59.49 90.65 58.3 92.65 57.1 94.64Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: miru-toast-star-turn 34s linear infinite;
+  pointer-events: none;
+}
+@keyframes miru-toast-star-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.app .download-toast-icon > .miru-symbol,
+.app .system-toast-icon > .miru-symbol {
+  position: relative;
+  z-index: 1;
+  color: inherit !important;
+  font-size: 20px !important;
+}
+.app .download-toast-icon.complete,
+.app .system-toast.tone-success .system-toast-icon {
+  color: var(--md-on-primary-container, var(--md-primary, var(--accent))) !important;
+}
+.app .download-toast-icon.failed,
+.app .system-toast.tone-warning .system-toast-icon,
+.app .system-toast.tone-error .system-toast-icon {
+  color: var(--md-on-error-container, var(--md-error, var(--danger))) !important;
+}
+.app .download-toast-icon.complete::before,
+.app .system-toast.tone-success .system-toast-icon::before {
+  background: var(--md-primary-container, var(--accent-wash));
+}
+.app .download-toast-icon.failed::before,
+.app .system-toast.tone-warning .system-toast-icon::before,
+.app .system-toast.tone-error .system-toast-icon::before {
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, var(--surface-high)));
+}
+.app .download-toast-action {
+  border-radius: 12px !important;
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+}
+.app .download-toast-action:hover {
+  background: var(--md-secondary-container, var(--surface-hover)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+}
+.app .download-toast-progress {
+  height: 4px !important;
+  border-radius: 999px;
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+}
+.app .download-toast-progress > div {
+  border-radius: inherit;
+  background: var(--md-primary, var(--accent)) !important;
+}
+.app .download-toast-progress > div.complete { background: var(--md-tertiary, var(--mint)) !important; }
+.app .download-toast-progress > div.failed { background: var(--md-error, var(--danger)) !important; }
+@media (prefers-reduced-motion: reduce) {
+  .app .download-toast-icon::before,
+  .app .system-toast-icon::before { animation: none !important; }
+}
+
+
+/* Google Sans Flex typography tuning: softer hierarchy, less artificial bold. */
+.app {
+  font-optical-sizing: auto;
+}
+
+.app h1,
+.app .settings-page-heading h1,
+.app .downloads-page-heading,
+.app .about-hero h2,
+.app .navigation-heading {
+  font-weight: 650 !important;
+}
+
+.app h2,
+.app .settings-card-heading h2,
+.app .settings-card > h2,
+.app .source-actions h2,
+.app h3,
+.app .provider-group-heading h2,
+.app .source-provider-heading h3 {
+  font-weight: 600 !important;
+}
+
+.app strong,
+.app b {
+  font-weight: 550 !important;
+}
+
+.app button {
+  font-weight: 500;
+}
+
+.app button strong,
+.app .quality-options button strong {
+  font-weight: 550 !important;
+}
+
+.app .quality-options button {
+  font-weight: 500 !important;
+}
+
+.app .quality-options button small,
+.app .settings-card-heading p,
+.app .setting-row p,
+.app .setting-row small,
+.app .cache-description,
+.app .cache-description p {
+  font-weight: 400 !important;
+}
+
+.app label,
+.app .settings-sidebar > button,
+.app .navigation-item,
+.app .navigation-tab-copy strong {
+  font-weight: 500;
+}
+
+.app .settings-eyebrow,
+.app .navigation-label,
+.app .settings-sidebar-heading,
+.app .about-detail-label {
+  font-weight: 550 !important;
+}
+
+/* Keep the few data points that benefit from a little extra emphasis. */
+.app .downloads-overview strong,
+.app .about-detail-card strong,
+.app .update-version-card strong {
+  font-weight: 600 !important;
+}
+
+/* One typographic voice, including transient notifications. */
+.app .download-toast,
+.app .system-toast,
+.app .download-toast-info {
+  font-family: "Google Sans Flex", system-ui, sans-serif !important;
+}
+
+
+/* Material 3 switch: shared track, thumb and motion across every MIRU toggle. */
+.app .miru-switch {
+  position: relative !important;
+  display: inline-flex !important;
+  flex: 0 0 52px !important;
+  width: 52px !important;
+  height: 32px !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.app .miru-switch > input {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer;
+}
+.app .miru-switch > span {
+  position: relative !important;
+  display: block !important;
+  flex: none !important;
+  width: 52px !important;
+  height: 32px !important;
+  border: 2px solid var(--md-outline, var(--line-strong)) !important;
+  border-radius: 16px !important;
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  transition: background-color 200ms ease, border-color 200ms ease !important;
+}
+.app .miru-switch > span::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 6px !important;
+  width: 16px !important;
+  height: 16px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--md-outline, var(--muted)) !important;
+  box-shadow: none !important;
+  transform: translateY(-50%) !important;
+  transition: left 250ms cubic-bezier(.2,0,0,1), width 250ms ease, height 250ms ease, background-color 200ms ease !important;
+}
+.app .miru-switch > input:checked + span {
+  border-color: var(--md-primary, var(--accent)) !important;
+  background: var(--md-primary, var(--accent)) !important;
+}
+.app .miru-switch > input:checked + span::after {
+  top: 50% !important;
+  left: 22px !important;
+  width: 24px !important;
+  height: 24px !important;
+  background: var(--md-on-primary, #fff) !important;
+  transform: translateY(-50%) !important;
+}
+.app .miru-switch > input:focus-visible + span {
+  outline: 2px solid var(--md-secondary, var(--accent-strong)) !important;
+  outline-offset: 3px !important;
+}
+.app .miru-switch > input:disabled,
+.app .miru-switch:has(> input:disabled) {
+  cursor: not-allowed;
+  opacity: .48;
+}
+.app .developer-slow-download-toggle > .miru-switch {
+  display: inline-flex !important;
+  flex: 0 0 52px !important;
+  width: 52px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.app .developer-slow-download-toggle > .miru-switch > span {
+  display: block !important;
+  width: 52px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .miru-switch > span,
+  .app .miru-switch > span::after {
+    transition: none !important;
+  }
+}
+
+
+/* Material 3 text fields: shared filled and outlined treatments. */
+.app .md-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.app .md-field > input,
+.app .md-field .source-secret-input > input {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 56px !important;
+  padding: 24px 16px 8px !important;
+  border: 0 !important;
+  border-radius: 4px 4px 0 0 !important;
+  outline: 0 !important;
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  box-shadow: inset 0 -1px 0 var(--md-on-surface-variant, var(--muted)) !important;
+  color: var(--md-on-surface, var(--ink)) !important;
+  caret-color: var(--md-primary, var(--accent)) !important;
+  font: 400 15px/24px "Google Sans Flex", system-ui, sans-serif !important;
+  letter-spacing: .15px !important;
+  transition: box-shadow 160ms ease, background-color 160ms ease !important;
+}
+.app .md-field > input:focus,
+.app .md-field .source-secret-input > input:focus {
+  box-shadow: inset 0 -2px 0 var(--md-primary, var(--accent)) !important;
+}
+.app .md-field__label {
+  position: absolute !important;
+  z-index: 1;
+  top: 7px !important;
+  left: 16px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  font: 400 12px/16px "Google Sans Flex", system-ui, sans-serif !important;
+  letter-spacing: .25px !important;
+  pointer-events: none;
+}
+.app .md-field:focus-within > .md-field__label {
+  color: var(--md-primary, var(--accent)) !important;
+}
+.app .md-field--outlined > input,
+.app .md-field--outlined .source-secret-input > input {
+  padding: 16px !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--md-outline, var(--line-strong)) !important;
+}
+.app .md-field--outlined:focus-within > input,
+.app .md-field--outlined:focus-within .source-secret-input > input {
+  box-shadow: inset 0 0 0 2px var(--md-primary, var(--accent)) !important;
+}
+.app .md-field--outlined > .md-field__label {
+  top: -8px !important;
+  left: 12px !important;
+  padding: 0 4px !important;
+  background: var(--md-surface, var(--surface)) !important;
+}
+.app .md-field .source-secret-input {
+  display: block;
+  min-width: 0;
+}
+.app .md-field .source-secret-input > input {
+  padding-right: 76px !important;
+}
+.app .md-field .source-secret-input > button {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+}
+.app .wallpaper-label.md-field,
+.app .miru-server-label.md-field {
+  display: flex !important;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  gap: 0;
+}
+.app .miru-server-label.md-field {
+  height: 56px;
+}
+.app .miru-server-label.md-field > input {
+  flex: 1 1 auto;
+}
+.app .developer-spoofer-input-row.md-field {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  height: 56px;
+  padding: 0 8px 0 14px;
+  border-radius: 4px 4px 0 0;
+  background: var(--md-surface-container-highest, var(--surface-high));
+  box-shadow: inset 0 -1px 0 var(--md-on-surface-variant, var(--muted));
+}
+.app .developer-spoofer-input-row.md-field > input {
+  height: 56px !important;
+  padding: 24px 12px 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.app .developer-spoofer-input-row.md-field > .md-field__label {
+  left: 42px !important;
+}
+.app .developer-spoofer-input-row.md-field:focus-within {
+  box-shadow: inset 0 -2px 0 var(--md-primary, var(--accent));
+}
+.app .developer-spoofer-input-row.md-field > button {
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .md-field > input,
+  .app .md-field .source-secret-input > input {
+    transition: none !important;
+  }
+}
+
+
+/* Security settings: give the App PIN its own clear, balanced card. */
+.app .security-pin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px !important;
+  border: 1px solid var(--md-outline-variant, var(--line)) !important;
+  border-radius: 24px !important;
+  background: var(--md-surface-container, var(--surface-content)) !important;
+  box-shadow: none !important;
+}
+.app .security-pin-heading {
+  display: flex;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 !important;
+}
+.app .security-pin-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.app .security-pin-icon {
+  display: grid;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 17px;
+  background: var(--md-primary-container, var(--accent-wash));
+  color: var(--md-on-primary-container, var(--accent));
+  font-size: 25px;
+}
+.app .security-pin-title h2 {
+  margin: 0 !important;
+  color: var(--md-on-surface, var(--ink));
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.025em;
+}
+.app .security-pin-title p {
+  margin: 4px 0 0 !important;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 13px;
+  line-height: 1.45;
+}
+.app .security-pin-card .security-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 999px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 12px;
+  font-weight: 500;
+}
+.app .security-pin-card .security-status.enabled {
+  border-color: color-mix(in srgb, var(--md-primary, var(--accent)) 32%, transparent);
+  background: var(--md-primary-container, var(--accent-wash));
+  color: var(--md-on-primary-container, var(--accent));
+}
+.app .security-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.app .security-pin-actions {
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+.app .security-pin-actions button {
+  min-height: 42px;
+  padding-inline: 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.app .security-pin-card .security-note {
+  max-width: 620px;
+  margin: 0 !important;
+  padding-top: 15px;
+  border-top: 1px solid var(--md-outline-variant, var(--line));
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 12px;
+  line-height: 1.55;
+}
+.app .pin-setup-panel {
+  width: min(100% - 32px, 440px);
+  padding: 26px !important;
+  border: 1px solid var(--md-outline-variant, var(--line)) !important;
+  border-radius: 28px !important;
+  background: var(--md-surface-container, var(--surface-content)) !important;
+  box-shadow: 0 20px 60px rgba(0,0,0,.24) !important;
+}
+.app .pin-setup-panel .settings-heading h2 {
+  font-size: 21px !important;
+  font-weight: 600 !important;
+}
+.app .pin-setup-intro {
+  margin: 10px 0 20px !important;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+}
+.app .pin-setup-field {
+  gap: 9px !important;
+  margin: 17px 0 !important;
+}
+.app .pin-field-label {
+  color: var(--md-on-surface, var(--ink)) !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
+}
+.app .pin-setup-hint {
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 11px !important;
+}
+.app .pin-setup-entry .pin-dot {
+  width: 48px !important;
+  height: 52px !important;
+  border: 1px solid var(--md-outline, var(--line-strong)) !important;
+  border-radius: 13px !important;
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  box-shadow: none !important;
+}
+.app .pin-setup-entry .pin-dot.filled {
+  border: 2px solid var(--md-primary, var(--accent)) !important;
+  background: var(--md-primary-container, var(--accent-wash)) !important;
+}
+.app .pin-setup-entry .pin-dot.filled::after {
+  background: var(--md-on-primary-container, var(--accent)) !important;
+}
+.app .pin-setup-panel .warning-actions {
+  gap: 9px;
+  margin-top: 22px;
+}
+.app .pin-setup-panel .warning-actions button {
+  min-height: 42px;
+  padding-inline: 18px;
+  border-radius: 999px;
+}
+@media (max-width: 600px) {
+  .app .security-pin-card { padding: 19px !important; }
+  .app .security-pin-heading { align-items: flex-start !important; flex-direction: column; }
+  .app .security-pin-actions { flex-direction: column; align-items: stretch; }
+  .app .security-pin-actions button { width: 100%; }
+}
+
+
+/* Reusable wavy rail. SVG geometry is static; only its wave group is animated. */
+.app .miru-wavy-rail {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 24px;
+  min-width: 48px;
+  overflow: visible;
+  color: var(--md-primary, var(--accent));
+  contain: layout paint;
+}
+.app .miru-wavy-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.app .miru-wavy-inactive {
+  fill: none;
+  stroke: var(--md-surface-container-highest, var(--surface-high));
+  stroke-width: 5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.app .miru-wavy-active {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.app .miru-wavy-motion {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+  animation: miru-wavy-drift 8s linear infinite;
+}
+.app .miru-wavy-marker {
+  fill: none;
+  stroke: var(--md-primary, var(--accent));
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.app .miru-wavy-terminal {
+  fill: var(--md-on-surface-variant, var(--muted));
+  stroke: var(--md-surface, var(--surface));
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.app .miru-wavy-rail.complete {
+  color: var(--md-tertiary, var(--mint));
+}
+.app .miru-wavy-rail.complete .miru-wavy-active,
+.app .miru-wavy-rail.complete .miru-wavy-marker {
+  stroke: var(--md-tertiary, var(--mint));
+}
+.app .miru-wavy-rail.complete .miru-wavy-terminal {
+  fill: var(--md-tertiary, var(--mint));
+}
+.app .miru-wavy-rail.failed {
+  color: var(--md-error, var(--danger));
+}
+.app .miru-wavy-rail.failed .miru-wavy-active,
+.app .miru-wavy-rail.failed .miru-wavy-marker {
+  stroke: var(--md-error, var(--danger));
+}
+.app .miru-wavy-rail.failed .miru-wavy-terminal {
+  fill: var(--md-error, var(--danger));
+}
+.app .miru-wavy-slider {
+  position: relative;
+  width: 100%;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .miru-wavy-slider .miru-wavy-rail {
+  height: 32px;
+  pointer-events: none;
+}
+.app .miru-wavy-slider > input[type="range"] {
+  position: absolute !important;
+  z-index: 2;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.app .miru-wavy-slider:focus-within .miru-wavy-marker {
+  stroke: var(--md-secondary, var(--accent-strong));
+}
+.app .miru-wavy-slider > input[type="range"]:disabled {
+  cursor: not-allowed;
+}
+.app .miru-wavy-slider:has(> input[type="range"]:disabled) .miru-wavy-rail {
+  opacity: .45;
+}
+.app .downloads-progress.miru-wavy-rail {
+  height: 22px;
+  margin: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent !important;
+}
+.app .downloads-progress .miru-wavy-svg {
+  overflow: visible;
+}
+@keyframes miru-wavy-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-60px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .miru-wavy-motion { animation: none !important; }
+}
+
+
+/* Wavy rail refinement: rounder geometry, stronger strokes and period-locked drift. */
+.app .miru-wavy-rail {
+  height: 32px;
+}
+.app .miru-wavy-svg {
+  height: 32px;
+}
+.app .miru-wavy-inactive {
+  stroke-width: 5.5;
+}
+.app .miru-wavy-active {
+  stroke-width: 5.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.app .miru-wavy-motion {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: miru-wavy-drift 7.5s linear infinite;
+}
+.app .miru-wavy-marker {
+  stroke-width: 3.2;
+}
+.app .miru-wavy-terminal {
+  r: 6.2px;
+  stroke-width: 2.5;
+}
+.app .miru-wavy-slider {
+  height: 40px;
+}
+.app .miru-wavy-slider .miru-wavy-rail,
+.app .miru-wavy-slider .miru-wavy-svg {
+  height: 36px;
+}
+.app .downloads-progress.miru-wavy-rail,
+.app .downloads-progress .miru-wavy-svg {
+  height: 28px;
+}
+@keyframes miru-wavy-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-7.2%); }
+}
+
+
+/* Final rail proportions: a more substantial grab track, fine wave, inset terminal. */
+.app .miru-wavy-inactive {
+  stroke-width: 16;
+}
+.app .miru-wavy-active {
+  stroke-width: 4.2;
+}
+.app .miru-wavy-marker {
+  stroke-width: 3;
+}
+.app .miru-wavy-terminal {
+  cx: calc(100% - 9px);
+  r: 3px;
+  fill: var(--md-on-surface, #fff);
+  fill-opacity: .72;
+  stroke: none;
+}
+
+
+/* Night mode uses MIRU's shared Google Material spatial spring, not a separate easing curve. */
+.app .night-mode-extension {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-12px) scaleY(.82);
+  transform-origin: top center;
+  pointer-events: none;
+  transition:
+    grid-template-rows 436ms var(--md-motion-spring-default-spatial),
+    opacity 180ms ease,
+    transform 436ms var(--md-motion-spring-default-spatial);
+  will-change: grid-template-rows, transform;
+}
+
+.app .night-mode-extension.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0) scaleY(1);
+  pointer-events: auto;
+}
+
+.app .night-mode-extension-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 15px;
+}
+
+.app .night-mode-extension .range-setting {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .night-mode-extension {
+    transition: none;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: none;
+  }
+  .app .night-mode-extension:not(.is-open) {
+    display: none;
+  }
+}
+
+
+/* Quality options reuse the same slowly rotating SoftBurst as theme choices. */
+.app .quality-options .quality-radio.quality-swatch {
+  display: inline-grid;
+  grid-row: span 2;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  color: var(--md-primary, var(--accent));
+}
+.app .quality-options .quality-swatch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: miru-softburst-spin 22s linear infinite;
+  transform-origin: 50% 50%;
+}
+.app .quality-options .quality-swatch svg path {
+  fill: var(--md-primary-container, var(--md-primary, var(--accent)));
+  stroke: none;
+}
+.app .quality-options button:not(.chosen) .quality-swatch svg path {
+  fill: var(--md-surface-container-highest, var(--surface-high));
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .quality-options .quality-swatch svg { animation: none; }
+}
+
+
+/* Replace every typographic MIRU wordmark with the creator's logo artwork. */
+.app .topbar .logo {
+  display: grid !important;
+  width: 54px !important;
+  height: 54px !important;
+  flex: 0 0 54px !important;
+  place-items: center !important;
+  padding: 3px !important;
+}
+.app .topbar .logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.app .navigation-heading { align-items: center; }
+.app .navigation-brand-image {
+  display: block;
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+.app .pin-gate-brand-image {
+  display: block;
+  width: 132px;
+  height: 132px;
+  margin: 0 auto 22px;
+  object-fit: contain;
+}
+.app .about-footer-mark {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+
+/* M3 Expressive startup PIN field: a real filled text input with per-character shape glyphs. */
+.pin-gate-card { width: min(320px, 100%); gap: 12px; }
+.pin-gate-prompt { color: var(--md-on-surface, var(--ink)); font-size: 14px; font-weight: 500; letter-spacing: 0; }
+.pin-gate-entry.md-field--filled {
+  min-height: 64px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--md-surface-container-highest, var(--surface-high));
+  box-shadow: inset 0 -1px 0 var(--md-outline, var(--line-strong));
+  transition: box-shadow 180ms ease, background 180ms ease;
+}
+.pin-gate-entry.md-field--filled:focus-within {
+  border-color: transparent;
+  box-shadow: inset 0 -2px 0 var(--md-primary, var(--accent));
+}
+.pin-gate-entry.md-field--filled.has-error { box-shadow: inset 0 -2px 0 var(--md-error, var(--danger)); }
+.pin-gate-field-label {
+  position: absolute;
+  z-index: 4;
+  top: 7px;
+  left: 16px;
+  color: var(--md-on-surface-variant, var(--muted));
+  font: 400 12px/16px 'Google Sans Flex', system-ui, sans-serif;
+  letter-spacing: .4px;
+  pointer-events: none;
+}
+.pin-gate-glyphs {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding-top: 8px;
+  pointer-events: none;
+}
+.pin-gate-glyph {
+  display: block;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  overflow: visible;
+  animation: pin-glyph-pop 260ms var(--md-motion-spring-default-spatial, var(--ease-spring)) both;
+}
+.pin-gate-glyph path { fill: var(--md-primary, var(--accent)); }
+.pin-gate-input {
+  z-index: 3;
+  padding: 24px 16px 8px !important;
+  color: transparent !important;
+  caret-color: var(--md-primary, var(--accent)) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.pin-gate-input::selection { color: transparent; background: transparent; }
+.pin-gate-card .security-error { color: var(--md-error, var(--danger)); }
+@keyframes pin-glyph-pop {
+  from { opacity: 0; transform: scale(.55) rotate(-12deg); }
+  70% { opacity: 1; transform: scale(1.12) rotate(3deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) { .pin-gate-glyph { animation: none; } }
+
+/* The native input keeps the real digits, while the SVG layer is their visible representation. */
+.pin-gate-input {
+  text-indent: -9999px !important;
+  font-size: 0 !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: transparent !important;
+}
+
+
+/* PIN gate: glyphs occupy the real text line of the filled M3 field. */
+.pin-gate-card { width: min(320px, 100%); gap: 12px; }
+.pin-gate-prompt {
+  color: var(--md-on-surface, var(--ink));
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.pin-gate-entry.md-field--filled {
+  box-sizing: border-box;
+  width: 100%;
+  height: 56px;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--md-surface-container-highest, var(--surface-high));
+  box-shadow: inset 0 -1px 0 var(--md-on-surface-variant, var(--line-strong));
+  transition: box-shadow 180ms ease, background 180ms ease;
+}
+.pin-gate-entry.md-field--filled:focus-within {
+  box-shadow: inset 0 -2px 0 var(--md-primary, var(--accent));
+}
+.pin-gate-entry.md-field--filled.has-error {
+  box-shadow: inset 0 -2px 0 var(--md-error, var(--danger));
+}
+.pin-gate-field-label {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 16px;
+  color: var(--md-on-surface-variant, var(--muted));
+  font: 400 12px/16px 'Google Sans Flex', system-ui, sans-serif;
+  letter-spacing: .4px;
+  pointer-events: none;
+}
+.pin-gate-glyphs {
+  position: absolute;
+  z-index: 4;
+  top: 24px;
+  left: 16px;
+  display: flex;
+  width: calc(100% - 32px);
+  height: 24px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 0;
+  pointer-events: none;
+}
+.pin-gate-glyph {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  overflow: visible;
+  animation: pin-glyph-pop 260ms var(--md-motion-spring-default-spatial, var(--ease-spring)) both;
+}
+.pin-gate-glyph path { fill: var(--md-primary, var(--accent)); }
+.pin-gate-input {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 56px;
+  padding: 24px 16px 8px !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: transparent !important;
+  text-indent: 0 !important;
+  font: 400 16px/24px 'Google Sans Flex', system-ui, sans-serif !important;
+  letter-spacing: .5px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.pin-gate-input::selection { color: transparent; background: transparent; }
+.pin-gate-card .security-error { color: var(--md-error, var(--danger)); }
+@media (prefers-reduced-motion: reduce) {
+  .pin-gate-glyph { animation: none; }
+}
+
+
+/* Keep the native input functional, but move its invisible text/caret out of view. */
+.pin-gate-input {
+  font-size: 0 !important;
+  line-height: 0 !important;
+  text-indent: -9999px !important;
+  caret-color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+
+/* Backspace lets the removed shape shrink and dissolve instead of vanishing. */
+.pin-gate-glyph.is-exiting {
+  flex-basis: 18px;
+  width: 18px;
+  animation: pin-glyph-backspace 160ms cubic-bezier(.4, 0, 1, 1) forwards;
+  pointer-events: none;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+@keyframes pin-glyph-backspace {
+  0% { opacity: 1; transform: scale(1) rotate(0); }
+  45% { opacity: .7; transform: scale(.82) rotate(-5deg); }
+  100% { opacity: 0; flex-basis: 0; width: 0; margin-right: -5px; transform: scale(.45) rotate(-14deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-gate-glyph.is-exiting { animation: none; opacity: 0; }
+}
+
+
+/* PIN setup dialog: centered, compact, and using the same expressive glyph entry as the lock screen. */
+.app .pin-setup-backdrop {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+.app .pin-setup-backdrop .pin-setup-panel {
+  position: relative;
+  inset: auto;
+  width: min(100%, 400px);
+  max-height: calc(100% - 24px);
+  margin: 0;
+  padding: 26px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  border: 1px solid var(--md-outline-variant, var(--line)) !important;
+  border-radius: 28px !important;
+  background: var(--md-surface-container, var(--surface-content)) !important;
+  color: var(--md-on-surface, var(--ink));
+  box-shadow: 0 24px 72px rgba(0,0,0,.3) !important;
+  text-align: left;
+  animation: pin-setup-arrive 240ms var(--md-motion-spring-default-spatial, var(--ease-out)) both !important;
+}
+@keyframes pin-setup-arrive {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.app .pin-setup-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.app .pin-setup-heading-icon {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--md-primary-container, var(--accent-wash));
+  color: var(--md-on-primary-container, var(--accent));
+  font-size: 23px;
+}
+.app .pin-setup-heading > div:nth-child(2) { min-width: 0; flex: 1; }
+.app .pin-setup-heading h2 {
+  margin: 0;
+  color: var(--md-on-surface, var(--ink));
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+.app .pin-setup-heading p {
+  margin: 5px 0 0;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 12px;
+  line-height: 1.45;
+}
+.app .pin-setup-heading .icon-button {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  margin-left: auto;
+  border-radius: 50%;
+}
+.app .pin-setup-fields {
+  display: grid;
+  gap: 17px;
+  margin-top: 20px;
+}
+.app .pin-setup-glyph-field { display: grid; gap: 8px; min-width: 0; }
+.app .pin-setup-glyph-field .pin-field-label {
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+}
+.app .pin-setup-glyph-field .pin-gate-entry {
+  position: relative;
+  width: 100%;
+}
+.app .pin-setup-glyph-field .pin-gate-input { cursor: text; }
+.app .pin-setup-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 24px;
+}
+.app .pin-setup-actions button {
+  min-width: 92px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+}
+.app .pin-setup-actions .pin-setup-cancel {
+  border: 0;
+  background: transparent;
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .pin-setup-actions .confirm {
+  border: 0;
+  background: var(--md-primary, var(--accent));
+  color: var(--md-on-primary, white);
+  box-shadow: none;
+}
+.app .pin-setup-actions button:disabled { opacity: .45; }
+.app .pin-setup-error { margin: 14px 0 0; }
+@media (max-width: 480px) {
+  .app .pin-setup-backdrop { padding: 16px; }
+  .app .pin-setup-backdrop .pin-setup-panel { padding: 21px !important; border-radius: 24px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .pin-setup-backdrop .pin-setup-panel { animation: none !important; }
+}
+
+
+/* Expressive cookie mark and Material 3 dialog dismissal controls. */
+.app .pin-setup-heading-icon {
+  position: relative;
+  display: grid;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  color: var(--md-on-primary-container, var(--accent));
+}
+.app .pin-setup-cookie {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: pin-setup-cookie-spin 34s linear infinite;
+  transform-origin: center;
+}
+.app .pin-setup-cookie path {
+  fill: var(--md-primary-container, var(--accent-wash));
+}
+.app .pin-setup-heading-icon > .miru-symbol {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  font-size: 23px;
+  line-height: 1;
+}
+@keyframes pin-setup-cookie-spin { to { transform: rotate(360deg); } }
+.app .pin-setup-heading .pin-setup-close {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  place-items: center;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--md-surface-container-highest, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--muted));
+  box-shadow: none;
+  transition: background 180ms ease, color 180ms ease, transform 220ms var(--md-motion-spring-default-spatial, ease);
+}
+.app .pin-setup-heading .pin-setup-close .miru-symbol { font-size: 20px; }
+.app .pin-setup-heading .pin-setup-close:hover:not(:disabled) {
+  background: var(--md-secondary-container, var(--surface-hover));
+  color: var(--md-on-secondary-container, var(--ink));
+}
+.app .pin-setup-heading .pin-setup-close:active:not(:disabled) { transform: scale(.9); }
+.app .pin-setup-heading .pin-setup-close:focus-visible,
+.app .pin-setup-actions button:focus-visible {
+  outline: 2px solid var(--md-primary, var(--accent));
+  outline-offset: 3px;
+}
+.app .pin-setup-actions .pin-setup-cancel {
+  min-width: 84px;
+  border: 1px solid var(--md-outline, var(--line-strong));
+  background: transparent;
+  color: var(--md-primary, var(--accent));
+  font-weight: 550;
+  transition: background 160ms ease, transform 220ms var(--md-motion-spring-default-spatial, ease);
+}
+.app .pin-setup-actions .pin-setup-cancel:hover:not(:disabled) {
+  background: var(--md-primary, var(--accent));
+  color: var(--md-on-primary, white);
+}
+.app .pin-setup-actions .pin-setup-cancel:active:not(:disabled) { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) {
+  .app .pin-setup-cookie { animation: none; }
+  .app .pin-setup-heading .pin-setup-close,
+  .app .pin-setup-actions .pin-setup-cancel { transition: none; }
+}
+
+
+/* Downloads empty-state cookie mark */
+.app .downloads-empty > .downloads-empty-cookie {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 0 12px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--md-on-secondary-container, var(--ink));
+  font-size: inherit;
+  vertical-align: middle;
+}
+.app .downloads-empty-cookie > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: none;
+  transform-origin: center;
+}
+.app .downloads-empty-cookie > svg path {
+  fill: var(--md-secondary-container, var(--surface-high));
+}
+.app .downloads-empty-cookie > .miru-symbol {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  font-size: 26px;
+  line-height: 1;
+}
+@keyframes downloads-cookie-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .downloads-empty-cookie > svg { animation: none; }
+}
+
+/* Static SoftBurst backing for every removable tag. */
+.app .search-tag-remove,
+.app .blacklist-tag .search-tag-remove {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  background: transparent !important;
+}
+.app .search-tag-remove::before,
+.app .blacklist-tag .search-tag-remove::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  background: var(--md-secondary-container, var(--surface-high));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='white' d='M43 4.12C46.76 0 53.24 0 57 4.12C59.49 6.86 63.35 7.89 66.88 6.77C72.19 5.08 77.81 8.32 79 13.77C79.79 17.38 82.62 20.21 86.23 21C91.68 22.19 94.92 27.81 93.23 33.12C92.11 36.65 93.14 40.51 95.88 43C100 46.76 100 53.24 95.88 57C93.14 59.49 92.11 63.35 93.23 66.88C94.92 72.19 91.68 77.81 86.23 79C82.62 79.79 79.79 82.62 79 86.23C77.81 91.68 72.19 94.92 66.88 93.23C63.35 92.11 59.49 93.14 57 95.88C53.24 100 46.76 100 43 95.88C40.51 93.14 36.65 92.11 33.12 93.23C27.81 94.92 22.19 91.68 21 86.23C20.21 82.62 17.38 79.79 13.77 79C8.32 77.81 5.08 72.19 6.77 66.88C7.89 63.35 6.86 59.49 4.12 57C0 53.24 0 46.76 4.12 43C6.86 40.51 7.89 36.65 6.77 33.12C5.08 27.81 8.32 22.19 13.77 21C17.38 20.21 20.21 17.38 21 13.77C22.19 8.32 27.81 5.08 33.12 6.77C36.65 7.89 40.51 6.86 43 4.12Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='white' d='M43 4.12C46.76 0 53.24 0 57 4.12C59.49 6.86 63.35 7.89 66.88 6.77C72.19 5.08 77.81 8.32 79 13.77C79.79 17.38 82.62 20.21 86.23 21C91.68 22.19 94.92 27.81 93.23 33.12C92.11 36.65 93.14 40.51 95.88 43C100 46.76 100 53.24 95.88 57C93.14 59.49 92.11 63.35 93.23 66.88C94.92 72.19 91.68 77.81 86.23 79C82.62 79.79 79.79 82.62 79 86.23C77.81 91.68 72.19 94.92 66.88 93.23C63.35 92.11 59.49 93.14 57 95.88C53.24 100 46.76 100 43 95.88C40.51 93.14 36.65 92.11 33.12 93.23C27.81 94.92 22.19 91.68 21 86.23C20.21 82.62 17.38 79.79 13.77 79C8.32 77.81 5.08 72.19 6.77 66.88C7.89 63.35 6.86 59.49 4.12 57C0 53.24 0 46.76 4.12 43C6.86 40.51 7.89 36.65 6.77 33.12C5.08 27.81 8.32 22.19 13.77 21C17.38 20.21 20.21 17.38 21 13.77C22.19 8.32 27.81 5.08 33.12 6.77C36.65 7.89 40.51 6.86 43 4.12Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+.app .search-tag-remove > *,
+.app .blacklist-tag .search-tag-remove > * {
+  position: relative;
+  z-index: 1;
+}
+.app .search-tag:hover .search-tag-remove::before {
+  background: color-mix(in srgb, var(--md-on-primary, #fff) 18%, transparent);
+}
+
+/* Static SoftBurst backing for download history removal. */
+.app .downloads-remove {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  background: transparent !important;
+}
+.app .downloads-remove::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  background: var(--md-secondary-container, var(--surface-high));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='white' d='M43 4.12C46.76 0 53.24 0 57 4.12C59.49 6.86 63.35 7.89 66.88 6.77C72.19 5.08 77.81 8.32 79 13.77C79.79 17.38 82.62 20.21 86.23 21C91.68 22.19 94.92 27.81 93.23 33.12C92.11 36.65 93.14 40.51 95.88 43C100 46.76 100 53.24 95.88 57C93.14 59.49 92.11 63.35 93.23 66.88C94.92 72.19 91.68 77.81 86.23 79C82.62 79.79 79.79 82.62 79 86.23C77.81 91.68 72.19 94.92 66.88 93.23C63.35 92.11 59.49 93.14 57 95.88C53.24 100 46.76 100 43 95.88C40.51 93.14 36.65 92.11 33.12 93.23C27.81 94.92 22.19 91.68 21 86.23C20.21 82.62 17.38 79.79 13.77 79C8.32 77.81 5.08 72.19 6.77 66.88C7.89 63.35 6.86 59.49 4.12 57C0 53.24 0 46.76 4.12 43C6.86 40.51 7.89 36.65 6.77 33.12C5.08 27.81 8.32 22.19 13.77 21C17.38 20.21 20.21 17.38 21 13.77C22.19 8.32 27.81 5.08 33.12 6.77C36.65 7.89 40.51 6.86 43 4.12Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='white' d='M43 4.12C46.76 0 53.24 0 57 4.12C59.49 6.86 63.35 7.89 66.88 6.77C72.19 5.08 77.81 8.32 79 13.77C79.79 17.38 82.62 20.21 86.23 21C91.68 22.19 94.92 27.81 93.23 33.12C92.11 36.65 93.14 40.51 95.88 43C100 46.76 100 53.24 95.88 57C93.14 59.49 92.11 63.35 93.23 66.88C94.92 72.19 91.68 77.81 86.23 79C82.62 79.79 79.79 82.62 79 86.23C77.81 91.68 72.19 94.92 66.88 93.23C63.35 92.11 59.49 93.14 57 95.88C53.24 100 46.76 100 43 95.88C40.51 93.14 36.65 92.11 33.12 93.23C27.81 94.92 22.19 91.68 21 86.23C20.21 82.62 17.38 79.79 13.77 79C8.32 77.81 5.08 72.19 6.77 66.88C7.89 63.35 6.86 59.49 4.12 57C0 53.24 0 46.76 4.12 43C6.86 40.51 7.89 36.65 6.77 33.12C5.08 27.81 8.32 22.19 13.77 21C17.38 20.21 20.21 17.38 21 13.77C22.19 8.32 27.81 5.08 33.12 6.77C36.65 7.89 40.51 6.86 43 4.12Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+.app .downloads-remove > * {
+  position: relative;
+  z-index: 1;
+}
+.app .downloads-remove:hover::before {
+  background: var(--md-primary-container, var(--surface-high));
+}
+
+/* Static SoftBurst backing for search-history removal buttons. */
+.app .search-history .recent-search-remove {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.app .search-history .recent-search-remove::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--md-secondary-container, var(--surface-high));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='white' d='M43 4.12C46.76 0 53.24 0 57 4.12C59.49 6.86 63.35 7.89 66.88 6.77C72.19 5.08 77.81 8.32 79 13.77C79.79 17.38 82.62 20.21 86.23 21C91.68 22.19 94.92 27.81 93.23 33.12C92.11 36.65 93.14 40.51 95.88 43C100 46.76 100 53.24 95.88 57C93.14 59.49 92.11 63.35 93.23 66.88C94.92 72.19 91.68 77.81 86.23 79C82.62 79.79 79.79 82.62 79 86.23C77.81 91.68 72.19 94.92 66.88 93.23C63.35 92.11 59.49 93.14 57 95.88C53.24 100 46.76 100 43 95.88C40.51 93.14 36.65 92.11 33.12 93.23C27.81 94.92 22.19 91.68 21 86.23C20.21 82.62 17.38 79.79 13.77 79C8.32 77.81 5.08 72.19 6.77 66.88C7.89 63.35 6.86 59.49 4.12 57C0 53.24 0 46.76 4.12 43C6.86 40.51 7.89 36.65 6.77 33.12C5.08 27.81 8.32 22.19 13.77 21C17.38 20.21 20.21 17.38 21 13.77C22.19 8.32 27.81 5.08 33.12 6.77C36.65 7.89 40.51 6.86 43 4.12Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='white' d='M43 4.12C46.76 0 53.24 0 57 4.12C59.49 6.86 63.35 7.89 66.88 6.77C72.19 5.08 77.81 8.32 79 13.77C79.79 17.38 82.62 20.21 86.23 21C91.68 22.19 94.92 27.81 93.23 33.12C92.11 36.65 93.14 40.51 95.88 43C100 46.76 100 53.24 95.88 57C93.14 59.49 92.11 63.35 93.23 66.88C94.92 72.19 91.68 77.81 86.23 79C82.62 79.79 79.79 82.62 79 86.23C77.81 91.68 72.19 94.92 66.88 93.23C63.35 92.11 59.49 93.14 57 95.88C53.24 100 46.76 100 43 95.88C40.51 93.14 36.65 92.11 33.12 93.23C27.81 94.92 22.19 91.68 21 86.23C20.21 82.62 17.38 79.79 13.77 79C8.32 77.81 5.08 72.19 6.77 66.88C7.89 63.35 6.86 59.49 4.12 57C0 53.24 0 46.76 4.12 43C6.86 40.51 7.89 36.65 6.77 33.12C5.08 27.81 8.32 22.19 13.77 21C17.38 20.21 20.21 17.38 21 13.77C22.19 8.32 27.81 5.08 33.12 6.77C36.65 7.89 40.51 6.86 43 4.12Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+.app .search-history .recent-search-remove > * {
+  position: relative;
+  z-index: 1;
+}
+.app .search-history .recent-search-remove:hover {
+  background: transparent !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+}
+.app .search-history .recent-search-remove:hover::before {
+  background: var(--md-primary-container, var(--surface-high));
+}
+
+/* Gallery metadata: two bounded labels housed in the split SoftBurst shape. */
+.app .post-badges .post-badge-cookie {
+  position: relative;
+  display: block;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  overflow: visible;
+  color: var(--md-on-surface-variant, var(--muted));
+  pointer-events: none;
+}
+.app .post-badge-cookie > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.app .post-badge-cookie > svg path {
+  fill: color-mix(in srgb, var(--md-secondary-container, var(--surface-high)) 46%, var(--md-surface-container-highest, var(--surface-high)));
+}
+.app .post-badge-cookie > .post-badge-shelf {
+  position: absolute;
+  left: 12%;
+  display: block;
+  width: 76%;
+  max-width: 76%;
+  overflow: hidden;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 750;
+  font-variation-settings: "wght" 750, "wdth" 90;
+  line-height: 1;
+  letter-spacing: .015em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app .post-badge-cookie > .post-badge-resolution {
+  top: 25%;
+  transform: translateY(-50%);
+}
+.app .post-badge-cookie > .post-badge-media {
+  top: 75%;
+  transform: translateY(-50%);
+}
+
+
+/* Gallery hover actions: a compact filled heart on a softly turning SoftBurst. */
+.app .post-heart {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--md-on-primary-container, var(--ink));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app .post-heart::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--md-primary-container, var(--accent-wash));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M57.1 94.64C53.89 100 46.12 100 42.9 94.64C41.71 92.65 40.52 90.66 39.33 88.67C37.45 85.54 33.75 84.01 30.22 84.89C27.96 85.46 25.71 86.02 23.46 86.59C17.39 88.1 11.9 82.61 13.42 76.54C13.98 74.29 14.55 72.04 15.11 69.8C16 66.26 14.46 62.56 11.34 60.68C9.35 59.49 7.35 58.3 5.36 57.1C0 53.89 0 46.12 5.36 42.9C7.35 41.71 9.34 40.52 11.33 39.33C14.46 37.45 15.99 33.75 15.11 30.22C14.54 27.96 13.98 25.71 13.41 23.46C11.9 17.39 17.39 11.9 23.46 13.42C25.71 13.98 27.96 14.55 30.2 15.11C33.74 16 37.44 14.46 39.32 11.34C40.51 9.35 41.7 7.35 42.9 5.36C46.11 0 53.88 0 57.1 5.36C58.29 7.35 59.48 9.34 60.67 11.33C62.55 14.46 66.25 15.99 69.78 15.11C72.04 14.54 74.29 13.98 76.54 13.41C82.61 11.9 88.1 17.39 86.58 23.46C86.02 25.71 85.45 27.96 84.89 30.2C84 33.74 85.54 37.44 88.66 39.32C90.65 40.51 92.65 41.7 94.64 42.9C100 46.11 100 53.88 94.64 57.1C92.65 58.29 90.66 59.48 88.67 60.67C85.54 62.55 84.01 66.25 84.89 69.78C85.46 72.04 86.02 74.29 86.59 76.54C88.1 82.61 82.61 88.1 76.54 86.58C74.29 86.02 72.04 85.45 69.8 84.89C66.26 84 62.56 85.54 60.68 88.66C59.49 90.65 58.3 92.65 57.1 94.64Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M57.1 94.64C53.89 100 46.12 100 42.9 94.64C41.71 92.65 40.52 90.66 39.33 88.67C37.45 85.54 33.75 84.01 30.22 84.89C27.96 85.46 25.71 86.02 23.46 86.59C17.39 88.1 11.9 82.61 13.42 76.54C13.98 74.29 14.55 72.04 15.11 69.8C16 66.26 14.46 62.56 11.34 60.68C9.35 59.49 7.35 58.3 5.36 57.1C0 53.89 0 46.12 5.36 42.9C7.35 41.71 9.34 40.52 11.33 39.33C14.46 37.45 15.99 33.75 15.11 30.22C14.54 27.96 13.98 25.71 13.41 23.46C11.9 17.39 17.39 11.9 23.46 13.42C25.71 13.98 27.96 14.55 30.2 15.11C33.74 16 37.44 14.46 39.32 11.34C40.51 9.35 41.7 7.35 42.9 5.36C46.11 0 53.88 0 57.1 5.36C58.29 7.35 59.48 9.34 60.67 11.33C62.55 14.46 66.25 15.99 69.78 15.11C72.04 14.54 74.29 13.98 76.54 13.41C82.61 11.9 88.1 17.39 86.58 23.46C86.02 25.71 85.45 27.96 84.89 30.2C84 33.74 85.54 37.44 88.66 39.32C90.65 40.51 92.65 41.7 94.64 42.9C100 46.11 100 53.88 94.64 57.1C92.65 58.29 90.66 59.48 88.67 60.67C85.54 62.55 84.01 66.25 84.89 69.78C85.46 72.04 86.02 74.29 86.59 76.54C88.1 82.61 82.61 88.1 76.54 86.58C74.29 86.02 72.04 85.45 69.8 84.89C66.26 84 62.56 85.54 60.68 88.66C59.49 90.65 58.3 92.65 57.1 94.64Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: gallery-heart-cookie-spin 32s linear infinite;
+  pointer-events: none;
+}
+.app .post-heart > .miru-symbol {
+  position: relative;
+  z-index: 1;
+  font-size: 16px;
+  font-variation-settings: 'FILL' 1, 'wght' 700, 'GRAD' 0, 'opsz' 20;
+}
+.app .post-heart.saved {
+  color: var(--md-on-primary, #fff);
+}
+.app .post-heart.saved::before {
+  background: var(--md-primary, var(--accent));
+}
+.app .post-heart:hover {
+  background: transparent;
+  transform: translateY(0) scale(1.06);
+}
+.app .post-source {
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--muted));
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 650;
+  font-variation-settings: "wght" 650, "wdth" 92;
+  line-height: 1.1;
+  letter-spacing: .015em;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@keyframes gallery-heart-cookie-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .post-heart::before { animation: none; }
+}
+
+
+/* Keep every gallery metadata/action chip on one neutral Material surface. */
+.app .post-badge-cookie > svg path {
+  fill: var(--md-surface-container-highest, var(--surface-high));
+}
+.app .post-badge-cookie > .post-badge-shelf {
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .post-heart {
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .post-heart::before,
+.app .post-heart.saved::before {
+  background: var(--md-surface-container-highest, var(--surface-high));
+}
+.app .post-heart.saved {
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .post-source {
+  background: var(--md-surface-container-highest, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--muted));
 }

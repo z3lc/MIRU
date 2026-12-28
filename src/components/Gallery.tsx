@@ -30,9 +30,14 @@ function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, 
       <GalleryMedia post={post} src={imageFor(post)} alt={post.title || post.tags.slice(0, 5).join(", ")} />
       <div className="post-badges">
         {post.similarity != null && <span className="post-badge similarity-badge">{Math.round(post.similarity * 100)}% match</span>}
-        {getResolution(post) && <span className={`post-badge resolution-${getResolution(post)?.toLowerCase()}`}>{getResolution(post)}</span>}
         {saved.includes(identity) && <span className="post-badge saved-badge">Downloaded</span>}
-        <span className="post-badge media-badge">{getMediaBadge(post)}</span>
+        <span className="post-badge-cookie" aria-label={[getResolution(post) ?? "Unknown resolution", getMediaBadge(post)].join(" · ")} title={[getResolution(post) ?? "Unknown resolution", getMediaBadge(post)].join(" · ")}>
+          <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <path d="M79.6 50C79.96 50.12 80.33 50.23 80.69 50.35C83.74 51.31 86.57 52.83 89.05 54.85C95.42 60.02 98.88 67.97 98.35 76.16C98.35 76.17 98.35 76.19 98.35 76.21C97.48 89.59 86.37 100 72.96 100C57.65 100 42.35 100 27.04 100C13.63 100 2.52 89.59 1.65 76.21C1.65 76.19 1.65 76.17 1.65 76.16C1.12 67.97 4.58 60.02 10.95 54.85C13.43 52.83 16.26 51.31 19.31 50.35C19.67 50.23 20.04 50.12 20.4 50C20.04 49.88 19.67 49.77 19.31 49.65C16.26 48.69 13.43 47.17 10.95 45.15C4.58 39.98 1.12 32.03 1.65 23.84C1.65 23.83 1.65 23.81 1.65 23.79C2.52 10.41 13.63 0 27.04 0C42.35 0 57.65 0 72.96 0C86.37 0 97.48 10.41 98.35 23.79C98.35 23.81 98.35 23.83 98.35 23.84C98.88 32.03 95.42 39.98 89.05 45.15C86.57 47.17 83.74 48.69 80.69 49.65C80.33 49.77 79.96 49.88 79.6 50Z" />
+          </svg>
+          <span className="post-badge-shelf post-badge-resolution">{getResolution(post) ?? "—"}</span>
+          <span className="post-badge-shelf post-badge-media">{getMediaBadge(post)}</span>
+        </span>
       </div>
       {isWallpaperEngine && <span className="post-source post-source-overlay">Wallpaper Engine</span>}
     </button>

@@ -40,6 +40,7 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
                   <h2>Tag blacklist</h2>
 
                   <div className="blacklist-input">
+                    <label className="md-field md-field--filled"><span className="md-field__label">Tag to block</span>
                     <input
                       value={tagInput}
                       onChange={event => setTagInput(event.target.value)}
@@ -51,6 +52,7 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
                       }}
                       placeholder="Add a tag..."
                     />
+                    </label>
 
                     <button
                       disabled={!tagInput.trim()}

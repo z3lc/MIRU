@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import logoUrl from "../assets/logo.png";
+import logoUrl from "../assets/miru_logo.png";
 import type { BooruPost } from "./booru";
 import { useBooruSearch } from "./hooks/useBooruSearch";
 import { useSettings } from "./hooks/useSettings";
@@ -270,7 +270,7 @@ const warpUiMessage =
     className="logo"
     onClick={goHome}
   >
-    miru<span>.</span>
+    <img src={logoUrl} alt="MIRU" />
   </button>
 
 {!settingsOpen && !showDownloads && !showReverseImageSearch && (
@@ -311,10 +311,10 @@ const warpUiMessage =
 />
 
 {showDownloads ? (
-  <DownloadsPage downloads={downloads} setDownloads={setDownloads} />
+  <DownloadsPage downloads={downloads} setDownloads={setDownloads} settings={settings} />
 ) : settingsOpen ? (
   <SettingsLayout section={settingsSection} onSectionChange={setSettingsSection}>
-            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <AboutSettings logoUrl={logoUrl} />}{settingsSection === "updates" && <UpdateSettings />}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} wallpaperLayers={wallpaperLayers} activeWallpaperLayer={activeWallpaperLayer} />}{settingsSection === "sources" && <SourcesSettings availableSources={availableSources} booruConfigs={booruConfigs} settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
+            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <AboutSettings logoUrl={logoUrl} />}{settingsSection === "updates" && <UpdateSettings />}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} />}{settingsSection === "sources" && <SourcesSettings availableSources={availableSources} booruConfigs={booruConfigs} settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
   <>
     <div className="settings-page-heading">
       <span className="settings-eyebrow">CONNECT YOUR SERVICES</span>
@@ -445,7 +445,7 @@ function PinGateScreen({ gateState, gateError, checkPin, onUnlock }: { gateState
     return (
       <main className={gateClasses} data-theme={settings.theme} style={gateStyle}>{gateBackground}<div className="pin-gate">
         <section className="pin-gate-card">
-          <div className="pin-gate-brand">miru<span>.</span></div>
+          <img className="pin-gate-brand-image" src={logoUrl} alt="MIRU" />
           <h1>Secure storage unavailable</h1>
           <p>MIRU couldn't check its saved PIN, so the app has stayed locked.</p>
           <p className="security-error" role="alert">{gateError}</p>

@@ -1,5 +1,6 @@
 
 import { version } from "../../package.json";
+import logoUrl from "../../assets/miru_logo.png";
 import type { SearchTab } from "../hooks/useSearchTabs";
 
 type Props = {
@@ -43,7 +44,7 @@ export function NavigationDrawer({
         aria-label="Main navigation"
       >
         <div className="navigation-heading">
-          <span>miru<span className="navigation-dot">.</span></span>
+          <img className="navigation-brand-image" src={logoUrl} alt="MIRU" />
           <button onClick={onClose} aria-label="Close navigation"><span className="miru-symbol" aria-hidden="true">close</span></button>
         </div>
         <div className="navigation-label">LIBRARY</div>

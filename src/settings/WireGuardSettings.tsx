@@ -133,23 +133,6 @@ export function WireGuardSettings({
         </div>
       )}
 
-      <details className="wg-details">
-        <summary>
-          <span><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">help</span> How this works</span>
-          <span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">keyboard_arrow_down</span>
-        </summary>
-        <div className="wg-details-content">
-          <p>WireGuard runs inside MIRU using BoringTun. It does not create a system VPN interface or change routing for other apps.</p>
-          <dl>
-            <div><dt>Protocol</dt><dd>WireGuard · BoringTun userspace</dd></div>
-            <div><dt>Traffic</dt><dd>MIRU requests only</dd></div>
-            <div><dt>DNS</dt><dd>App traffic through tunnel; endpoint lookup before connect</dd></div>
-            <div><dt>When the tunnel drops</dt><dd>Requests fail rather than falling back to your normal connection</dd></div>
-            <div><dt>iOS</dt><dd>Reconnects when MIRU returns to the foreground</dd></div>
-          </dl>
-        </div>
-      </details>
-
       {status.configured && (
         <div className="wg-danger-zone">
           <div>

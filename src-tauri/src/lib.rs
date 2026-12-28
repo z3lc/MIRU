@@ -123,28 +123,10 @@ fn inspect_legacy_local_storage() -> Result<Value, String> {
 mod provider_rate_limit_tests {
     use super::*;
     #[test]
-    fn sankaku_boards_share_a_conservative_request_lane() {
-        let sankaku = booru_config::load("Sankaku Complex", None).unwrap();
-        let idol = booru_config::load("Idol Complex", None).unwrap();
-        assert_ne!(sankaku.base_url, idol.base_url);
-        assert_eq!(provider_rate_limit_key(&sankaku), provider_rate_limit_key(&idol));
-        assert_eq!(provider_request_key(&sankaku), sankaku.base_url.to_ascii_lowercase());
-        assert_eq!(provider_request_key(&idol), idol.base_url.to_ascii_lowercase());
-        assert_eq!(provider_min_interval_ms(&sankaku), sankaku.rate_limit_ms);
-        assert_eq!(provider_min_interval_ms(&idol), idol.rate_limit_ms);
-    }
-    #[test]
     fn retry_after_header_is_parsed() {
         let mut headers = reqwest::header::HeaderMap::new();
         headers.insert(reqwest::header::RETRY_AFTER, "45".parse().unwrap());
         assert_eq!(retry_after_seconds(&headers), Some(45));
-    }
-    #[test]
-    fn sankaku_reset_header_is_parsed_as_unix_time() {
-        let mut headers = reqwest::header::HeaderMap::new();
-        let reset = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() + 90;
-        headers.insert("x-ratelimit-reset", reset.to_string().parse().unwrap());
-        assert_eq!(retry_after_seconds(&headers), Some(90));
     }
 }
 
@@ -494,7 +476,7 @@ let preview_url = absolute_url(preview_url);
 
 let url_file_type = media_extension(&image_url);
 
-let file_type = if matches!(adapter, "anime_pictures" | "sankaku") {
+let file_type = if adapter == "anime_pictures" {
     // These adapters currently expose preview media in search results. Keep the
     // advertised extension aligned with the AVIF bytes rather than the original file.
     url_file_type
@@ -511,7 +493,7 @@ let file_type = if matches!(adapter, "anime_pictures" | "sankaku") {
         source_id: if provider_id.is_empty() { None } else { Some(provider_id.clone()) },
         source: source.to_string(),
         title: None,
-        post_url: if source == "Wallhaven" || adapter == "wallhaven" { format!("{}/w/{}", base, provider_id) } else if adapter == "anime_pictures" { format!("https://anime-pictures.net/posts/{}", provider_id) } else if adapter == "philomena" { format!("{}/images/{}", base, provider_id) } else if adapter == "booru_on_rails" { format!("{}/posts/{}", base, provider_id) } else if adapter == "sankaku" && source == "Sankaku Complex" { format!("https://sankaku.app/posts/{}", provider_id) } else if adapter == "sankaku" && source == "Idol Complex" { format!("https://www.idolcomplex.com/posts/{}", provider_id) } else { post_url(source, base, id, adapter) },
+        post_url: if source == "Wallhaven" || adapter == "wallhaven" { format!("{}/w/{}", base, provider_id) } else if adapter == "anime_pictures" { format!("https://anime-pictures.net/posts/{}", provider_id) } else if adapter == "philomena" { format!("{}/images/{}", base, provider_id) } else if adapter == "booru_on_rails" { format!("{}/posts/{}", base, provider_id) } else { post_url(source, base, id, adapter) },
         image_url: image_url.clone(),
         sample_url: if sample_url.is_empty() { image_url.clone() } else { sample_url },
         preview_url: if preview_url.is_empty() { image_url.clone() } else { preview_url },
@@ -657,17 +639,25 @@ fn trace_duplicate_posts(_: &str, _: &str, _: &str, _: u32, _: &[BooruPost]) {}
 
 fn normalize_tag_query(input: &str) -> String {
     let mut seen = std::collections::HashSet::new();
-
-    input
-        .split(|c: char| c.is_whitespace() || c == ',')
-        .map(str::trim)
-        .filter(|tag| !tag.is_empty())
-        .filter(|tag| seen.insert(tag.to_string()))
-        .collect::<Vec<_>>()
-        .join(" ")
+    let mut tokens = Vec::new();
+    let mut token = String::new();
+    let mut quote = false;
+    for character in input.chars() {
+        if character == '"' {
+            quote = !quote;
+            token.push(character);
+        } else if !quote && (character.is_whitespace() || character == ',') {
+            if !token.is_empty() {
+                if seen.insert(token.to_lowercase()) { tokens.push(std::mem::take(&mut token)); }
+                else { token.clear(); }
+            }
+        } else {
+            token.push(character);
+        }
+    }
+    if !token.is_empty() && seen.insert(token.to_lowercase()) { tokens.push(token); }
+    tokens.join(" ")
 }
-
-
 
 #[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -702,17 +692,11 @@ async fn count_tag_query(client: &Client, config: &booru_config::BooruConfig, so
         "booru_on_rails" => client.get(format!("{base}/api/v3/search/posts")).query(&[
             ("q", tags), ("per_page", "1"), ("page", "1"),
         ]),
-        "sankaku" => client.get(format!("{base}/tags")).query(&[("name", tags), ("limit", "1")]),
         "anime_pictures" => client.get(format!("{base}/api/v3/posts")).query(&[
             ("search_tag", tags), ("page", "0"), ("posts_per_page", "1"), ("lang", "en"), ("ldate", "0"),
         ]),
         _ => return None,
     };
-    if config.adapter == "sankaku" {
-        request = request.header("api-version", "2")
-            .header("client-type", "non-premium")
-            .header("platform", "web-app");
-    }
     if config.adapter == "gelbooru" && config.auth == "query" {
         // Counts use the same secure credentials as ordinary DAPI searches.
         if let Ok(credentials) = load_source_credentials(source) {
@@ -759,8 +743,6 @@ async fn count_tag_query(client: &Client, config: &booru_config::BooruConfig, so
             .and_then(|payload| payload.get("total").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))),
         "anime_pictures" => response.json::<Value>().await.ok()
             .and_then(|payload| payload.get("posts_count").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))),
-        "sankaku" => response.json::<Value>().await.ok()
-            .and_then(|payload| payload.as_array().and_then(|entries| entries.first()).and_then(|entry| entry.get("post_count").and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok())))),
         "moebooru" | "gelbooru" => response.text().await.ok().and_then(|body| {
             let root_start = body.find("<posts")?;
             let root_end = body[root_start..].find('>')? + root_start;
@@ -875,7 +857,7 @@ async fn autocomplete_tags(
         Ok(config) => config,
         Err(_) => return Ok(Vec::new()),
     };
-    if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "philomena" | "booru_on_rails" | "sankaku" | "anime_pictures") && source != "Wallpaper Engine" {
+    if !config.capabilities.iter().any(|capability| capability == "Tag Autocomplete") {
         return Ok(Vec::new());
     }
     let credentials = if config.credentials.is_empty() {
@@ -915,33 +897,6 @@ async fn autocomplete_tags(
         // The public Anime-Pictures API currently exposes tag listing but no confirmed
         // prefix-search endpoint. Keep search counts working without inventing suggestions.
         return Ok(Vec::new());
-    } else if config.adapter == "sankaku" {
-        let response = client.get(format!("{base}/tags"))
-            .query(&[("name", query.as_str()), ("limit", "10")])
-            .header("api-version", "2")
-            .header("client-type", "non-premium")
-            .header("platform", "web-app")
-            .header(reqwest::header::ACCEPT, "application/json")
-            .send().await
-            .map_err(|error| format!("{} tag autocomplete request failed: {error}", source))?;
-        if response.status().as_u16() == 429 {
-            let delay = provider_rate_limit_delay(&provider_key, retry_after_seconds(response.headers())).await;
-            set_provider_cooldown(&provider_key, std::time::Duration::from_secs(delay)).await;
-            log::warn!("[MIRU rate limit] source={} group={} cooldown={}s endpoint=autocomplete", source, provider_key, delay);
-            return Err(format!("{} is rate limited. MIRU will pause this API family for {} seconds.", source, delay));
-        }
-        let response = response.error_for_status()
-            .map_err(|error| format!("{} tag autocomplete returned an error: {error}", source))?;
-        let entries: Value = response.json().await
-            .map_err(|error| format!("Could not read {} tag suggestions: {error}", source))?;
-        for entry in entries.as_array().into_iter().flatten() {
-            let name = first_string(entry, &["tagName", "name_en", "name"]).trim().to_string();
-            if name.is_empty() { continue; }
-            let count = ["post_count", "count"].iter().find_map(|key| entry.get(*key)
-                .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok())));
-            suggestions.push(TagSuggestion { name, category: None, count });
-            if suggestions.len() == 10 { break; }
-        }
     } else if config.adapter == "philomena" || config.adapter == "booru_on_rails" {
         let pattern = format!("{query}*");
         let endpoint = if config.adapter == "philomena" { "/api/v1/json/search/tags" } else { "/api/v3/search/tags" };
@@ -1155,9 +1110,7 @@ async fn autocomplete_tags(
 
 
 fn provider_rate_limit_key(config: &booru_config::BooruConfig) -> String {
-    // Separate API hosts, but one conservative lane for the Sankaku family.
-    if config.adapter == "sankaku" { "sankaku-family".into() }
-    else { config.base_url.to_ascii_lowercase() }
+    config.base_url.to_ascii_lowercase()
 }
 
 fn provider_request_key(config: &booru_config::BooruConfig) -> String {
@@ -1174,14 +1127,7 @@ fn retry_after_seconds(headers: &reqwest::header::HeaderMap) -> Option<u64> {
         .and_then(|value| value.trim().parse::<u64>().ok()) {
         return Some(seconds.clamp(1, 900));
     }
-    // Sankaku clients have observed X-RateLimit-Reset as a Unix timestamp.
-    let reset = headers.get("x-ratelimit-reset")
-        .or_else(|| headers.get("x-rate-limit-reset"))
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.trim().parse::<u64>().ok())?;
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs();
-    let reset_seconds = if reset > 1_000_000_000_000 { reset / 1000 } else { reset };
-    Some(reset_seconds.saturating_sub(now).clamp(1, 900))
+    None
 }
 
 fn provider_rate_limit_strikes() -> &'static tokio::sync::Mutex<std::collections::HashMap<String, u32>> {
@@ -1274,26 +1220,7 @@ async fn fetch_source(
     if source == "Gelbooru" && (credentials["userId"].as_str().unwrap_or("").is_empty() || credentials["apiKey"].as_str().unwrap_or("").is_empty()) {
         return Err("Gelbooru requires a User ID and API key. Configure them in Sources.".into());
     }
-    static SANKAKU_CURSOR_CACHE: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, std::collections::HashMap<u32, String>>>> = std::sync::OnceLock::new();
-    let sankaku_cursors = SANKAKU_CURSOR_CACHE.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
-    let cursor_key = format!("{source}:{provider_tags}");
-    let mut params = adapter.query_params(&provider_tags, page, &options, nsfw);
-    if adapter.is_sankaku() {
-        if page == 1 {
-            sankaku_cursors.lock().await.remove(&cursor_key);
-        } else {
-            // The unified search coordinator always advances cursor providers in
-            // order. Never recursively replay pages here: a missing token means
-            // the session is stale and must be rebuilt from page 1 by the caller.
-            let cursor = sankaku_cursors.lock().await.get(&cursor_key)
-                .and_then(|pages| pages.get(&page).cloned())
-                .ok_or_else(|| format!(
-                    "{}'s cursor expired or is unavailable for page {}. Restart this search from page 1.",
-                    source, page
-                ))?;
-            params.push(("next".into(), cursor));
-        }
-    }
+    let params = adapter.query_params(&provider_tags, page, &options, nsfw);
 
     let mut request = client
         .get(&url)
@@ -1306,11 +1233,6 @@ async fn fetch_source(
             reqwest::header::ACCEPT,
             "application/json, text/javascript, */*; q=0.01",
         );
-    if adapter.is_sankaku() {
-        request = request.header("api-version", "2")
-            .header("client-type", "non-premium")
-            .header("platform", "web-app");
-    }
 
     if config.auth == "moebooru" {
         let username = credentials["username"].as_str().unwrap_or("");
@@ -1345,16 +1267,34 @@ async fn fetch_source(
     let request_key = provider_request_key(&config);
     let provider_lock = provider_request_lock(&request_key).await;
     let _provider_guard = provider_lock.lock().await;
-    // Keep normal request pacing independent per API host, while applying
-    // rate-limit cooldowns across the related Sankaku family.
+    // Keep request pacing and rate-limit cooldowns scoped to each API host.
     pace_provider(&request_key, provider_min_interval_ms(&config), &provider_key).await;
     static REQUESTS: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
     let permits = REQUESTS.get_or_init(|| tokio::sync::Semaphore::new(4));
     let _permit = permits.acquire().await.map_err(|_| "Provider request queue is unavailable.".to_string())?;
-    let response = request
-        .send()
-        .await
-        .map_err(|_| "Could not reach the provider. Check your network connection.".to_string())?;
+    let retry_request = request.try_clone();
+    let response = match request.send().await {
+        Ok(response) if response.status().is_server_error()
+            && !(source == "e621" && response.status().as_u16() == 503) =>
+        {
+            log::warn!("[MIRU retry] source={} transient HTTP {}; retrying once", source, response.status());
+            tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+            match retry_request {
+                Some(retry) => retry.send().await
+                    .map_err(|_| format!("{source}: provider retry failed. Check your network connection."))?,
+                None => response,
+            }
+        }
+        Ok(response) => response,
+        Err(_) => {
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            match retry_request {
+                Some(retry) => retry.send().await
+                    .map_err(|_| format!("{source}: could not reach the provider after one retry."))?,
+                None => return Err("Could not reach the provider. Check your network connection.".into()),
+            }
+        }
+    };
 
     if !response.status().is_success() {
         let status = response.status();
@@ -1404,23 +1344,6 @@ async fn fetch_source(
         return Err("Provider reported an API search error.".into());
     }
 
-    let cursor_has_more = if adapter.is_sankaku() {
-        let next = data.get("meta").and_then(|meta| meta.get("next")).and_then(Value::as_str).filter(|token| !token.trim().is_empty()).map(str::to_string);
-        let mut cursors = sankaku_cursors.lock().await;
-        if !cursors.contains_key(&cursor_key) && cursors.len() >= 32 {
-            if let Some(oldest_key) = cursors.keys().next().cloned() {
-                cursors.remove(&oldest_key);
-            }
-        }
-        let pages = cursors.entry(cursor_key.clone()).or_default();
-        pages.retain(|cursor_page, _| *cursor_page <= page && *cursor_page > page.saturating_sub(20));
-        if let Some(token) = next.as_ref() {
-            pages.insert(page.saturating_add(1), token.clone());
-        } else {
-            pages.remove(&page.saturating_add(1));
-        }
-        next.is_some()
-    } else { false };
     let posts = if adapter.is_bing() { data.get("images").and_then(Value::as_array).cloned().unwrap_or_default() } else { extract_posts(data.clone()) };
     trace_raw_duplicate_ids("raw-api", source, tags, page, &posts);
 
@@ -1439,7 +1362,12 @@ async fn fetch_source(
         })
         .collect();
     trace_duplicate_posts("normalized-provider-results", source, tags, page, &normalized_posts);
-    let pagination = adapter.pagination(&data, header_total_count, normalized_posts.len(), page, cursor_has_more);
+    let pagination = adapter.pagination(&data, header_total_count, posts.len(), normalized_posts.len(), page);
+    #[cfg(debug_assertions)]
+    eprintln!(
+        "[MIRU pagination] source={} page={} raw={} normalized={} page_size={} has_more={}",
+        source, page, posts.len(), normalized_posts.len(), config.page_size, pagination.has_more
+    );
 
     Ok(ProviderSearch {
         posts: normalized_posts,
@@ -1520,12 +1448,37 @@ fn derive_app_pin(pin: &str, salt: &[u8]) -> [u8; 32] {
 }
 
 #[tauri::command]
-fn app_pin_status() -> Result<bool, String> {
-    match app_pin_entry()?.get_password() {
-        Ok(_) => Ok(true),
-        Err(keyring::Error::NoEntry) => Ok(false),
-        Err(error) => Err(format!("Could not check app PIN: {error}")),
-    }
+async fn app_pin_status() -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        #[cfg(target_os = "linux")]
+        {
+            use dbus_secret_service::{EncryptionType, SecretService};
+
+            // Explicitly ask Secret Service to unlock its default (Login) collection.
+            // Bound the prompt so a missing desktop prompter cannot hang MIRU forever.
+            let service = SecretService::connect_with_max_prompt_timeout(
+                EncryptionType::Plain,
+                120,
+            )
+            .map_err(|error| format!("Could not connect to Linux secure storage: {error}"))?;
+            let login_collection = service
+                .get_default_collection()
+                .map_err(|error| format!("Could not access the Login keyring: {error}"))?;
+            login_collection
+                .ensure_unlocked()
+                .map_err(|error| format!(
+                    "The Linux Login keyring could not be unlocked. Unlock it and try again: {error}"
+                ))?;
+        }
+
+        match app_pin_entry()?.get_password() {
+            Ok(_) => Ok(true),
+            Err(keyring::Error::NoEntry) => Ok(false),
+            Err(error) => Err(format!("Could not check app PIN: {error}")),
+        }
+    })
+    .await
+    .map_err(|error| format!("Could not check app PIN: {error}"))?
 }
 
 #[tauri::command]
@@ -1677,9 +1630,6 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
         "anime_pictures" => {
             request = request.query(&[("posts_per_page", "1"), ("page", "0"), ("lang", "en"), ("ldate", "0")]);
         }
-        "sankaku" => {
-            request = request.query(&[("limit", "1"), ("page", "1"), ("lang", "en"), ("default_threshold", "1"), ("hide_posts_in_books", "in-larger-tags")]);
-        }
         "gelbooru" => {
             request = request.query(&[
                 ("page", "dapi"), ("s", "post"), ("q", "index"),
@@ -1716,11 +1666,6 @@ async fn source_test_connection(app: AppHandle, source: String, credentials: Val
     if config.adapter == "wallhaven" {
         let api_key = credentials["apiKey"].as_str().unwrap_or("");
         if !api_key.is_empty() { request = request.query(&[("apikey", api_key)]); }
-    }
-    if config.adapter == "sankaku" {
-        request = request.header("api-version", "2")
-            .header("client-type", "non-premium")
-            .header("platform", "web-app");
     }
     if config.referer {
         request = request.header(reqwest::header::REFERER, format!("{}/", config.base_url));
@@ -1895,8 +1840,7 @@ async fn search_boorus(
 ) -> SearchResult {
     let tags = normalize_tag_query(&tags).replace("profile:", "user:");
     let page = page.max(1);
-    // Sankaku uses ephemeral cursor tokens. Avoid disk cache hits that cannot restore those tokens.
-    let cache_enabled = cache_size_mb > 0 && !matches!(source.as_str(), "All" | "Sankaku Complex" | "Idol Complex");
+    let cache_enabled = cache_size_mb > 0 && source != "All";
     let cache_dir = app.path().app_cache_dir().ok();
     let booru_config_dir = app.path().app_config_dir().ok().map(|path| { let directory = path.join("boorus"); let _ = std::fs::create_dir_all(&directory); directory });
 
@@ -1914,6 +1858,16 @@ async fn search_boorus(
             cache_options.entry("__booru_registry".into()).or_default().insert("fingerprint".into(), serialized);
         }
     }
+    // Cache identity changes when credentials change, without persisting the secrets.
+    let mut credential_hasher = std::collections::hash_map::DefaultHasher::new();
+    if source != "All" {
+        if let Ok(credentials) = load_source_credentials(&source) {
+            serde_json::to_string(&credentials).unwrap_or_default().hash(&mut credential_hasher);
+        }
+    }
+    cache_options.entry("__credential_revision".into()).or_default()
+        .insert("fingerprint".into(), format!("{:016x}", credential_hasher.finish()));
+
     let search_key = cache_filename(&source, &tags, page, &cache_options, nsfw);
 
     let search_lock = match manager.search_lock(&search_key) {
@@ -2650,6 +2604,15 @@ pub fn run() {
 #[cfg(test)]
 mod source_tests {
     use super::*;
+
+    #[test]
+    fn query_normalization_preserves_quoted_phrases_and_deduplicates_tokens() {
+        assert_eq!(
+            normalize_tag_query(r#"cat, CAT description:"two words, here" score:>50"#),
+            r#"cat description:"two words, here" score:>50"#
+        );
+    }
+
     
     #[test]
     fn parses_iqdb_matches_and_ignores_unsupported_sources() {

@@ -15,16 +15,16 @@ export function PhotoPrismSettings({settings,status,password,message,updateSetti
         </span>
       </div>
       <div className="photoprism-fields">
-        <label className="wallpaper-label photoprism-url-field">
-          Server URL
+        <label className="wallpaper-label photoprism-url-field md-field md-field--filled">
+          <span className="md-field__label">Server URL</span>
           <input className="wallpaper-url-input" value={settings.photoPrismUrl} onChange={event => { updateSettings({ photoPrismUrl: event.target.value }); resetStatus(); }} placeholder="https://photos.example.com" spellCheck={false} />
         </label>
-        <label className="wallpaper-label">
-          Username
+        <label className="wallpaper-label md-field md-field--filled">
+          <span className="md-field__label">Username</span>
           <input className="wallpaper-url-input" value={settings.photoPrismUsername} onChange={event => { updateSettings({ photoPrismUsername: event.target.value }); resetStatus(); }} placeholder="admin" autoComplete="username" />
         </label>
-        <label className="wallpaper-label">
-          App password
+        <label className="wallpaper-label md-field md-field--filled">
+          <span className="md-field__label">App password</span>
           <input className="wallpaper-url-input" type="password" value={password} onChange={event => { setPassword(event.target.value); resetStatus(); setPasswordSaved(false); }} placeholder="App password" autoComplete="new-password" />
         </label>
       </div>

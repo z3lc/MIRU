@@ -4,13 +4,39 @@ import { postKey } from "../lib/media";
 import { isIos } from "../lib/platform";
 import type { Settings } from "../types/settings";
 
+function countSearchTags(query: string): number {
+  const tokens: string[] = [];
+  let token = "";
+  let quoted = false;
+  for (const character of query) {
+    if (character === '"') {
+      quoted = !quoted;
+      token += character;
+    } else if (!quoted && (character === "," || /\s/.test(character))) {
+      if (token) tokens.push(token);
+      token = "";
+    } else {
+      token += character;
+    }
+  }
+  if (token) tokens.push(token);
+  const meta = new Set(["score", "rating", "order", "user", "profile", "id", "source", "width", "height", "mpixels", "date", "filetype", "md5", "parent", "pool", "fav", "status", "duration", "ratio", "limit", "page"]);
+  return tokens.filter(value => {
+    const normalized = value.replace(/^[~-]/, "");
+    const separator = normalized.indexOf(":");
+    return separator < 0 || !meta.has(normalized.slice(0, separator).toLowerCase());
+  }).length;
+}
+
 function readStored<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; }
   catch { return fallback; }
 }
 const MAX_CACHED_SEARCH_VIEWS = 3;
 const VIRTUAL_PAGE_SIZE = 60;
+const TBIB_API_PAGE_SIZE = 100;
 const MAX_SESSION_PAGES = 50;
+const MAX_EMPTY_PROVIDER_PAGES = 20;
 type ProviderBuffer = {
   source: string;
   query: string;
@@ -19,6 +45,7 @@ type ProviderBuffer = {
   exhausted: boolean;
   failed: boolean;
   emptyPages: number;
+  skipRawPosts: number;
   errors: string[];
 };
 type VirtualPage = { posts: BooruPost[]; errors: string[]; pagination: SearchPagination };
@@ -91,7 +118,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
   const lastCountedQuery = useRef("");
   const activeQueries = showForYou ? Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s) : showFollowing ? followedArtists.map(artist => `artist:${artist}`) : [submittedQuery.trim()];
   const recommendationQueries = useMemo(() => Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([search]) => search), [searchCounts]);
-  const hasUserSearch = !showFollowing && !showForYou && /(?:^|\s)(?:user|profile):[^\s]+/i.test(submittedQuery.trim());
+  const hasUserSearch = !showFollowing && !showForYou && /(?:^|[\s,])(?:user|profile):[^\s,]+/i.test(submittedQuery.trim());
   const manuallySelectedSources = source === "All" ? availableSources.filter(name => settings.sources[name]) : source.split("|").filter(name => availableSources.includes(name) && settings.sources[name]);
   const selectedSources = hasUserSearch
     ? (manuallySelectedSources.includes("Danbooru") ? ["Danbooru"] : [])
@@ -100,7 +127,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     const clean = value.trim();
     setShowForYou(false);
     setShowFollowing(false);
-    const tagCount = clean ? clean.split(/[\s,]+/).filter(Boolean).length : 0;
+    const tagCount = countSearchTags(clean);
     if (selectedSources.length === 1 && selectedSources[0] === "Danbooru" && tagCount > 2) { setValidationMessage("Danbooru only supports searches with 2 or fewer tags."); return; }
     const key = `${source}\u0000${clean}`;
     if (key === lastSubmission.current && page === 1 && !loading && errors.length === 0) return;
@@ -265,6 +292,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     }
     const target = Math.min(MAX_SESSION_PAGES, Math.max(1, pagination.totalPages ? Math.min(requested, pagination.totalPages) : requested));
     if (target === page || loading || navigationLock.current) return;
+    if (import.meta.env.DEV) console.warn("[MIRU pagination] navigate", { from: page, requested, target });
     navigationLock.current = true;
     setLoading(true);
     setPage(target); setSearchRevision(revision => revision + 1);
@@ -277,8 +305,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       restoreTargetPage.current = null;
-      const tagCount = !showFollowing && !showForYou && submittedQuery.trim()
-        ? submittedQuery.trim().split(/[\s,]+/).filter(Boolean).length : 0;
+      const tagCount = !showFollowing && !showForYou ? countSearchTags(submittedQuery.trim()) : 0;
       const invalidDanbooru = selectedSources.length === 1 && selectedSources[0] === "Danbooru" && tagCount > 2;
       const sourcesToSearch = selectedSources.filter(name => !(name === "Danbooru" && tagCount > 2));
       const taskSpecs = sourcesToSearch.flatMap(name => activeQueries.map(search => ({ name, search })));
@@ -296,7 +323,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
         session = {
           providers: taskSpecs.map(({ name, search }) => ({
             source: name, query: search, nextPage: 1, buffer: [],
-            exhausted: false, failed: false, emptyPages: 0, errors: [],
+            exhausted: false, failed: false, emptyPages: 0, skipRawPosts: 0, errors: [],
           })),
           seen: new Set<string>(),
           pages: new Map<number, VirtualPage>(),
@@ -306,6 +333,23 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
         setBounded(sessionCache.current, identity, session, MAX_CACHED_SEARCH_VIEWS);
       } else {
         setBounded(sessionCache.current, identity, session, MAX_CACHED_SEARCH_VIEWS);
+      }
+      // TBIB supports stable offset pagination. When it is the sole selected
+      // source, seek directly to the API page containing the requested gallery
+      // page instead of fetching every preceding virtual page. Reset the single
+      // provider's transient buffer when seeking to an uncached page.
+      if (session.providers.length === 1 && session.providers[0].source === "TBIB" && !session.pages.has(page)) {
+        const provider = session.providers[0];
+        const rawOffset = (page - 1) * VIRTUAL_PAGE_SIZE;
+        provider.nextPage = Math.floor(rawOffset / TBIB_API_PAGE_SIZE) + 1;
+        provider.buffer = [];
+        provider.exhausted = false;
+        provider.failed = false;
+        provider.emptyPages = 0;
+        provider.skipRawPosts = rawOffset % TBIB_API_PAGE_SIZE;
+        provider.errors = [];
+        session.seen.clear();
+        session.nextVirtualPage = page;
       }
 
       const publishPage = (virtualPage: number, pageState: VirtualPage, final: boolean) => {
@@ -326,6 +370,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
           errors: [],
           pagination: emptyPagination(virtualPage),
         };
+        const sourceCounts = new Map<string, number>();
         let rotation = (virtualPage - 1) % Math.max(1, session!.providers.length);
 
         const drainBuffers = () => {
@@ -338,11 +383,15 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
               const post = provider.buffer.shift();
               if (!post) continue;
               pageState.posts.push(post);
+              sourceCounts.set(provider.source, (sourceCounts.get(provider.source) ?? 0) + 1);
               // High-confidence, high-quality providers may contribute a second
               // result in this round; every available provider still gets a turn.
               if (providerContributionWeight(post, provider.query) === 2 && pageState.posts.length < VIRTUAL_PAGE_SIZE) {
                 const bonus = provider.buffer.shift();
-                if (bonus) pageState.posts.push(bonus);
+                if (bonus) {
+                  pageState.posts.push(bonus);
+                  sourceCounts.set(provider.source, (sourceCounts.get(provider.source) ?? 0) + 1);
+                }
               }
               progressed = true;
             }
@@ -374,20 +423,40 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
               } else {
                 const blacklist = new Set(settings.blacklistedTags.map(tag => tag.toLowerCase()));
                 let accepted = 0;
+                let ratingFiltered = 0;
+                let blacklistFiltered = 0;
+                let duplicateFiltered = 0;
                 for (const post of result.posts) {
-                  if (!settings.nsfw && !["g", "s", "safe"].includes(post.rating?.toLowerCase())) continue;
-                  if (post.tags.some(tag => blacklist.has(tag.toLowerCase()))) continue;
+                  if (provider.skipRawPosts > 0) {
+                    provider.skipRawPosts--;
+                    continue;
+                  }
+                  if (!settings.nsfw && !["g", "s", "safe"].includes(post.rating?.toLowerCase())) {
+                    ratingFiltered++;
+                    continue;
+                  }
+                  if (post.tags.some(tag => blacklist.has(tag.toLowerCase()))) {
+                    blacklistFiltered++;
+                    continue;
+                  }
                   const key = postKey(post);
-                  if (session!.seen.has(key)) continue;
+                  if (session!.seen.has(key)) {
+                    duplicateFiltered++;
+                    continue;
+                  }
                   session!.seen.add(key);
                   provider.buffer.push(post);
                   accepted++;
                 }
+                if (import.meta.env.DEV) console.debug("[MIRU search diagnostics]", {
+                  source: provider.source, page: providerPage, normalized: result.posts.length,
+                  ratingFiltered, blacklistFiltered, duplicateFiltered, accepted,
+                  hasMore: result.pagination.hasMore,
+                });
                 provider.emptyPages = accepted === 0 ? provider.emptyPages + 1 : 0;
-                provider.exhausted = !result.pagination.hasMore || provider.emptyPages >= 3;
-                if (provider.emptyPages >= 3 && result.pagination.hasMore) {
-                  provider.failed = true;
-                  provider.errors.push(`${provider.source}: stopped after three consecutive pages without new eligible results.`);
+                provider.exhausted = !result.pagination.hasMore || provider.emptyPages >= MAX_EMPTY_PROVIDER_PAGES;
+                if (provider.emptyPages >= MAX_EMPTY_PROVIDER_PAGES && result.pagination.hasMore) {
+                  provider.errors.push(`${provider.source}: stopped scanning after ${MAX_EMPTY_PROVIDER_PAGES} pages without new eligible results (filtered or duplicate results).`);
                 }
               }
             } catch (error) {
@@ -461,6 +530,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
           }
         }
 
+        if (import.meta.env.DEV) console.warn("[MIRU gallery composition]", { virtualPage, posts: pageState.posts.length, bySource: Object.fromEntries(sourceCounts), remainingBuffers: Object.fromEntries(session!.providers.map(provider => [provider.source, provider.buffer.length])), providers: session!.providers.map(provider => ({ source: provider.source, exhausted: provider.exhausted, failed: provider.failed, nextApiPage: provider.nextPage })) });
         pageState.pagination = {
           page: virtualPage,
           ...(!providersHaveMore && !hasFailedProvider ? { totalPages: virtualPage } : {}),
@@ -476,9 +546,11 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       const buildRequestedPage = async () => {
         while (session!.nextVirtualPage <= page && session!.nextVirtualPage <= MAX_SESSION_PAGES) {
           const nextPage = session!.nextVirtualPage;
+          if (import.meta.env.DEV) console.warn("[MIRU pagination] building virtual page", { requested: page, next: nextPage, cached: [...session!.pages.keys()] });
           const previousNextPage = session!.nextVirtualPage;
           const built = await buildPage(nextPage);
           if (session!.nextVirtualPage === previousNextPage) break;
+          if (import.meta.env.DEV) console.warn("[MIRU pagination] built virtual page", { built: nextPage, requested: page, hasMore: built.pagination.hasMore, nextVirtualPage: session!.nextVirtualPage, posts: built.posts.length });
           if (nextPage < page && !built.pagination.hasMore) break;
           if (cancelled) break;
         }

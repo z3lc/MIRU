@@ -14,6 +14,14 @@ export function DeveloperSettings() {
   const [busy, setBusy] = useState(false);
   const [spoofInput, setSpoofInput] = useState(() => localStorage.getItem("miru-dev-version-spoof") || "");
   const [spoofMessage, setSpoofMessage] = useState("");
+  const [slowDownloadDemo, setSlowDownloadDemo] = useState(() => localStorage.getItem("miru-dev-slow-download") === "true");
+
+  function toggleSlowDownloadDemo(enabled: boolean) {
+    setSlowDownloadDemo(enabled);
+    if (enabled) localStorage.setItem("miru-dev-slow-download", "true");
+    else localStorage.removeItem("miru-dev-slow-download");
+    window.dispatchEvent(new CustomEvent("miru-dev-slow-download-change", { detail: enabled }));
+  }
 
   function applyVersionSpoof() {
     const value = spoofInput.trim().replace(/^v/i, "");
@@ -150,8 +158,9 @@ export function DeveloperSettings() {
       </header>
       <div className="developer-spoofer-controls">
         <label htmlFor="developer-version-spoof">Spoofed version</label>
-        <div className="developer-spoofer-input-row">
+        <div className="developer-spoofer-input-row md-field md-field--outlined">
           <span aria-hidden="true">v</span>
+          <span className="md-field__label">Version number</span>
           <input id="developer-version-spoof" value={spoofInput.replace(/^v/i, "")} onChange={event => setSpoofInput(event.target.value.replace(/^v/i, ""))} onKeyDown={event => { if (event.key === "Enter") applyVersionSpoof(); }} placeholder="2.1.3" inputMode="decimal" />
           <button className="primary-button" onClick={applyVersionSpoof}>Apply</button>
         </div>
@@ -160,6 +169,17 @@ export function DeveloperSettings() {
           <button className="secondary-button" onClick={resetVersionSpoof}>Reset version spoof</button>
         </div>
       </div>
+    </section>
+
+    <section className="settings-card developer-slow-download-card">
+      <header className="developer-settings-heading">
+        <span className="developer-settings-icon miru-symbol" aria-hidden="true">download_for_offline</span>
+        <div><h2>Slow download preview</h2><p>Add a simulated download to the Downloads page to watch the animated progress bar. It takes around two minutes and never downloads a real file.</p></div>
+      </header>
+      <label className="developer-slow-download-toggle">
+        <span><strong>Simulate a slow download</strong><small>{slowDownloadDemo ? "Preview is active. Turn this off to remove it." : "Creates a temporary demo entry in Downloads."}</small></span>
+        <span className="miru-switch"><input type="checkbox" checked={slowDownloadDemo} aria-label="Simulate a slow download" onChange={event => toggleSlowDownloadDemo(event.target.checked)} /><span /></span>
+      </label>
     </section>
 
     <section className="settings-card developer-toast-test-card">

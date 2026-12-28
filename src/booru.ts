@@ -38,7 +38,7 @@ export type SearchPagination = {
   endReached: boolean;
 };
 
-export type BooruDefinition = { name: string; base_url: string; posts_path: string; adapter: string; description: string; limitation?: string; credentials: string[]; required_credentials?: string[]; authenticated?: boolean; user_needed?: boolean; user_id_needed?: boolean; pass_needed?: boolean; api_key_needed?: boolean; auth: string; page_size?: number; rate_limit_ms?: number; referer?: boolean; media_hosts?: string[] };
+export type BooruDefinition = { name: string; base_url: string; posts_path: string; adapter: string; description: string; limitation?: string; credentials: string[]; required_credentials?: string[]; authenticated?: boolean; user_needed?: boolean; user_id_needed?: boolean; pass_needed?: boolean; api_key_needed?: boolean; auth: string; page_size?: number; rate_limit_ms?: number; referer?: boolean; media_hosts?: string[]; capabilities?: string[] };
 const booruConfigFiles = import.meta.glob("./boorus/*.conf", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
 export const BOORU_CONFIGS: BooruDefinition[] = Object.values(booruConfigFiles).map(raw => JSON.parse(raw) as BooruDefinition);
 export const SOURCES = BOORU_CONFIGS.map(config => config.name);
@@ -81,13 +81,13 @@ export type TagSuggestion = {
   providers?: string[];
 };
 
-const AUTOCOMPLETE_PROVIDERS = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "Sakugabooru", "Genboard", "IIBooru", "Xbooru", "HypnoHub", "Sankaku Complex", "Idol Complex", "Derpibooru", "Ponybooru", "Twibooru", "Wallpaper Engine"];
-
 export type UserSuggestion = { name: string };
 
 export async function getUserSuggestions(source: string, query: string) {
   const providers = source === "All" ? ["Danbooru"] : source.split("|");
   if (!providers.includes("Danbooru")) return [];
+  const configs = await getAvailableBooruConfigs();
+  if (!configs.find(config => config.name === "Danbooru")?.capabilities?.includes("User Search")) return [];
   return invoke<UserSuggestion[]>("autocomplete_users", { source: "Danbooru", query });
 }
 
@@ -96,16 +96,11 @@ export async function getTagSuggestions(source: string, query: string, contextTa
     return invoke<TagSuggestion[]>("autocomplete_tags", { source, query, contextTags });
   }
 
-  let providers: string[];
-  if (source === "All") {
-    const configs = await getAvailableBooruConfigs();
-    const customProviders = configs
-      .filter(config => !AUTOCOMPLETE_PROVIDERS.includes(config.name) && ["danbooru", "moebooru", "gelbooru", "philomena", "booru_on_rails"].includes(config.adapter))
-      .map(config => config.name);
-    providers = [...AUTOCOMPLETE_PROVIDERS, ...customProviders];
-  } else {
-    providers = source.split("|").filter(Boolean);
-  }
+  const configs = await getAvailableBooruConfigs();
+  const selected = source === "All" ? configs.map(config => config.name) : source.split("|").filter(Boolean);
+  const providers = selected.filter(name =>
+    configs.find(config => config.name === name)?.capabilities?.includes("Tag Autocomplete")
+  );
   const results = await Promise.allSettled(
     providers.map(async provider => ({
       provider,

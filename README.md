@@ -18,11 +18,11 @@ A native-feeling, cross-platform app for browsing, discovering and collecting ar
 
 MIRU brings a whole constellation of image boards into one place. Search, discover, collect and keep your favourite media close, without juggling a dozen tabs.
 
-### One search, 23 built-in sources
+### One search, 21 built-in sources
 
-MIRU includes 23 built-in sources, grouped around anime artwork, furry art, pony communities and wallpapers:
+MIRU includes 21 built-in sources, grouped around anime artwork, furry art, pony communities and wallpapers:
 
-- **Anime and general boorus:** Danbooru, Yande.re, Konachan, Anime-Pictures.net, Sankaku Complex, Idol Complex, Safebooru, IIBooru, Gelbooru, Rule34, TBIB, Xbooru, Genboard and HypnoHub.
+- **Anime and general boorus:** Danbooru, Yande.re, Konachan, Anime-Pictures.net, Safebooru, IIBooru, Gelbooru, Rule34, TBIB, Xbooru, Genboard and HypnoHub.
 - **Furry archives:** e621 and e926.
 - **Pony archives:** Derpibooru, Ponybooru and Twibooru.
 - **Wallpapers:** Wallhaven, Bing Wallpapers and Wallpaper Engine (Steam Workshop).
@@ -82,7 +82,7 @@ Use **Reverse Image Search** to submit a JPEG, PNG, GIF or WebP image (up to 25 
 
 MIRU's built-in providers are backed by JSON `.conf` files. You can add your own compatible provider without rebuilding the app by placing a config in MIRU's application config directory under `boorus/`. Custom providers appear in Sources after restarting MIRU.
 
-Supported adapters include Danbooru, Moebooru, Gelbooru, e621, Wallhaven, Philomena, Booru-on-Rails, Anime-Pictures and Sankaku, plus MIRU's built-in Bing and Steam Workshop integrations. See [src/boorus/README.md](src/boorus/README.md) for the config format, supported fields, authentication options and examples. Provider credentials are stored in the operating system's secure credential store, not in the config file.
+Supported adapters include Danbooru, Moebooru, Gelbooru, e621, Wallhaven, Philomena and Booru-on-Rails, plus MIRU's built-in Anime-Pictures, Bing and Steam Workshop integrations. See [src/boorus/README.md](src/boorus/README.md) for the config format, supported fields, authentication options and examples. Provider credentials are stored in the operating system's secure credential store, not in the config file.
 
 ### Built for your devices
 

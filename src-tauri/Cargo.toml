@@ -24,6 +24,7 @@ log = "0.4"
 tauri = { version = "2.13.1", features = ["protocol-asset"] }
 tauri-plugin-log = "2"
 keyring = { version = "3", features = ["sync-secret-service", "apple-native", "windows-native"] }
+dbus-secret-service = { version = "4.2.1", default-features = false }
 uuid = { version = "1", features = ["v4"] }
 base64 = "0.22"
 sha2 = "0.10"

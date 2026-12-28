@@ -18,10 +18,6 @@ const MEDIA_HOSTS: &[&str] = &[
     "files.yande.re",
     "assets.yande.re",
     "cdn.donmai.us",
-    "v.sankakucomplex.com",
-    "s.sankakucomplex.com",
-    "iv.sankakucomplex.com",
-    "is.sankakucomplex.com",
     "danbooru.donmai.us",
     "iibooru.org",
     "konachan.com",
@@ -413,10 +409,6 @@ mod tests {
         assert!(permitted_url(&reqwest::Url::parse("https://files.yande.re/image/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://assets.yande.re/image/abc.jpg").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://cdn.donmai.us/original/abc.jpg").unwrap()));
-        assert!(permitted_url(&reqwest::Url::parse("https://v.sankakucomplex.com/data/preview/abc.avif?token=test").unwrap()));
-        assert!(permitted_url(&reqwest::Url::parse("https://s.sankakucomplex.com/data/sample/abc.avif?token=test").unwrap()));
-        assert!(permitted_url(&reqwest::Url::parse("https://iv.sankakucomplex.com/data/preview/abc.avif?token=test").unwrap()));
-        assert!(permitted_url(&reqwest::Url::parse("https://is.sankakucomplex.com/data/sample/abc.avif?token=test").unwrap()));
         assert!(permitted_url(&reqwest::Url::parse("https://iibooru.org/data/image/test.jpg").unwrap()));
         let custom_hosts = vec!["media.custom-booru.example".to_string()];
         assert!(permitted_url_with_hosts(&reqwest::Url::parse("https://media.custom-booru.example/image.jpg").unwrap(), &custom_hosts));

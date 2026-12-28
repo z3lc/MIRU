@@ -10,6 +10,24 @@ fn parse_score_filter(value: &str) -> Option<(&'static str, &str)> {
     Some((operator, number))
 }
 
+fn query_tokens(input: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut token = String::new();
+    let mut quoted = false;
+    for character in input.chars() {
+        if character == '"' {
+            quoted = !quoted;
+            token.push(character);
+        } else if !quoted && (character.is_whitespace() || character == ',') {
+            if !token.is_empty() { tokens.push(std::mem::take(&mut token)); }
+        } else {
+            token.push(character);
+        }
+    }
+    if !token.is_empty() { tokens.push(token); }
+    tokens
+}
+
 /// A provider adapter is resolved from each provider's config. Providers that
 /// implement the same API protocol share a protocol implementation, while
 /// retaining their own URL, page size, credentials, rate limit and quirks.
@@ -24,7 +42,7 @@ impl<'a> ProviderAdapter<'a> {
             config.adapter.as_str(),
             "danbooru" | "moebooru" | "gelbooru" | "e621" | "wallhaven"
                 | "bing" | "steam" | "philomena" | "booru_on_rails"
-                | "anime_pictures" | "sankaku"
+                | "anime_pictures"
         );
         if !supported {
             return Err(format!("{} has no registered provider adapter.", source));
@@ -33,37 +51,52 @@ impl<'a> ProviderAdapter<'a> {
     }
 
     pub(crate) fn kind(&self) -> &str { &self.config.adapter }
-    pub(crate) fn is_sankaku(&self) -> bool { self.kind() == "sankaku" }
     pub(crate) fn is_bing(&self) -> bool { self.kind() == "bing" }
 
     pub(crate) fn provider_tags(&self, tags: &str) -> Result<String, String> {
         let mut translated = Vec::new();
-        for token in tags.split_whitespace() {
-            if let Some((operator, value)) = token.strip_prefix("score:").and_then(parse_score_filter) {
+        for token in query_tokens(tags) {
+            if token.get(..6).is_some_and(|prefix| prefix.eq_ignore_ascii_case("score:")) {
+                let value = &token[6..];
+                let (operator, number) = parse_score_filter(value)
+                    .ok_or_else(|| format!("Invalid score filter '{token}'. Use score:>50, score:>=50, score:<50 or score:50."))?;
                 let score_tag = match self.kind() {
-                    "danbooru" | "moebooru" | "gelbooru" | "e621" => format!("score:{operator}{value}"),
+                    "danbooru" | "moebooru" | "gelbooru" | "e621" => format!("score:{operator}{number}"),
                     "philomena" | "booru_on_rails" => {
                         let field = match operator { ">" => "gt", ">=" => "gte", "<" => "lt", "<=" => "lte", "=" => "eq", _ => "" };
                         if field.is_empty() { return Err(format!("{} does not support this score comparison.", self.source)); }
-                        format!("score.{field}:{value}")
+                        format!("score.{field}:{number}")
                     }
                     _ => return Err(format!("{} does not support score filtering.", self.source)),
                 };
                 translated.push(score_tag);
-            } else {
-                translated.push(token.to_string());
+                continue;
             }
+
+            let (sign, query_token) = if let Some(rest) = token.strip_prefix('~') {
+                ("~", rest)
+            } else if let Some(rest) = token.strip_prefix('-') {
+                ("-", rest)
+            } else {
+                ("", token.as_str())
+            };
+            if let Some((namespace, value)) = query_token.split_once(':') {
+                if namespace.eq_ignore_ascii_case("artist") || namespace.eq_ignore_ascii_case("art") {
+                    if value.is_empty() { return Err("Artist search needs a name after artist:.".into()); }
+                    if self.kind() == "danbooru" {
+                        translated.push(format!("{sign}artist:{value}"));
+                    } else {
+                        translated.push(format!("{sign}{value}"));
+                    }
+                    continue;
+                }
+            }
+            translated.push(token);
         }
         let tags = translated.join(" ");
-        let tags = tags.as_str();
         Ok(match self.kind() {
-            "danbooru" => tags.to_string(),
             "philomena" | "booru_on_rails" | "anime_pictures" => tags.replace('_', " "),
-            _ => tags.split_whitespace().map(|tag| {
-                tag.strip_prefix("~artist:")
-                    .or_else(|| tag.strip_prefix("artist:"))
-                    .unwrap_or(tag)
-            }).collect::<Vec<_>>().join(" "),
+            _ => tags,
         })
     }
 
@@ -79,11 +112,6 @@ impl<'a> ProviderAdapter<'a> {
         let values: Vec<(&str, String)> = match self.kind() {
             "philomena" | "booru_on_rails" => vec![
                 ("q", tags.to_string()), ("per_page", size), ("page", page.to_string()),
-            ],
-            "sankaku" => vec![
-                ("lang", "en".into()), ("default_threshold", "1".into()),
-                ("hide_posts_in_books", "in-larger-tags".into()), ("limit", size),
-                ("page", page.to_string()), ("tags", tags.to_string()),
             ],
             "anime_pictures" => {
                 let mut values = vec![
@@ -135,9 +163,9 @@ impl<'a> ProviderAdapter<'a> {
         &self,
         data: &Value,
         header_total_count: Option<u64>,
-        posts_len: usize,
+        raw_posts_len: usize,
+        normalized_posts_len: usize,
         page: u32,
-        cursor_has_more: bool,
     ) -> SearchPagination {
         let page_size = self.config.page_size.max(1) as u64;
         let payload_total = match self.kind() {
@@ -154,27 +182,20 @@ impl<'a> ProviderAdapter<'a> {
         // Only use a count header when the API did not provide its own total.
         let total_pages = if self.is_bing() {
             Some(1)
-        } else if self.is_sankaku() {
-            // Cursor feeds do not have a stable, seekable page count.
-            None
         } else {
             payload_total.or_else(|| header_total_count.map(|total| {
                 total.div_ceil(page_size).max(1).min(u32::MAX as u64) as u32
             }))
         };
         let limit = if self.is_bing() { 8 } else { self.config.page_size.max(1) as usize };
-        let has_more = if self.is_sankaku() {
-            cursor_has_more
-        } else {
-            total_pages.map(|total| page < total).unwrap_or_else(|| {
-                posts_len == limit && (!matches!(self.source, "e621" | "e926") || page < 750)
-            })
-        };
+        let has_more = total_pages.map(|total| page < total).unwrap_or_else(|| {
+            raw_posts_len == limit && (!matches!(self.source, "e621" | "e926") || page < 750)
+        });
         SearchPagination {
             page,
             total_pages,
             has_more,
-            has_results: posts_len > 0,
+            has_results: normalized_posts_len > 0,
             end_reached: !has_more,
         }
     }
@@ -193,6 +214,7 @@ mod tests {
             user_id_needed: false, pass_needed: false, api_key_needed: false,
             auth: "none".into(), page_size, rate_limit_ms: 0, referer: false,
             media_hosts: vec![],
+            capabilities: vec![],
         }
     }
 
@@ -202,6 +224,15 @@ mod tests {
             ProviderAdapter::new(&config.name, &config)
                 .unwrap_or_else(|error| panic!("{}: {error}", config.name));
         }
+    }
+
+    #[test]
+    fn tbib_uses_the_full_gelbooru_api_page_size() {
+        let config = crate::booru_config::load("TBIB", None).unwrap();
+        assert_eq!(config.page_size, 100);
+        let adapter = ProviderAdapter::new("TBIB", &config).unwrap();
+        assert!(adapter.query_params("cat", 1, &Default::default(), false)
+            .contains(&("limit".into(), "100".into())));
     }
 
     #[test]
@@ -227,21 +258,16 @@ mod tests {
 
     #[test]
     fn gelbooru_family_uses_provider_specific_page_numbering() {
-        let config = config("gelbooru", 20);
-        let xbooru = ProviderAdapter::new("Xbooru", &config).unwrap();
-        let tbib = ProviderAdapter::new("TBIB", &config).unwrap();
+        let gelbooru_config = config("gelbooru", 20);
+        let xbooru = ProviderAdapter::new("Xbooru", &gelbooru_config).unwrap();
+        let tbib = ProviderAdapter::new("TBIB", &gelbooru_config).unwrap();
         assert!(xbooru.query_params("cat", 3, &Default::default(), false).contains(&("pid".into(), "3".into())));
         assert!(tbib.query_params("cat", 3, &Default::default(), false).contains(&("pid".into(), "2".into())));
-    }
-
-    #[test]
-    fn cursor_pagination_never_claims_an_exact_total() {
-        let config = config("sankaku", 40);
-        let adapter = ProviderAdapter::new("Idol Complex", &config).unwrap();
-        let page = adapter.pagination(&Value::Null, Some(1000), 40, 2, true);
-        assert_eq!(page.total_pages, None);
-        assert!(page.has_more);
-        assert!(!page.end_reached);
+        let tbib_100_config = config("gelbooru", 100);
+        let tbib_100 = ProviderAdapter::new("TBIB", &tbib_100_config).unwrap();
+        let params = tbib_100.query_params("cat", 1, &Default::default(), false);
+        assert!(params.contains(&("limit".into(), "100".into())));
+        assert!(params.contains(&("pid".into(), "0".into())));
     }
 
     #[test]
@@ -254,16 +280,42 @@ mod tests {
         let twibooru = ProviderAdapter::new("Twibooru", &twibooru_config).unwrap();
         assert_eq!(twibooru.provider_tags("cute score:>50 score:>=100 score:<200 score:<=300").unwrap(), "cute score.gt:50 score.gte:100 score.lt:200 score.lte:300");
 
-        let sankaku_config = config("sankaku", 20);
-        let sankaku = ProviderAdapter::new("Sankaku Complex", &sankaku_config).unwrap();
-        assert!(sankaku.provider_tags("score:>50").unwrap_err().contains("does not support score filtering"));
+    }
+
+    #[test]
+    fn short_normalized_page_uses_raw_api_count_for_continuation() {
+        let config = config("moebooru", 10);
+        let adapter = ProviderAdapter::new("Yande.re", &config).unwrap();
+        let page = adapter.pagination(&Value::Null, None, 10, 4, 1);
+        assert!(page.has_more);
+        assert!(page.has_results);
+        assert!(!page.end_reached);
+    }
+
+    #[test]
+    fn artist_namespace_falls_back_to_tags_without_losing_modifiers() {
+        let gelbooru_config = config("gelbooru", 20);
+        let gelbooru = ProviderAdapter::new("TBIB", &gelbooru_config).unwrap();
+        assert_eq!(gelbooru.provider_tags("artist:foo ~artist:bar -art:baz").unwrap(), "foo ~bar -baz");
+        assert_eq!(gelbooru.provider_tags("ARTIST:foo").unwrap(), "foo");
+        let danbooru_config = config("danbooru", 20);
+        let danbooru = ProviderAdapter::new("Danbooru", &danbooru_config).unwrap();
+        assert_eq!(danbooru.provider_tags("artist:foo ~art:bar").unwrap(), "artist:foo ~artist:bar");
+    }
+
+    #[test]
+    fn query_translation_preserves_quoted_expressions_and_rejects_bad_scores() {
+        let config = config("e621", 20);
+        let adapter = ProviderAdapter::new("e621", &config).unwrap();
+        assert_eq!(adapter.provider_tags(r#"description:"two words" artist:some_name"#).unwrap(), r#"description:"two words" some_name"#);
+        assert!(adapter.provider_tags("cat score:>many").unwrap_err().contains("Invalid score filter"));
     }
 
     #[test]
     fn empty_provider_page_marks_end_without_inventing_a_total() {
         let config = config("moebooru", 20);
         let adapter = ProviderAdapter::new("Yande.re", &config).unwrap();
-        let page = adapter.pagination(&Value::Null, None, 0, 4, false);
+        let page = adapter.pagination(&Value::Null, None, 0, 0, 4);
         assert_eq!(page.total_pages, None);
         assert!(!page.has_more);
         assert!(page.end_reached);

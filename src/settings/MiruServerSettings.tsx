@@ -73,8 +73,9 @@ export function MiruServerSettings({server}: {server:ServerController}) {
           <h2>Connection</h2>
           <p>Choose the MIRU-SERVER address this device should connect to.</p>
         </div>
-        <label className="miru-server-label">Server address</label>
+        <label className="miru-server-label md-field md-field--filled"><span className="md-field__label">Server address</span>
         <input className="miru-server-input" value={server.serverUrl} onChange={event=>server.setServerUrl(event.target.value)} placeholder="http://100.x.x.x:8787" spellCheck={false} />
+        </label>
         <div className="miru-server-actions">
           <button className="miru-server-button tonal" onClick={()=>void server.probe()} disabled={!server.serverUrl || server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">refresh</span> Test connection</button>
           {server.paired && <button className="miru-server-button tonal" onClick={()=>void server.sync()} disabled={server.busy}><span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">refresh</span> Sync now</button>}
@@ -93,11 +94,13 @@ export function MiruServerSettings({server}: {server:ServerController}) {
           <h2>Pair this device</h2>
           <p>Create a pairing code in the MIRU-SERVER dashboard, then enter it here or scan its QR code.</p>
         </div>
-        <label className="miru-server-label">Device name</label>
+        <label className="miru-server-label md-field md-field--filled"><span className="md-field__label">Device name</span>
         <input className="miru-server-input" value={deviceName} onChange={event=>setDeviceName(event.target.value)} maxLength={64}/>
-        <label className="miru-server-label">8-digit pairing code</label>
+        </label>
         <div className="miru-server-code-row">
+          <label className="miru-server-label md-field md-field--filled"><span className="md-field__label">8-digit pairing code</span>
           <input className="miru-server-input code" value={code} onChange={event=>setCode(event.target.value.replace(/\D/g,"").slice(0,8))} inputMode="numeric" placeholder="00000000" maxLength={8}/>
+          </label>
           <button className="miru-server-button scan" onClick={()=>void startScanner()}><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">qr_code_2</span> Scan QR</button>
         </div>
         <button className="miru-server-button primary" disabled={code.length!==8 || !server.serverUrl || server.busy} onClick={()=>void submitPair()}>{server.busy?"Pairing…":"Pair device"}</button>

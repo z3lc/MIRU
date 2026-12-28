@@ -35,18 +35,38 @@ pub(crate) struct BooruConfig {
     pub referer: bool,
     #[serde(default)]
     pub media_hosts: Vec<String>,
+    #[serde(default)]
+    pub capabilities: Vec<String>,
 }
 
 fn default_auth() -> String { "none".into() }
 fn default_page_size() -> u32 { 10 }
 fn default_rate_limit_ms() -> u64 { 500 }
 
+fn default_capabilities(name: &str, adapter: &str) -> Vec<String> {
+    if matches!(adapter, "bing" | "wallhaven") {
+        return vec!["Keyword Search".into(), "Resolution Filter".into(), "Colour Filter".into(), "Sorting".into()];
+    }
+    if adapter == "steam" {
+        let mut capabilities = vec!["Keyword Search".into(), "Workshop Search".into()];
+        if name == "Wallpaper Engine" { capabilities.push("Tag Autocomplete".into()); }
+        return capabilities;
+    }
+    let mut capabilities = vec!["Tag Search".into(), "Artist Search".into(), "Rating Filter".into()];
+    if matches!(adapter, "danbooru" | "moebooru" | "gelbooru" | "e621" | "philomena" | "booru_on_rails") {
+        capabilities.push("Score Search".into());
+    }
+    if name == "Danbooru" { capabilities.push("User Search".into()); }
+    if matches!(adapter, "danbooru" | "moebooru" | "gelbooru" | "philomena" | "booru_on_rails") {
+        capabilities.push("Tag Autocomplete".into());
+    }
+    capabilities
+}
+
 const BUILT_INS: &[&str] = &[
     include_str!("../../src/boorus/danbooru.conf"),
     include_str!("../../src/boorus/yandere.conf"),
     include_str!("../../src/boorus/konachan.conf"),
-    include_str!("../../src/boorus/sankaku-complex.conf"),
-    include_str!("../../src/boorus/idol-complex.conf"),
     include_str!("../../src/boorus/anime-pictures.conf"),
     include_str!("../../src/boorus/derpibooru.conf"),
     include_str!("../../src/boorus/ponybooru.conf"),
@@ -83,6 +103,9 @@ fn normalize_config(config: &mut BooruConfig) {
             config.required_credentials.push(field.into());
         }
     }
+    if config.capabilities.is_empty() {
+        config.capabilities = default_capabilities(&config.name, &config.adapter);
+    }
     if config.authenticated && config.auth == "none" {
         config.auth = if config.adapter == "moebooru" && config.api_key_needed {
             "moebooru".into()
@@ -109,7 +132,7 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     if !config.posts_path.starts_with('/') || config.posts_path.starts_with("//") {
         return Err(format!("{} posts_path must be an absolute path beginning with one slash.", config.name));
     }
-    if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "e621" | "wallhaven" | "bing" | "steam" | "philomena" | "booru_on_rails" | "anime_pictures" | "sankaku") {
+    if !matches!(config.adapter.as_str(), "danbooru" | "moebooru" | "gelbooru" | "e621" | "wallhaven" | "bing" | "steam" | "philomena" | "booru_on_rails" | "anime_pictures") {
         return Err(format!("{} uses an unsupported adapter.", config.name));
     }
     if !(1..=100).contains(&config.page_size) {
@@ -117,6 +140,10 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     }
     if config.rate_limit_ms > 60_000 {
         return Err(format!("{} rate_limit_ms cannot exceed 60000.", config.name));
+    }
+    let allowed_capabilities = ["Tag Search", "Artist Search", "Rating Filter", "Score Search", "User Search", "Tag Autocomplete", "Keyword Search", "Resolution Filter", "Colour Filter", "Sorting", "Workshop Search"];
+    if config.capabilities.iter().any(|capability| !allowed_capabilities.contains(&capability.as_str())) {
+        return Err(format!("{} declares an unsupported search capability.", config.name));
     }
     for host in &config.media_hosts {
         let parsed = reqwest::Url::parse(&format!("https://{host}"))
@@ -150,13 +177,32 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
     Ok(())
 }
 
+fn custom_config_fingerprint(directory: Option<&Path>) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    if let Some(directory) = directory {
+        if let Ok(entries) = std::fs::read_dir(directory) {
+            let mut paths: Vec<_> = entries.flatten().map(|entry| entry.path())
+                .filter(|path| path.is_file() && path.extension().and_then(|value| value.to_str()) == Some("conf"))
+                .collect();
+            paths.sort();
+            for path in paths {
+                path.file_name().hash(&mut hasher);
+                if let Ok(contents) = std::fs::read(&path) { contents.hash(&mut hasher); }
+            }
+        }
+    }
+    hasher.finish()
+}
+
 fn registry(custom_dir: Option<&Path>) -> Result<HashMap<String, BooruConfig>, String> {
-    static REGISTRY_CACHE: std::sync::OnceLock<std::sync::Mutex<HashMap<std::path::PathBuf, HashMap<String, BooruConfig>>>> = std::sync::OnceLock::new();
+    static REGISTRY_CACHE: std::sync::OnceLock<std::sync::Mutex<HashMap<std::path::PathBuf, (u64, HashMap<String, BooruConfig>)>>> = std::sync::OnceLock::new();
     let cache = REGISTRY_CACHE.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
     let cache_key = custom_dir.map(Path::to_path_buf).unwrap_or_default();
+    let fingerprint = custom_config_fingerprint(custom_dir);
     if let Ok(cache) = cache.lock() {
-        if let Some(registry) = cache.get(&cache_key) {
-            return Ok(registry.clone());
+        if let Some((cached_fingerprint, registry)) = cache.get(&cache_key) {
+            if *cached_fingerprint == fingerprint { return Ok(registry.clone()); }
         }
     }
 
@@ -173,9 +219,7 @@ fn registry(custom_dir: Option<&Path>) -> Result<HashMap<String, BooruConfig>, S
         if let Ok(entries) = std::fs::read_dir(directory) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if !path.is_file() || path.extension().and_then(|value| value.to_str()) != Some("conf") {
-                    continue;
-                }
+                if !path.is_file() || path.extension().and_then(|value| value.to_str()) != Some("conf") { continue; }
                 let raw = match std::fs::read_to_string(&path) {
                     Ok(raw) => raw,
                     Err(error) => {
@@ -195,16 +239,12 @@ fn registry(custom_dir: Option<&Path>) -> Result<HashMap<String, BooruConfig>, S
                     log::warn!("Skipping invalid booru config {}: {error}", path.display());
                     continue;
                 }
-                if !configs.contains_key(&config.name) {
-                    configs.insert(config.name.clone(), config);
-                }
+                if !configs.contains_key(&config.name) { configs.insert(config.name.clone(), config); }
             }
         }
     }
 
-    if let Ok(mut cache) = cache.lock() {
-        cache.insert(cache_key, configs.clone());
-    }
+    if let Ok(mut cache) = cache.lock() { cache.insert(cache_key, (fingerprint, configs.clone())); }
     Ok(configs)
 }
 
@@ -217,4 +257,51 @@ pub(crate) fn list(custom_dir: Option<&Path>) -> Result<Vec<BooruConfig>, String
 pub(crate) fn load(source: &str, custom_dir: Option<&Path>) -> Result<BooruConfig, String> {
     registry(custom_dir)?.get(source).cloned()
         .ok_or_else(|| format!("Unknown source: {source}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn built_in_capabilities_are_declared_by_each_provider_config() {
+        let configs = list(None).unwrap();
+        let danbooru = configs.iter().find(|config| config.name == "Danbooru").unwrap();
+        assert!(danbooru.capabilities.contains(&"User Search".to_string()));
+        assert!(danbooru.capabilities.contains(&"Score Search".to_string()));
+
+        let e621 = configs.iter().find(|config| config.name == "e621").unwrap();
+        assert!(e621.capabilities.contains(&"Score Search".to_string()));
+        assert!(!e621.capabilities.contains(&"User Search".to_string()));
+
+        let wallhaven = configs.iter().find(|config| config.name == "Wallhaven").unwrap();
+        assert!(wallhaven.capabilities.contains(&"Keyword Search".to_string()));
+        assert!(!wallhaven.capabilities.contains(&"Artist Search".to_string()));
+
+        let wallpaper_engine = configs.iter().find(|config| config.name == "Wallpaper Engine").unwrap();
+        assert!(wallpaper_engine.capabilities.contains(&"Tag Autocomplete".to_string()));
+    }
+
+    #[test]
+    fn custom_registry_reloads_when_a_config_file_changes() {
+        let directory = std::env::temp_dir().join(format!(
+            "miru-booru-config-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join("custom.conf");
+        let mut config: BooruConfig = serde_json::from_str(BUILT_INS[0]).unwrap();
+        config.name = "Cache invalidation test".into();
+        config.capabilities.clear();
+        config.description = "first version".into();
+        std::fs::write(&path, serde_json::to_vec(&config).unwrap()).unwrap();
+        let loaded = load(&config.name, Some(&directory)).unwrap();
+        assert_eq!(loaded.description, "first version");
+        assert!(loaded.capabilities.contains(&"Score Search".to_string()));
+        config.description = "second version".into();
+        std::fs::write(&path, serde_json::to_vec(&config).unwrap()).unwrap();
+        assert_eq!(load(&config.name, Some(&directory)).unwrap().description, "second version");
+        std::fs::remove_dir_all(directory).unwrap();
+    }
 }

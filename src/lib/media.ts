@@ -49,10 +49,6 @@ const MEDIA_PROXY_HOSTS = new Set([
   "steamuserimages-a.akamaihd.net",
   "wimg.rule34.xxx",
   "api-cdn.rule34.xxx",
-  "v.sankakucomplex.com",
-  "s.sankakucomplex.com",
-  "iv.sankakucomplex.com",
-  "is.sankakucomplex.com",
 ]);
 
 export function displayMediaUrl(url: string, _source?: string): string {

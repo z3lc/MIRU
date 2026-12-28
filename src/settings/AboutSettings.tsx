@@ -54,10 +54,7 @@ export function AboutSettings({ logoUrl }: { logoUrl: string }) {
     <div className="about-page">
       <section className="about-hero settings-card">
         <div className="about-hero-brand">
-          <img src={logoUrl} alt="MIRU app icon" />
-          <div>
-            <h2>MIRU<span>.</span></h2>
-          </div>
+          <img src={logoUrl} alt="MIRU" />
         </div>
         <div className="about-version-pill">
           <span className="miru-symbol" aria-hidden="true">verified</span>
@@ -103,7 +100,7 @@ export function AboutSettings({ logoUrl }: { logoUrl: string }) {
       </section>
 
       <section className="settings-card about-footer-card">
-        <div className="about-footer-mark">miru<span>.</span></div>
+        <img className="about-footer-mark" src={logoUrl} alt="MIRU" />
         <div>
           <h2>Made with <span className="about-inline-heart miru-symbol" aria-label="love">favorite</span> by Zel.</h2>
         </div>
