@@ -85,9 +85,9 @@ export function GalleryPage({availableSources,validationMessage,source,settings,
 : showForYou
   ? recommendationQueries.length > 0
     ? "Couldn't find anything from your search interests."
-    : "Search for a few things first. MIRU will learn what you like."
+    : "Not enough activity for recommendations yet."
         : query
-        ? "Oopsie, nothing to look at here. Try a broader search?"
+        ? "No results. Try a broader search."
         : "Nothing here yet. Search for something."}
 </div>
           )}

@@ -77,6 +77,7 @@ export function ImageViewer({
   selected,
   imageFor,
   closeViewer,
+  moveViewer,
   changeQuery,
   submitSearch,
   setShowForYou,
@@ -159,9 +160,6 @@ export function ImageViewer({
 
   return (
     <div className="viewer" onClick={closeViewer}>
-      <button className="viewer-dismiss" type="button" onClick={closeViewer} aria-label="Close preview" title="Close preview (Esc)">
-        <span className="miru-symbol" aria-hidden="true">close</span>
-      </button>
       <section
         className="viewer-panel"
         role="dialog"
@@ -169,82 +167,115 @@ export function ImageViewer({
         aria-label={`Post ${selected.id} from ${selected.source}`}
         onClick={event => event.stopPropagation()}
       >
-        <div className="viewer-media-column">
-          <div className="viewer-media-frame">
-            {isWallpaperEngine ? (
-              mediaUrl && !steamPlaybackError ? (
-                <video
-                  key={`${mediaUrl}-${steamPlaybackRetry}`}
-                  controls
-                  autoPlay
-                  muted
-                  playsInline
-                  preload="auto"
-                  poster={imageFor(selected)}
-                  onError={() => setSteamPlaybackError(true)}
-                >
-                  <source
-                    src={mediaUrl}
-                    type={selected.fileType === "WEBM" ? "video/webm" : selected.fileType === "MP4" ? "video/mp4" : undefined}
-                  />
-                </video>
-              ) : steamPlaybackError ? (
-                <div className="viewer-media-loading viewer-media-error">
-                  <img src={imageFor(selected)} alt="" />
-                  <p>This video couldn't be played by the system's media player.</p>
-                  <button type="button" onClick={() => { setSteamPlaybackError(false); setSteamPlaybackRetry(value => value + 1); }}>Retry playback</button>
-                </div>
+        <div className="viewer-workspace">
+          <div className="viewer-image-card">
+            <div className="viewer-media-frame">
+              {isWallpaperEngine ? (
+                mediaUrl && !steamPlaybackError ? (
+                  <video
+                    key={`${mediaUrl}-${steamPlaybackRetry}`}
+                    controls
+                    autoPlay
+                    muted
+                    playsInline
+                    preload="auto"
+                    poster={imageFor(selected)}
+                    onError={() => setSteamPlaybackError(true)}
+                  >
+                    <source
+                      src={mediaUrl}
+                      type={selected.fileType === "WEBM" ? "video/webm" : selected.fileType === "MP4" ? "video/mp4" : undefined}
+                    />
+                  </video>
+                ) : steamPlaybackError ? (
+                  <div className="viewer-media-loading viewer-media-error">
+                    <img src={imageFor(selected)} alt="" />
+                    <p>This video couldn't be played by the system's media player.</p>
+                    <button type="button" onClick={() => { setSteamPlaybackError(false); setSteamPlaybackRetry(value => value + 1); }}>Retry playback</button>
+                  </div>
+                ) : (
+                  <div className="viewer-media-loading" role="status">
+                    {steamPreviewState === "error" ? (
+                      <>
+                        <p>Couldn't download this Workshop video.</p>
+                        <button type="button" onClick={() => setSteamPreviewRetry(value => value + 1)}>Retry download</button>
+                      </>
+                    ) : "Downloading wallpaper…"}
+                  </div>
+                )
+              ) : selected.mediaKind === "video" ? (
+                <video src={mediaUrl} controls autoPlay playsInline />
               ) : (
-                <div className="viewer-media-loading" role="status">
-                  {steamPreviewState === "error" ? (
-                    <>
-                      <p>Couldn't download this Workshop video.</p>
-                      <button type="button" onClick={() => setSteamPreviewRetry(value => value + 1)}>Retry download</button>
-                    </>
-                  ) : "Downloading wallpaper…"}
+                <img
+                  src={mediaUrl}
+                  referrerPolicy={imageReferrerPolicy(mediaUrl)}
+                  alt={selected.title || selected.tags.join(", ")}
+                />
+              )}
+            </div>
+          </div>
+
+          <aside className="viewer-info-card">
+            <div className="viewer-info-heading">
+              <span className="viewer-source-icon miru-symbol" aria-hidden="true">{isWallpaperEngine ? "wallpaper" : selected.mediaKind === "video" ? "movie" : "image"}</span>
+              <div className="viewer-post-identity">
+                <strong>{selected.title || `Post #${selected.id}`}</strong>
+                <span>{selected.source} · #{selected.id}</span>
+              </div>
+            </div>
+            <div className="viewer-info-section">
+              <span className="viewer-info-label">POST DETAILS</span>
+              <div className="viewer-info-detail"><span>Source</span><strong>{selected.source}</strong></div>
+              <div className="viewer-info-detail"><span>Post ID</span><strong>#{selected.id}</strong></div>
+              <div className="viewer-info-detail"><span>Format</span><strong>{selected.fileType || (selected.mediaKind === "video" ? "Video" : "Image")}</strong></div>
+            </div>
+            {selected.tags.length > 0 && (
+              <div className="viewer-info-section viewer-tag-section">
+                <span className="viewer-info-label">TAGS · {selected.tags.length}</span>
+                <div className="viewer-tags" aria-label="Post tags">
+                  {selected.tags.map(tag => (
+                    <button key={tag} onClick={() => searchFor(tag)} title={`Search for ${tag.replace(/_/g, " ")}`}>
+                      {tag.replace(/_/g, " ")}
+                    </button>
+                  ))}
                 </div>
-              )
-            ) : selected.mediaKind === "video" ? (
-              <video src={mediaUrl} controls autoPlay playsInline />
-            ) : (
-              <img
-                src={mediaUrl}
-                referrerPolicy={imageReferrerPolicy(mediaUrl)}
-                alt={selected.title || selected.tags.join(", ")}
-              />
+              </div>
             )}
-          </div>
-        </div>
-
-        <div className="viewer-quick-actions">
-          <button
-            className={`viewer-action-favourite ${favourite ? "saved" : ""}`}
-            onClick={() => toggleFavourite(selected)}
-          >
-            <span className="miru-symbol" aria-hidden="true">favorite</span>
-            {favourite ? "Favourited" : "Favourite"}
-          </button>
-          {selected.source !== "Wallpaper Engine" && (
-            <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}>
-              <span className="miru-symbol" aria-hidden="true">cloud_upload</span>
-              Save to PhotoPrism
-            </button>
-          )}
-          <a className="viewer-source-link" href={selected.postUrl} target="_blank" rel="noreferrer">
-            <span className="miru-symbol" aria-hidden="true">open_in_new</span>
-            View source
-          </a>
-        </div>
-
-        {selected.tags.length > 0 && (
-          <div className="viewer-tags" aria-label="Post tags">
-            {selected.tags.map(tag => (
-              <button key={tag} onClick={() => searchFor(tag)} title={`Search for ${tag.replace(/_/g, " ")}`}>
-                {tag.replace(/_/g, " ")}
+            <div className="viewer-info-navigation">
+              <button type="button" className="viewer-nav-button" onClick={() => moveViewer(-1)} aria-label="Previous image" title="Previous image (←)">
+                <span className="miru-symbol" aria-hidden="true">chevron_left</span> Previous
               </button>
-            ))}
+              <button type="button" className="viewer-nav-button" onClick={() => moveViewer(1)} aria-label="Next image" title="Next image (→)">
+                Next <span className="miru-symbol" aria-hidden="true">chevron_right</span>
+              </button>
+              <button type="button" className="viewer-nav-button viewer-close-button" onClick={closeViewer} aria-label="Close preview" title="Close preview (Esc)">
+                <span className="miru-symbol" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+
+        <footer className="viewer-controls">
+          <div className="viewer-quick-actions">
+            <button
+              className={`viewer-action-favourite ${favourite ? "saved" : ""}`}
+              onClick={() => toggleFavourite(selected)}
+            >
+              <span className="miru-symbol" aria-hidden="true">favorite</span>
+              {favourite ? "Favourited" : "Favourite"}
+            </button>
+            {selected.source !== "Wallpaper Engine" && (
+              <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}>
+                <span className="miru-symbol" aria-hidden="true">cloud_upload</span>
+                Save to PhotoPrism
+              </button>
+            )}
+            <a className="viewer-source-link" href={selected.postUrl} target="_blank" rel="noreferrer">
+              <span className="miru-symbol" aria-hidden="true">open_in_new</span>
+              View source
+            </a>
           </div>
-        )}
+        </footer>
       </section>
     </div>
   );

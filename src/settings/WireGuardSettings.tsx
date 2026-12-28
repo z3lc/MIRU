@@ -45,17 +45,17 @@ export function WireGuardSettings({
     status.connected
       ? "MIRU traffic is using your WireGuard tunnel."
       : status.configured
-        ? "Your configuration is saved securely and ready to use."
-        : "Import a WireGuard configuration file to get started."
+        ? "Ready when you are."
+        : "Import a configuration to get started."
   );
 
   return (
-    <section className={`settings-card wg-card wg-${phase}`}>
+    <section className={`settings-card integration-card wg-card wg-${phase}`}>
       <div className="wg-heading">
         <div className="wg-heading-icon"><span className="miru-symbol" aria-hidden="true">shield</span></div>
         <div className="wg-heading-copy">
           <h2>WireGuard</h2>
-          <p>Send MIRU's network traffic through a private VPN tunnel.</p>
+          <p>Private tunnel for MIRU traffic.</p>
         </div>
         <span className={`wg-status-pill ${phase}`}>
           <span className="wg-status-dot" />
@@ -79,13 +79,7 @@ export function WireGuardSettings({
                       : "Your own VPN, inside MIRU"}
             </strong>
           </div>
-          <p>{message}</p>
-          {status.connected && status.proxyAddress && (
-            <span className="wg-connection-meta">
-              Local proxy {status.proxyAddress}
-              {status.handshakeAgeSeconds != null && ` · Handshake ${status.handshakeAgeSeconds}s ago`}
-            </span>
-          )}
+          {phase !== "connected" && <p>{message}</p>}
         </div>
         <div className="wg-primary-actions">
           {status.enabled ? (
@@ -114,16 +108,14 @@ export function WireGuardSettings({
         </div>
       )}
 
-      <div className="wg-tools-row">
-        <div className="wg-config-summary">
-          <span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">lock</span>
-          <span>{status.configured ? "Configuration saved in your device keychain" : "Your .conf file is stored securely after import"}</span>
+      {status.configured && !status.enabled && (
+        <div className="wg-tools-row">
+          <button className="wg-button subtle" onClick={() => void importConfig()} disabled={busy || status.enabled}>
+            <span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">upload</span>
+            Replace config
+          </button>
         </div>
-        <button className="wg-button subtle" onClick={() => void importConfig()} disabled={busy || status.enabled}>
-          <span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">upload</span>
-          {status.configured ? "Replace config" : "Choose .conf"}
-        </button>
-      </div>
+      )}
 
       {status.connected && (
         <div className="wg-verify-row">
@@ -140,23 +132,6 @@ export function WireGuardSettings({
           </button>
         </div>
       )}
-
-      <details className="wg-details">
-        <summary>
-          <span><span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">help</span> How this works</span>
-          <span className="miru-symbol" style={{ fontSize: 16 }} aria-hidden="true">keyboard_arrow_down</span>
-        </summary>
-        <div className="wg-details-content">
-          <p>WireGuard runs inside MIRU using BoringTun. It does not create a system VPN interface or change routing for other apps.</p>
-          <dl>
-            <div><dt>Protocol</dt><dd>WireGuard · BoringTun userspace</dd></div>
-            <div><dt>Traffic</dt><dd>MIRU requests only</dd></div>
-            <div><dt>DNS</dt><dd>App traffic through tunnel; endpoint lookup before connect</dd></div>
-            <div><dt>When the tunnel drops</dt><dd>Requests fail rather than falling back to your normal connection</dd></div>
-            <div><dt>iOS</dt><dd>Reconnects when MIRU returns to the foreground</dd></div>
-          </dl>
-        </div>
-      </details>
 
       {status.configured && (
         <div className="wg-danger-zone">

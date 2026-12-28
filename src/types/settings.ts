@@ -1,5 +1,5 @@
 export type Quality = "full" | "medium" | "low";
-export type SettingsSection = "appearance" | "sources" | "content" | "integrations" | "about" | "developer" | "miru-server" | "security";
+export type SettingsSection = "appearance" | "sources" | "content" | "integrations" | "about" | "updates" | "developer" | "miru-server" | "security";
 export type Theme = "light" | "dark" | "oled";
 
 export type Settings = {

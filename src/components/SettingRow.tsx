@@ -2,7 +2,7 @@ export function SettingRow({ title, description, checked, onChange, disabled = f
   return (
     <div className="setting-row">
       <div><strong>{title}</strong><small>{description}</small></div>
-      <label className="miru-switch">
+      <label className="miru-switch" aria-label={title}>
         <input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} />
         <span />
       </label>

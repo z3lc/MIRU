@@ -6,15 +6,9 @@ type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) =>
 export function ContentSettings({ settings, updateSettings, tagInput, setTagInput, addBlacklistedTag, removeBlacklistedTag, setNsfwPrompt }: Props) {
   return (
 <>
-                <div className="settings-page-heading">
-                  <span className="settings-eyebrow">CONTENT PREFERENCES</span>
-                  <h1>Content</h1>
-                  <p>Control what MIRU is allowed to display.</p>
-                </div>
 
                 <section className="settings-card">
                   <h2>Automatic favourites</h2>
-                  <p>Choose which successful actions add posts to favourites.</p>
                   <SettingRow title="Automatically favourite saved posts" description="Add a post to favourites when you mark it as saved." checked={settings.autoFavouriteSaved} onChange={value => updateSettings({ autoFavouriteSaved: value })} />
                   <SettingRow title="Automatically favourite downloaded/imported posts" description="Add a post to favourites after a successful download or PhotoPrism upload." checked={settings.autoFavouriteDownloaded} onChange={value => updateSettings({ autoFavouriteDownloaded: value })} />
                 </section>
@@ -32,18 +26,21 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
                   />
 
                   {settings.nsfw && (
-                    <div className="content-warning">
-                      Adult content is enabled. Source rating systems may
-                      differ, so some posts may not be classified consistently.
+                    <div className="content-warning" role="note">
+                      <span className="content-warning-icon miru-symbol" aria-hidden="true">info</span>
+                      <span>
+                        Adult content is enabled. Source rating systems may differ,
+                        so some posts may not be classified consistently.
+                      </span>
                     </div>
                   )}
                 </section>
 
                 <section className="settings-card">
                   <h2>Tag blacklist</h2>
-                  <p>Posts containing these tags will be hidden from your gallery.</p>
 
                   <div className="blacklist-input">
+                    <label className="md-field md-field--filled"><span className="md-field__label">Tag to block</span>
                     <input
                       value={tagInput}
                       onChange={event => setTagInput(event.target.value)}
@@ -55,6 +52,7 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
                       }}
                       placeholder="Add a tag..."
                     />
+                    </label>
 
                     <button
                       disabled={!tagInput.trim()}
@@ -66,10 +64,10 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
 
                   <div className="blacklist-tags">
                     {settings.blacklistedTags.map(tag => (
-                      <span className="blacklist-tag" key={tag}>
+                      <span className="search-tag blacklist-tag" key={tag}>
                         {tag}
-                        <button type="button" aria-label={`Remove ${tag} from blacklist`} title="Remove tag" onClick={() => removeBlacklistedTag(tag)}>
-                          ×
+                        <button type="button" className="search-tag-remove" aria-label={`Remove ${tag} from blacklist`} title="Remove tag" onClick={() => removeBlacklistedTag(tag)}>
+                          <span className="miru-symbol" aria-hidden="true">close</span>
                         </button>
                       </span>
                     ))}

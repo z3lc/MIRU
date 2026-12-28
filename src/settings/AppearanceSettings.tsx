@@ -1,28 +1,42 @@
+import { useEffect, useState } from "react";
 import type { Settings } from "../types/settings";
 import { SettingRow } from "../components/SettingRow";
-import { imageReferrerPolicy } from "../lib/media";
+import { WavySlider } from "../components/WavyProgress";
 
-type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) => void; wallpaperLayers: {a:string;b:string}; activeWallpaperLayer: "a"|"b"; };
+type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) => void; };
 
-export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, activeWallpaperLayer }: Props) {
+export function AppearanceSettings({ settings, updateSettings }: Props) {
+  const [dimValue, setDimValue] = useState(settings.nightDim);
+  const [isDraggingDim, setIsDraggingDim] = useState(false);
+
+  useEffect(() => {
+    if (!isDraggingDim) setDimValue(settings.nightDim);
+  }, [settings.nightDim, isDraggingDim]);
+
+  const updateDimWhileDragging = (value: number) => {
+    setDimValue(value);
+    updateSettings({ nightDim: value });
+  };
+
+  const finishDimDrag = (value = dimValue) => {
+    const snapped = Math.min(85, Math.max(10, Math.round((value - 10) / 5) * 5 + 10));
+    setIsDraggingDim(false);
+    setDimValue(snapped);
+    updateSettings({ nightDim: snapped });
+  };
+
   return (
 <>
-                <div className="settings-page-heading">
-                  <span className="settings-eyebrow">PERSONALISE MIRU</span>
-                  <h1>Appearance</h1>
-                  <p>Make MIRU feel right at home.</p>
-                </div>
 
                <section className="settings-card wallpaper-settings">
   <div className="settings-card-heading">
     <div>
       <h2>Background</h2>
-      <p>Choose your own image, or let MIRU handle it.</p>
     </div>
   </div>
 
-  <label className="wallpaper-label">
-    Image URL
+  <label className="wallpaper-label md-field md-field--filled">
+    <span className="md-field__label">Image URL</span>
 
     <input
       className="wallpaper-url-input"
@@ -34,44 +48,22 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
     />
   </label>
 
-  <div className="wallpaper-preview">
-    {settings.wallpaperUrl.trim() ? (
-      <img
-        src={settings.wallpaperUrl}
-        referrerPolicy={imageReferrerPolicy(settings.wallpaperUrl)}
-        alt="Custom wallpaper preview"
-      />
-    ) : (
-      <img
-        src={
-          activeWallpaperLayer === "a"
-            ? wallpaperLayers.a
-            : wallpaperLayers.b
-        }
-        referrerPolicy={imageReferrerPolicy(activeWallpaperLayer === "a" ? wallpaperLayers.a : wallpaperLayers.b)}
-        alt="Automatic wallpaper preview"
-      />
-    )}
-
-    <span>
-      {settings.wallpaperUrl.trim()
-        ? "CUSTOM BACKGROUND"
-        : "AUTOMATIC BACKGROUND"}
-    </span>
-  </div>
 </section>
 
                 <section className="settings-card">
                   <div className="settings-card-heading">
                     <div>
                       <h2>Theme</h2>
-                      <p>Choose a light, dark or true black interface.</p>
                     </div>
                   </div>
                   <div className="theme-options" role="group" aria-label="Interface theme">
                     {([ ["light", "Light"], ["dark", "Dark"], ["oled", "OLED"] ] as const).map(([value, label]) => (
                       <button key={value} className={settings.theme === value ? "chosen" : ""} aria-pressed={settings.theme === value} onClick={() => updateSettings({ theme: value })}>
-                        <span className={`theme-swatch ${value}`} />{label}
+                        <span className={`theme-swatch ${value}`} aria-hidden="true">
+                          <svg viewBox="0 0 100 100" focusable="false">
+                            <path d="M97.52 44.96C100 47.86 100 52.14 97.52 55.04C94.99 58.01 92.46 60.98 89.93 63.95C88.87 65.19 88.23 66.74 88.1 68.37C87.79 72.26 87.48 76.15 87.17 80.04C86.87 83.84 83.84 86.87 80.04 87.17C76.15 87.48 72.26 87.79 68.37 88.1C66.74 88.23 65.19 88.87 63.95 89.93C60.98 92.46 58.01 94.99 55.04 97.52C52.14 100 47.86 100 44.96 97.52C41.99 94.99 39.02 92.46 36.05 89.93C34.81 88.87 33.26 88.23 31.63 88.1C27.74 87.79 23.85 87.48 19.96 87.17C16.16 86.87 13.13 83.84 12.83 80.04C12.52 76.15 12.21 72.26 11.9 68.37C11.77 66.74 11.13 65.19 10.07 63.95C7.54 60.98 5.01 58.01 2.48 55.04C0 52.14 0 47.86 2.48 44.96C5.01 41.99 7.54 39.02 10.07 36.05C11.13 34.81 11.77 33.26 11.9 31.63C12.21 27.74 12.52 23.85 12.83 19.96C13.13 16.16 16.16 13.13 19.96 12.83C23.85 12.52 27.74 12.21 31.63 11.9C33.26 11.77 34.81 11.13 36.05 10.07C39.02 7.54 41.99 5.01 44.96 2.48C47.86 0 52.14 0 55.04 2.48C58.01 5.01 60.98 7.54 63.95 10.07C65.19 11.13 66.74 11.77 68.37 11.9C72.26 12.21 76.15 12.52 80.04 12.83C83.84 13.13 86.87 16.16 87.17 19.96C87.48 23.85 87.79 27.74 88.1 31.63C88.23 33.26 88.87 34.81 89.93 36.05C92.46 39.02 94.99 41.99 97.52 44.96Z" />
+                          </svg>
+                        </span>{label}
                       </button>
                     ))}
                   </div>
@@ -81,7 +73,6 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                   <div className="settings-card-heading">
                     <div>
                       <h2>Image quality</h2>
-                      <p>Choose how images are loaded in the gallery.</p>
                     </div>
                   </div>
 
@@ -96,8 +87,10 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                         className={settings.quality === value ? "chosen" : ""}
                         onClick={() => updateSettings({ quality: value })}
                       >
-                        <span className="quality-radio">
-                          {settings.quality === value ? "●" : "○"}
+                        <span className={`quality-radio quality-swatch ${value}`} aria-hidden="true">
+                          <svg viewBox="0 0 100 100" focusable="false">
+                            <path d="M97.52 44.96C100 47.86 100 52.14 97.52 55.04C94.99 58.01 92.46 60.98 89.93 63.95C88.87 65.19 88.23 66.74 88.1 68.37C87.79 72.26 87.48 76.15 87.17 80.04C86.87 83.84 83.84 86.87 80.04 87.17C76.15 87.48 72.26 87.79 68.37 88.1C66.74 88.23 65.19 88.87 63.95 89.93C60.98 92.46 58.01 94.99 55.04 97.52C52.14 100 47.86 100 44.96 97.52C41.99 94.99 39.02 92.46 36.05 89.93C34.81 88.87 33.26 88.23 31.63 88.1C27.74 87.79 23.85 87.48 19.96 87.17C16.16 86.87 13.13 83.84 12.83 80.04C12.52 76.15 12.21 72.26 11.9 68.37C11.77 66.74 11.13 65.19 10.07 63.95C7.54 60.98 5.01 58.01 2.48 55.04C0 52.14 0 47.86 2.48 44.96C5.01 41.99 7.54 38.02 10.07 36.05C11.13 34.81 11.77 33.26 11.9 31.63C12.21 27.74 12.52 23.85 12.83 19.96C13.13 16.16 16.16 13.13 19.96 12.83C23.85 12.52 27.74 12.21 31.63 11.9C33.26 11.77 34.81 11.13 36.05 10.07C39.02 7.54 41.99 5.01 44.96 2.48C47.86 0 52.14 0 55.04 2.48C58.01 5.01 60.98 7.54 63.95 10.07C65.19 11.13 66.74 11.77 68.37 11.9C72.26 12.21 76.15 12.52 80.04 12.83C83.84 13.13 86.87 16.16 87.17 19.96C87.48 23.85 88.1 31.63 88.23 33.26C88.87 36.05 92.46 38.02 94.99 41.99 97.52 44.96Z" />
+                          </svg>
                         </span>
                         <strong>{label}</strong>
                         <small>{description}</small>
@@ -110,10 +103,6 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                   <div className="settings-card-heading">
                     <div>
                       <h2>Search cache</h2>
-                      <p>
-                        Keep previous search results locally so revisiting
-                        pages doesn't send another request.
-                      </p>
                     </div>
                   </div>
 
@@ -148,10 +137,9 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                   <div className="settings-card-heading">
                     <div>
                       <h2>Night mode</h2>
-                      <p>Dim artwork while keeping the interface readable.</p>
                     </div>
 
-                    <label className="miru-switch">
+                    <label className="miru-switch" aria-label="Night mode">
                       <input
                         type="checkbox"
                         checked={settings.nightMode}
@@ -163,39 +151,38 @@ export function AppearanceSettings({ settings, updateSettings, wallpaperLayers, 
                     </label>
                   </div>
 
-                  {settings.nightMode && (
-                    <div className="range-setting">
-                      <div>
-                        <span>Image dimming</span>
-                        <strong>{settings.nightDim}%</strong>
-                      </div>
+                  <div className={`night-mode-extension${settings.nightMode ? " is-open" : ""}`} aria-hidden={!settings.nightMode}>
+                      <div className="night-mode-extension-inner">
+                        <div className="range-setting">
+                          <div>
+                            <span>Image dimming</span>
+                            <strong>{Math.round(dimValue)}%</strong>
+                          </div>
 
-                      <input
-                        type="range"
-                        min="10"
-                        max="85"
-                        step="5"
-                        value={settings.nightDim}
-                        onChange={event =>
-                          updateSettings({
-                            nightDim: Number(event.target.value),
-                          })
-                        }
-                      />
+                          <WavySlider
+                            value={dimValue}
+                            min={10}
+                            max={85}
+                            step="any"
+                            ariaLabel="Image dimming"
+                            onChangeStart={() => setIsDraggingDim(true)}
+                            onChange={updateDimWhileDragging}
+                            onChangeEnd={value => finishDimDrag(value)}
+                          />
 
-                      <div className="range-labels">
-                        <span>Subtle</span>
-                        <span>Very dark</span>
+                          <div className="range-labels">
+                            <span>Subtle</span>
+                            <span>Very dark</span>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  )}
                 </section>
 
                 <section className="settings-card">
                   <div className="settings-card-heading">
                     <div>
                       <h2>Gallery</h2>
-                      <p>Fine-tune how posts appear.</p>
                     </div>
                   </div>
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { Settings } from "../../types/settings";
@@ -19,6 +19,7 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
   const [status, setStatus] = useState<WireGuardStatus>(disconnected);
   const [busy, setBusy] = useState(false);
   const [initialised, setInitialised] = useState(false);
+  const restoring = useRef(false);
   const [exitIp, setExitIp] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -37,7 +38,7 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
       setStatus(current => ({ ...current, message: "Disconnect Cloudflare WARP before enabling WireGuard. Only one tunnel can be active at a time." }));
       return;
     }
-    if (busy) return;
+    if (busy || restoring.current || status.starting || status.connected) return;
     setBusy(true);
     updateSettings({ wireguardEnabled: true });
     setStatus(current => ({ ...current, enabled: true, starting: true, connected: false, message: "Starting WireGuard tunnel..." }));
@@ -49,7 +50,7 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
     } finally {
       setBusy(false);
     }
-  }, [busy, settings.warpEnabled, updateSettings]);
+  }, [busy, settings.warpEnabled, status.starting, status.connected, updateSettings]);
 
   const disconnect = useCallback(async () => {
     if (busy) return;
@@ -115,6 +116,7 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
   useEffect(() => {
     let cancelled = false;
     async function restore() {
+      restoring.current = true;
       try {
         const next = settings.wireguardEnabled
           ? await invoke<WireGuardStatus>("wireguard_start")
@@ -123,6 +125,7 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
       } catch (error) {
         if (!cancelled) setStatus({ ...disconnected, configured: true, enabled: settings.wireguardEnabled, message: String(error) });
       } finally {
+        restoring.current = false;
         if (!cancelled) setInitialised(true);
       }
     }
@@ -132,7 +135,7 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
 
   useEffect(() => {
     const resume = () => {
-      if (document.visibilityState === "visible" && settings.wireguardEnabled) {
+      if (document.visibilityState === "visible" && initialised && settings.wireguardEnabled && !restoring.current) {
         void connect();
       }
     };
@@ -142,7 +145,7 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("focus", resume);
     };
-  }, [connect, settings.wireguardEnabled]);
+  }, [connect, initialised, settings.wireguardEnabled]);
 
   return { status, busy, initialised, exitIp, refresh, connect, disconnect, testConnection, importConfig, forgetConfig };
 }

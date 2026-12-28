@@ -1,6 +1,6 @@
 
-import { useState } from "react";
 import { version } from "../../package.json";
+import logoUrl from "../../assets/miru_logo.png";
 import type { SearchTab } from "../hooks/useSearchTabs";
 
 type Props = {
@@ -35,13 +35,16 @@ export function NavigationDrawer({
   downloadsActive, settingsActive, followingActive, followingCount, tabs, activeTabId, onClose, onHome, onForYou, onFollowing,
   onFavourites, onDownloads, onSettings, onSelectTab, onCreateTab, onCloseTab, onReverseSearch,
 }: Props) {
-  const [logoHovered, setLogoHovered] = useState(false);
-  if (!open) return null;
   return (
-    <div className="navigation-backdrop" onClick={onClose}>
-      <aside className="navigation-drawer" onClick={event => event.stopPropagation()}>
+    <div className={`navigation-backdrop ${open ? "is-open" : "is-closed"}`} aria-hidden={!open}>
+      <aside
+        className={`navigation-drawer ${open ? "is-open" : "is-closed"}`}
+        onClick={event => event.stopPropagation()}
+        {...({ inert: !open } as any)}
+        aria-label="Main navigation"
+      >
         <div className="navigation-heading">
-          <span>miru<span className="navigation-dot">.</span></span>
+          <img className="navigation-brand-image" src={logoUrl} alt="MIRU" />
           <button onClick={onClose} aria-label="Close navigation"><span className="miru-symbol" aria-hidden="true">close</span></button>
         </div>
         <div className="navigation-label">LIBRARY</div>
@@ -71,7 +74,9 @@ export function NavigationDrawer({
         <button className={`navigation-item ${downloadsActive ? "active" : ""}`} onClick={onDownloads}><span className="miru-symbol" aria-hidden="true">download</span>Downloads{downloadsCount > 0 && <small>{downloadsCount}</small>}</button>
         <div className="navigation-label navigation-settings-label">PREFERENCES</div>
         <button className={`navigation-item ${settingsActive ? "active" : ""}`} onClick={onSettings}><span className="miru-symbol" aria-hidden="true">settings</span>Settings</button>
-        <div className="navigation-footer"><span className="navigation-footer-logo" onMouseEnter={() => setLogoHovered(true)} onMouseLeave={() => setLogoHovered(false)}>{logoHovered ? "miruwu." : "miru."}</span><span>{`v${version} · u can haz a waifu`}</span></div>
+        <div className="navigation-footer">
+          <span className="navigation-footer-version">v{version}</span>
+        </div>
       </aside>
     </div>
   );
