@@ -193,6 +193,8 @@ jobs:
           java-version: "17"
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Install Android NDK and platform
         run: |
           sdkmanager "ndk;29.0.14206865" "platforms;android-36" "build-tools;36.0.0"
