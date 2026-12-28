@@ -54,6 +54,9 @@ const MEDIA_PROXY_HOSTS = new Set([
 export function displayMediaUrl(url: string, _source?: string): string {
   try {
     const parsed = new URL(url);
+    // Android WebView does not reliably dispatch Tauri custom URI-scheme requests.
+    // Keep media on HTTPS there; desktop platforms use the native validated proxy/cache.
+    if (typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent)) return url;
     if (parsed.protocol !== "https:" || !MEDIA_PROXY_HOSTS.has(parsed.hostname.toLowerCase())) return url;
     return `miru-media://localhost/${encodeURIComponent(url)}`;
   } catch {

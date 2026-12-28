@@ -15,10 +15,13 @@ use scraper::{Html, Selector};
 #[cfg(target_os = "windows")]
 #[path = "warp_windows.rs"]
 mod warp;
-#[cfg(all(not(target_os = "ios"), not(target_os = "windows")))]
+#[cfg(all(not(target_os = "ios"), not(target_os = "windows"), not(target_os = "android")))]
 mod warp;
 #[cfg(target_os = "ios")]
 #[path = "warp_ios.rs"]
+mod warp;
+#[cfg(target_os = "android")]
+#[path = "warp_android.rs"]
 mod warp;
 mod media_proxy;
 mod favourites;
@@ -2546,6 +2549,12 @@ fn list_booru_configs(app: AppHandle) -> Result<Vec<booru_config::BooruConfig>, 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|_app| {
+            #[cfg(target_os = "android")]
+            android_keyring::set_android_keyring_credential_builder()
+                .map_err(|error| std::io::Error::other(format!("Could not initialise Android secure storage: {error}")))?;
+            Ok(())
+        })
         .register_asynchronous_uri_scheme_protocol("miru-media", media_proxy::protocol_handler)
         .register_asynchronous_uri_scheme_protocol("miru-favourite", favourites::protocol_handler)
         .manage(warp::WarpManager::default())
