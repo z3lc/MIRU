@@ -5,7 +5,6 @@
 <h1 align="center">MIRU</h1>
 
 <p align="center">
-  <strong>One window. A whole world of art.</strong><br>
   A cross-platform image-board browser built for discovery, collecting and control.
 </p>
 
@@ -23,13 +22,9 @@
 >
 > I want to be transparent about this so you can make an informed decision about whether MIRU is right for you.
 
-## A better way to browse
-
 MIRU brings image boards, discovery tools and your personal collection into one focused app. Search across providers, explore artists, save media for offline viewing and sync your library through a server you control.
 
 The interface is built around **Material 3 Expressive**: thoughtful motion, tactile surfaces, clear hierarchy and a cohesive design that feels at home on both desktop and mobile.
-
-## Made to explore
 
 <p align="center">
   <img src="assets/screenshot_fullscreen.png" alt="MIRU full interface" width="360">
@@ -42,15 +37,12 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 - View post details, ratings, tags and source information.
 - Keep up to 12 independent search tabs, each with its own query and state.
 
-## Search without the tab chaos
-
 <table>
   <tr>
     <td width="42%" valign="middle">
       <img src="assets/screenshot_search.png" alt="MIRU search interface" width="280">
     </td>
     <td width="58%" valign="middle">
-      <h3>One search, many sources</h3>
       <p>Search enabled providers together or focus on a single source. MIRU understands booru-style tag queries and offers autocomplete and provider-aware suggestions where supported.</p>
       <ul>
         <li>Tag categories and suggestions</li>
@@ -62,12 +54,9 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
   </tr>
 </table>
 
-## Your collection, in one place
-
 <table>
   <tr>
     <td width="58%" valign="middle">
-      <h3>A personal library that travels with you</h3>
       <p>Keep the artists and posts you care about close. Favourites can be stored for offline viewing, while saved-post tracking helps avoid duplicate downloads and uploads.</p>
       <ul>
         <li>Offline favourites and downloads</li>
@@ -82,15 +71,12 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
   </tr>
 </table>
 
-## Security by design
-
 <table>
   <tr>
     <td width="42%" valign="middle">
       <img src="assets/screenshot_pin.png" alt="MIRU PIN and security screen" width="280">
     </td>
     <td width="58%" valign="middle">
-      <h3>Your data stays yours</h3>
       <p>MIRU is local-first. Sensitive credentials and encryption keys use your operating system's secure credential store.</p>
       <ul>
         <li>AES-256-GCM encrypted favourite media and metadata</li>
@@ -102,12 +88,9 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
   </tr>
 </table>
 
-## Tuned to your setup
-
 <table>
   <tr>
     <td width="58%" valign="middle">
-      <h3>Make the experience yours</h3>
       <p>Fine-tune the look, content and behaviour of MIRU. Provider-specific options and known limitations are available where you need them.</p>
       <ul>
         <li>Light, dark and OLED themes</li>
@@ -122,8 +105,6 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
     </td>
   </tr>
 </table>
-
-## Desktop power, mobile comfort
 
 <p align="center">
   <img src="assets/screenshot_desktop.png" alt="MIRU running on desktop" width="820">
