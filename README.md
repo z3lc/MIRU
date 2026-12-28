@@ -106,6 +106,41 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <p><strong>Providers Currently Available:</strong></p>
+      <ul>
+        <li>Anime-Pictures.net</li>
+        <li>Bing Wallpapers</li>
+        <li>Danbooru</li>
+        <li>Derpibooru</li>
+        <li>e621</li>
+        <li>e926</li>
+        <li>Gelbooru</li>
+        <li>Genboard</li>
+        <li>HypnoHub</li>
+        <li>IIBooru</li>
+        <li>Konachan</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <ul>
+        <li>Ponybooru</li>
+        <li>Rule34</li>
+        <li>Safebooru</li>
+        <li>Sakugabooru</li>
+        <li>TBIB</li>
+        <li>Twibooru</li>
+        <li>Wallhaven</li>
+        <li>Wallpaper Engine</li>
+        <li>Xbooru</li>
+        <li>Yande.re</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
 <p align="center">
   <img src="assets/screenshot_desktop.png" alt="MIRU running on desktop" width="820">
 </p>
