@@ -107,10 +107,10 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 </table>
 
 <p align="center"><strong>Providers Currently Available:</strong></p>
-<table>
+<table align="center">
   <tr>
-    <td width="50%" valign="top" align="center">
-      <ul style="list-style-position: inside; padding-left: 0; text-align: center;">
+    <td width="50%" valign="top">
+      <ul>
         <li>Anime-Pictures.net</li>
         <li>Bing Wallpapers</li>
         <li>Danbooru</li>
@@ -124,8 +124,8 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
         <li>Konachan</li>
       </ul>
     </td>
-    <td width="50%" valign="top" align="center">
-      <ul style="list-style-position: inside; padding-left: 0; text-align: center;">
+    <td width="50%" valign="top">
+      <ul>
         <li>Ponybooru</li>
         <li>Rule34</li>
         <li>Safebooru</li>
