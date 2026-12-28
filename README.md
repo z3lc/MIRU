@@ -32,7 +32,7 @@ The interface is built around **Material 3 Expressive**: thoughtful motion, tact
 ## Made to explore
 
 <p align="center">
-  <img src="assets/screenshot_fullscreen.png" alt="MIRU full interface" width="560">
+  <img src="assets/screenshot_fullscreen.png" alt="MIRU full interface" width="820">
 </p>
 
 Browse a unified feed without juggling tabs or websites. Open posts, inspect tags and move between sources in a consistent interface.
@@ -46,18 +46,18 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 
 <table>
   <tr>
-    <td width="48%" align="center">
-      <img src="assets/screenshot_search.png" alt="MIRU search interface" width="300">
+    <td width="52%" valign="middle">
+      <img src="assets/screenshot_search.png" alt="MIRU search interface" width="420">
     </td>
-    <td valign="middle">
-      **One search, many sources**
-
-      Search enabled providers together or focus on a single source. MIRU understands booru-style tag queries and offers autocomplete and provider-aware suggestions where supported.
-
-      - Tag categories and suggestions
-      - Independent search tabs and pagination
-      - Recent searches
-      - Reverse Image Search through IQDB
+    <td width="48%" valign="middle">
+      <h3>One search, many sources</h3>
+      <p>Search enabled providers together or focus on a single source. MIRU understands booru-style tag queries and offers autocomplete and provider-aware suggestions where supported.</p>
+      <ul>
+        <li>Tag categories and suggestions</li>
+        <li>Independent search tabs and pagination</li>
+        <li>Recent searches</li>
+        <li>Reverse Image Search through IQDB</li>
+      </ul>
     </td>
   </tr>
 </table>
@@ -66,18 +66,18 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 
 <table>
   <tr>
-    <td valign="middle">
-      **A personal library that travels with you**
-
-      Keep the artists and posts you care about close. Favourites can be stored for offline viewing, while saved-post tracking helps avoid duplicate downloads and uploads.
-
-      - Offline favourites and downloads
-      - Followed artists and the For You feed
-      - PhotoPrism uploads
-      - Optional sync with your own MIRU Server
+    <td width="48%" valign="middle">
+      <h3>A personal library that travels with you</h3>
+      <p>Keep the artists and posts you care about close. Favourites can be stored for offline viewing, while saved-post tracking helps avoid duplicate downloads and uploads.</p>
+      <ul>
+        <li>Offline favourites and downloads</li>
+        <li>Followed artists and the For You feed</li>
+        <li>PhotoPrism uploads</li>
+        <li>Optional sync with your own MIRU Server</li>
+      </ul>
     </td>
-    <td width="48%" align="center">
-      <img src="assets/screenshot_sidebar.png" alt="MIRU navigation and library sidebar" width="300">
+    <td width="52%" valign="middle">
+      <img src="assets/screenshot_sidebar.png" alt="MIRU navigation and library sidebar" width="420">
     </td>
   </tr>
 </table>
@@ -86,18 +86,18 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 
 <table>
   <tr>
-    <td width="48%" align="center">
-      <img src="assets/screenshot_pin.png" alt="MIRU PIN and security screen" width="300">
+    <td width="52%" valign="middle">
+      <img src="assets/screenshot_pin.png" alt="MIRU PIN and security screen" width="420">
     </td>
-    <td valign="middle">
-      **Your data stays yours**
-
-      MIRU is local-first. Sensitive credentials and encryption keys use your operating system's secure credential store.
-
-      - AES-256-GCM encrypted favourite media and metadata
-      - Device-held encryption keys
-      - Secure storage for provider credentials and tunnel configurations
-      - No central MIRU account or mandatory cloud
+    <td width="48%" valign="middle">
+      <h3>Your data stays yours</h3>
+      <p>MIRU is local-first. Sensitive credentials and encryption keys use your operating system's secure credential store.</p>
+      <ul>
+        <li>AES-256-GCM encrypted favourite media and metadata</li>
+        <li>Device-held encryption keys</li>
+        <li>Secure storage for provider credentials and tunnel configurations</li>
+        <li>No central MIRU account or mandatory cloud</li>
+      </ul>
     </td>
   </tr>
 </table>
@@ -106,19 +106,19 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 
 <table>
   <tr>
-    <td valign="middle">
-      **Make the experience yours**
-
-      Fine-tune the look, content and behaviour of MIRU. Provider-specific options and known limitations are available where you need them.
-
-      - Light, dark and OLED themes
-      - Content ratings and tag blacklist
-      - Gallery density, image quality and reduced motion
-      - Wallpaper backgrounds and dimming
-      - Source and provider settings
+    <td width="48%" valign="middle">
+      <h3>Make the experience yours</h3>
+      <p>Fine-tune the look, content and behaviour of MIRU. Provider-specific options and known limitations are available where you need them.</p>
+      <ul>
+        <li>Light, dark and OLED themes</li>
+        <li>Content ratings and tag blacklist</li>
+        <li>Gallery density, image quality and reduced motion</li>
+        <li>Wallpaper backgrounds and dimming</li>
+        <li>Source and provider settings</li>
+      </ul>
     </td>
-    <td width="48%" align="center">
-      <img src="assets/screenshot_settings.png" alt="MIRU settings screen" width="300">
+    <td width="52%" valign="middle">
+      <img src="assets/screenshot_settings.png" alt="MIRU settings screen" width="420">
     </td>
   </tr>
 </table>
@@ -126,7 +126,7 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 ## Desktop power, mobile comfort
 
 <p align="center">
-  <img src="assets/screenshot_desktop.png" alt="MIRU running on desktop" width="900">
+  <img src="assets/screenshot_desktop.png" alt="MIRU running on desktop" width="820">
 </p>
 
 MIRU is built with Tauri 2, Rust and React, with platform-aware features rather than a one-size-fits-all experience.
