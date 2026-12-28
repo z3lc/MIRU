@@ -11401,6 +11401,7 @@ textarea {
 }
 
 
+
 /* iOS edge-to-edge: extend the canvas behind system chrome while keeping controls inside the safe area. */
 @supports (-webkit-touch-callout: none) {
   html, body, #root { min-height: 100%; }
@@ -11417,4 +11418,12 @@ textarea {
       padding-right: calc(14px + env(safe-area-inset-right, 0px));
     }
   }
+}
+
+/* Prevent iOS Safari from zooming the page when the search field receives focus. */
+.app .search-tag-container input,
+.app .search-tag-container input:focus,
+.app .search-tag-container input:focus-visible {
+  font-size: 16px !important;
+}
 }
