@@ -32,7 +32,7 @@ The interface is built around **Material 3 Expressive**: thoughtful motion, tact
 ## Made to explore
 
 <p align="center">
-  <img src="assets/screenshot_fullscreen.png" alt="MIRU full interface" width="820">
+  <img src="assets/screenshot_fullscreen.png" alt="MIRU full interface" width="360">
 </p>
 
 Browse a unified feed without juggling tabs or websites. Open posts, inspect tags and move between sources in a consistent interface.
@@ -46,10 +46,10 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 
 <table>
   <tr>
-    <td width="52%" valign="middle">
-      <img src="assets/screenshot_search.png" alt="MIRU search interface" width="420">
+    <td width="42%" valign="middle">
+      <img src="assets/screenshot_search.png" alt="MIRU search interface" width="280">
     </td>
-    <td width="48%" valign="middle">
+    <td width="58%" valign="middle">
       <h3>One search, many sources</h3>
       <p>Search enabled providers together or focus on a single source. MIRU understands booru-style tag queries and offers autocomplete and provider-aware suggestions where supported.</p>
       <ul>
@@ -66,7 +66,7 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 
 <table>
   <tr>
-    <td width="48%" valign="middle">
+    <td width="58%" valign="middle">
       <h3>A personal library that travels with you</h3>
       <p>Keep the artists and posts you care about close. Favourites can be stored for offline viewing, while saved-post tracking helps avoid duplicate downloads and uploads.</p>
       <ul>
@@ -76,8 +76,8 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
         <li>Optional sync with your own MIRU Server</li>
       </ul>
     </td>
-    <td width="52%" valign="middle">
-      <img src="assets/screenshot_sidebar.png" alt="MIRU navigation and library sidebar" width="420">
+    <td width="42%" valign="middle">
+      <img src="assets/screenshot_sidebar.png" alt="MIRU navigation and library sidebar" width="280">
     </td>
   </tr>
 </table>
@@ -86,10 +86,10 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 
 <table>
   <tr>
-    <td width="52%" valign="middle">
-      <img src="assets/screenshot_pin.png" alt="MIRU PIN and security screen" width="420">
+    <td width="42%" valign="middle">
+      <img src="assets/screenshot_pin.png" alt="MIRU PIN and security screen" width="280">
     </td>
-    <td width="48%" valign="middle">
+    <td width="58%" valign="middle">
       <h3>Your data stays yours</h3>
       <p>MIRU is local-first. Sensitive credentials and encryption keys use your operating system's secure credential store.</p>
       <ul>
@@ -106,7 +106,7 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
 
 <table>
   <tr>
-    <td width="48%" valign="middle">
+    <td width="58%" valign="middle">
       <h3>Make the experience yours</h3>
       <p>Fine-tune the look, content and behaviour of MIRU. Provider-specific options and known limitations are available where you need them.</p>
       <ul>
@@ -117,8 +117,8 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
         <li>Source and provider settings</li>
       </ul>
     </td>
-    <td width="52%" valign="middle">
-      <img src="assets/screenshot_settings.png" alt="MIRU settings screen" width="420">
+    <td width="42%" valign="middle">
+      <img src="assets/screenshot_settings.png" alt="MIRU settings screen" width="280">
     </td>
   </tr>
 </table>
