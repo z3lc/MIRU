@@ -11399,22 +11399,3 @@ textarea {
   background: var(--md-surface-container-highest, var(--surface-high));
   color: var(--md-on-surface-variant, var(--muted));
 }
-
-
-/* iOS edge-to-edge: extend the canvas behind system chrome while keeping controls inside the safe area. */
-@supports (-webkit-touch-callout: none) {
-  html, body, #root { min-height: 100%; }
-  body, #root, .app, .pin-gate-app { min-height: 100dvh; }
-  .topbar {
-    padding-top: calc(15px + env(safe-area-inset-top, 0px));
-    padding-left: calc(var(--page-gutter) + env(safe-area-inset-left, 0px));
-    padding-right: calc(var(--page-gutter) + env(safe-area-inset-right, 0px));
-  }
-  @media (max-width: 760px) {
-    .topbar {
-      padding-top: calc(10px + env(safe-area-inset-top, 0px));
-      padding-left: calc(14px + env(safe-area-inset-left, 0px));
-      padding-right: calc(14px + env(safe-area-inset-right, 0px));
-    }
-  }
-}

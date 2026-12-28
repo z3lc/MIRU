@@ -1,0 +1,7 @@
+{
+  "default": "miru_app_icon.png",
+  "android_bg": "miru_app_icon_android_bg.png",
+  "android_fg": "miru_app_icon_android_fg.png",
+  "android_fg_scale": 85,
+  "android_monochrome": "miru_app_icon_android_mono.png"
+}
