@@ -43,6 +43,8 @@ const COLLECTIONS=[
   {storage:"miru-saved-posts",prefix:"miru-saved-posts/",kind:"posts"},
   {storage:"miru-followed-artists",prefix:"miru-followed-artists/",kind:"ids"},
 ] as const;
+const COLLECTION_META_PREFIX="miru-collections/meta/";
+const COLLECTION_POST_PREFIX="miru-collections/posts/";
 
 function parseArray(key:string): unknown[] {
   try { const value:unknown=JSON.parse(localStorage.getItem(key)||"[]"); return Array.isArray(value)?value:[]; } catch { return []; }
@@ -75,10 +77,67 @@ function snapshot():Record<string,string> {
       result[key]=collection.kind==="ids"?"true":JSON.stringify(item);
     }
   }
+  // User collections are first-class synced records. Keep metadata and each
+  // membership separate so additions/removals merge without replacing a
+  // whole collection document. System collections are derived from favourites
+  // and saved posts, so they must never be uploaded as duplicate collections.
+  for(const item of parseArray("miru-favourite-collections")) {
+    if(!item || typeof item!=="object") continue;
+    const collection=item as {id?:unknown;name?:unknown;posts?:unknown[];system?:unknown};
+    if(typeof collection.id!=="string" || !collection.id || typeof collection.name!=="string" || collection.system) continue;
+    const id=collection.id;
+    result[COLLECTION_META_PREFIX+encodeURIComponent(id)]=JSON.stringify({id,name:collection.name});
+    for(const [position,post] of (Array.isArray(collection.posts)?collection.posts:[]).entries()) {
+      const identity=postId(post);
+      if(!identity) continue;
+      result[COLLECTION_POST_PREFIX+encodeURIComponent(id)+"/"+encodeURIComponent(identity)]=JSON.stringify({post,position,collectionName:collection.name});
+    }
+  }
   return result;
 }
 function applyChange(change:Change) {
   if(change.namespace!=="localstorage") return;
+  if(change.key.startsWith(COLLECTION_META_PREFIX)) {
+    let id="";
+    try { id=decodeURIComponent(change.key.slice(COLLECTION_META_PREFIX.length)); } catch { return; }
+    let metadata:{id?:unknown;name?:unknown}|null=null;
+    if(!change.deleted && typeof change.value==="string") {
+      try { metadata=JSON.parse(change.value); } catch { return; }
+    }
+    const current=parseArray("miru-favourite-collections") as {id?:string;name?:string;posts?:unknown[];system?:unknown}[];
+    const existing=current.find(item=>item.id===id);
+    const next=change.deleted
+      ? current.filter(item=>item.id!==id)
+      : metadata && metadata.id===id && typeof metadata.name==="string"
+        ? current.map(item=>item.id===id?{...item,name:metadata!.name as string,posts:Array.isArray(item.posts)?item.posts:[]}:item)
+          .concat(existing?[]:[{id,name:metadata.name,posts:[]}])
+        : current;
+    localStorage.setItem("miru-favourite-collections",JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent("miru-server-storage",{detail:{key:"miru-favourite-collections"}}));
+    return;
+  }
+  if(change.key.startsWith(COLLECTION_POST_PREFIX)) {
+    const parts=change.key.slice(COLLECTION_POST_PREFIX.length).split("/");
+    if(parts.length!==2) return;
+    let collectionId="",identity="";
+    try { collectionId=decodeURIComponent(parts[0]); identity=decodeURIComponent(parts[1]); } catch { return; }
+    const current=parseArray("miru-favourite-collections") as {id?:string;posts?:unknown[];system?:unknown}[];
+    const collection=current.find(item=>item.id===collectionId && !item.system);
+    if(!collection) return;
+    const entries=(Array.isArray(collection.posts)?collection.posts:[]).map((post,position)=>({post,position}));
+    const nextEntries=entries.filter(entry=>postId(entry.post)!==identity);
+    if(!change.deleted && typeof change.value==="string") {
+      try {
+        const record=JSON.parse(change.value) as {post?:unknown;position?:unknown};
+        if(record.post && postId(record.post)===identity) nextEntries.push({post:record.post,position:Number.isFinite(Number(record.position))?Number(record.position):nextEntries.length});
+      } catch { return; }
+    }
+    nextEntries.sort((a,b)=>a.position-b.position);
+    const next=current.map(item=>item.id===collectionId?{...item,posts:nextEntries.map(entry=>entry.post)}:item);
+    localStorage.setItem("miru-favourite-collections",JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent("miru-server-storage",{detail:{key:"miru-favourite-collections"}}));
+    return;
+  }
   if(change.key===SETTINGS_KEY || (SYNCED_DOCUMENT_KEYS as readonly string[]).includes(change.key)) {
     const key=change.key;
     if(change.deleted || typeof change.value!=="string") localStorage.removeItem(key);
@@ -113,8 +172,26 @@ function applyChange(change:Change) {
   localStorage.setItem(collection.storage,JSON.stringify(next));
   window.dispatchEvent(new CustomEvent("miru-server-storage",{detail:{key:collection.storage}}));
 }
+// The sync baseline only needs to tell us whether a local record changed.
+// Storing its full JSON duplicated megabytes of favourites/saved posts in
+// localStorage and could exhaust WebKit's quota. Keep compact 64-bit fingerprints.
+function fingerprint(value:string):string {
+  let a=0x811c9dc5;
+  let b=0x9e3779b9;
+  for(let index=0;index<value.length;index++) {
+    const code=value.charCodeAt(index);
+    a=Math.imul(a^code,0x01000193);
+    b=Math.imul(b^code,0x85ebca6b);
+  }
+  return (a>>>0).toString(16).padStart(8,"0")+(b>>>0).toString(16).padStart(8,"0");
+}
 function readBaseline():Record<string,string> {
-  try { return JSON.parse(localStorage.getItem("miru-server-baseline")||"{}"); } catch { return {}; }
+  try {
+    const stored=JSON.parse(localStorage.getItem("miru-server-baseline")||"{}") as Record<string,unknown>;
+    return Object.fromEntries(Object.entries(stored).flatMap(([key,value])=>
+      typeof value==="string" ? [[key,/^[0-9a-f]{16}$/.test(value)?value:fingerprint(value)]] : []
+    ));
+  } catch { return {}; }
 }
 
 async function syncRequest(base:string,since:number,changes:{namespace:string;key:string;value:string;deleted:boolean}[]):Promise<SyncResult> {
@@ -165,7 +242,7 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
       const pending:{namespace:string;key:string;value:string;deleted:boolean}[]=[];
       if(!firstSync) {
         const keys=new Set([...Object.keys(baseline),...Object.keys(local)]);
-        for(const key of keys) if(local[key]!==baseline[key]) pending.push({namespace:"localstorage",key,value:local[key]??"",deleted:local[key]===undefined});
+        for(const key of keys) if((local[key]===undefined ? undefined : fingerprint(local[key]))!==baseline[key]) pending.push({namespace:"localstorage",key,value:local[key]??"",deleted:local[key]===undefined});
       }
       const result=await syncRequest(base,cursor,pending);
       let remote=[...result.changes];
@@ -199,11 +276,11 @@ export function useMiruServer(onUnavailable:(message:string)=>void) {
         local=snapshot();
       }
       const latestLocal=snapshot();
-      const nextBaseline={...localAtSyncStart};
+      const nextBaseline:Record<string,string>=Object.fromEntries(Object.entries(localAtSyncStart).map(([key,value])=>[key,fingerprint(value)]));
       for(const change of remote) {
         if(change.namespace!=="localstorage") continue;
         const currentValue=latestLocal[change.key];
-        if(typeof change.value==="string" && currentValue===change.value) nextBaseline[change.key]=currentValue;
+        if(typeof change.value==="string" && currentValue===change.value) nextBaseline[change.key]=fingerprint(currentValue);
         else if(change.deleted && currentValue===undefined) delete nextBaseline[change.key];
       }
       localStorage.setItem("miru-server-cursor",String(nextCursor));

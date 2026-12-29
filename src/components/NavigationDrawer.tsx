@@ -6,13 +6,13 @@ import type { SearchTab } from "../hooks/useSearchTabs";
 type Props = {
   open: boolean;
   downloadsCount: number;
-  favouritesCount: number;
+  collectionsActive: boolean;
+  onCollections: () => void;
   homeActive: boolean;
   reverseSearchActive: boolean;
   forYouActive: boolean;
   followingActive: boolean;
   followingCount: number;
-  favouritesActive: boolean;
   downloadsActive: boolean;
   settingsActive: boolean;
   tabs: SearchTab[];
@@ -22,7 +22,6 @@ type Props = {
   onReverseSearch: () => void;
   onForYou: () => void;
   onFollowing: () => void;
-  onFavourites: () => void;
   onDownloads: () => void;
   onSettings: () => void;
   onSelectTab: (id: string) => void;
@@ -31,9 +30,9 @@ type Props = {
 };
 
 export function NavigationDrawer({
-  open, downloadsCount, favouritesCount, homeActive, reverseSearchActive, forYouActive, favouritesActive,
+  open, downloadsCount, homeActive, reverseSearchActive, forYouActive, collectionsActive, onCollections,
   downloadsActive, settingsActive, followingActive, followingCount, tabs, activeTabId, onClose, onHome, onForYou, onFollowing,
-  onFavourites, onDownloads, onSettings, onSelectTab, onCreateTab, onCloseTab, onReverseSearch,
+  onDownloads, onSettings, onSelectTab, onCreateTab, onCloseTab, onReverseSearch,
 }: Props) {
   return (
     <div className={`navigation-backdrop ${open ? "is-open" : "is-closed"}`} aria-hidden={!open}>
@@ -69,8 +68,9 @@ export function NavigationDrawer({
           ))}
         </div>
         <button className={`navigation-item ${forYouActive ? "active" : ""}`} onClick={onForYou}><span className="miru-symbol" aria-hidden="true">auto_awesome</span>For You</button>
+        <button className={`navigation-item ${collectionsActive ? "active" : ""}`} onClick={onCollections}><span className="miru-symbol" aria-hidden="true">collections_bookmark</span>Collections</button>
         <button className={`navigation-item ${followingActive ? "active" : ""}`} onClick={onFollowing}><span className="miru-symbol" aria-hidden="true">person</span>Following<small>{followingCount}</small></button>
-        <button className={`navigation-item ${favouritesActive ? "active" : ""}`} onClick={onFavourites}><span className="miru-symbol" aria-hidden="true">favorite</span>Favourites<small>{favouritesCount}</small></button>
+
         <button className={`navigation-item ${downloadsActive ? "active" : ""}`} onClick={onDownloads}><span className="miru-symbol" aria-hidden="true">download</span>Downloads{downloadsCount > 0 && <small>{downloadsCount}</small>}</button>
         <div className="navigation-label navigation-settings-label">PREFERENCES</div>
         <button className={`navigation-item ${settingsActive ? "active" : ""}`} onClick={onSettings}><span className="miru-symbol" aria-hidden="true">settings</span>Settings</button>

@@ -11,9 +11,15 @@ function readStored<T>(key: string, fallback: T): T {
 }
 
 export function useFavourites() {
-  const legacyPosts = useRef<BooruPost[]>(readStored("miru-favourite-posts", []));
+  const legacyPosts = useRef<BooruPost[]>(Array.from(new Map(
+    readStored<BooruPost[]>("miru-favourite-posts", [])
+      .filter(post => post && typeof post.source === "string" && (typeof post.id === "string" || typeof post.id === "number"))
+      .map(post => [postKey(post), post]),
+  ).values()));
   const [favouritePosts, setFavouritePosts] = useState<BooruPost[]>(legacyPosts.current);
-  const [favourites, setFavourites] = useState<string[]>(() => readStored("miru-favourites", []));
+  const [favourites, setFavourites] = useState<string[]>(() => Array.from(new Set(
+    readStored<string[]>("miru-favourites", []).filter(item => typeof item === "string"),
+  )));
   const [offlineFavourites, setOfflineFavourites] = useState<string[]>([]);
   const [storageReady, setStorageReady] = useState(false);
   const favouritesRef = useRef(favourites);
@@ -21,6 +27,14 @@ export function useFavourites() {
   const removedDuringSync = useRef(new Set<string>());
   const syncing = useRef(false);
   favouritesRef.current = favourites;
+
+  // Older MIRU versions stored complete favourite posts separately. Treat
+  // those records as explicit favourites during migration, then let the
+  // existing ID index and server sync carry them forward without duplicates.
+  useEffect(() => {
+    const legacyKeys = legacyPosts.current.map(postKey);
+    if (legacyKeys.length) setFavourites(current => Array.from(new Set([...current, ...legacyKeys])));
+  }, []);
 
   useEffect(() => {
     try { localStorage.setItem("miru-favourites", JSON.stringify(favourites)); window.dispatchEvent(new Event("miru-server-local-change")); }
@@ -55,7 +69,8 @@ export function useFavourites() {
       const stored = new Map(records.map(record => [postKey(record.post), record.post]));
       const merged = new Map<string, BooruPost>();
       for (const post of legacyPosts.current) merged.set(postKey(post), post);
-      for (const [key, post] of stored) merged.set(key, post);
+      const activeKeys = new Set(favouritesRef.current);
+      for (const [key, post] of stored) if (activeKeys.has(key)) merged.set(key, post);
       setFavouritePosts(current => {
         const order = current.map(post => postKey(post));
         const ordered = order.map(key => merged.get(key)).filter((post): post is BooruPost => Boolean(post));
@@ -63,7 +78,7 @@ export function useFavourites() {
         return ordered;
       });
       setOfflineFavourites(records.filter(record => record.offlineAvailable).map(record => postKey(record.post)));
-      setFavourites(current => Array.from(new Set([...current, ...records.map(record => postKey(record.post))])));
+      // The encrypted vault also stores collection-only media. Only the explicit favourite index belongs in Favourites.
       setStorageReady(true);
     }).catch(error => {
       console.warn("MIRU could not open encrypted favourites:", error);
@@ -134,10 +149,12 @@ export function useFavourites() {
     if (alreadySaved) {
       setFavourites(current => current.filter(item => item !== key));
       setFavouritePosts(current => current.filter(item => postKey(item) !== key));
-      setOfflineFavourites(current => current.filter(item => item !== key));
+      const collections = readStored<{ posts: BooruPost[] }[]>("miru-favourite-collections", []);
+      const stillInCollection = collections.some(collection => collection.posts?.some(post => postKey(post) === key));
+      if (!stillInCollection) setOfflineFavourites(current => current.filter(item => item !== key));
       attemptedSync.current.delete(key);
       removedDuringSync.current.add(key);
-      void invoke("favourite_remove", { key }).catch(error => {
+      if (!stillInCollection) void invoke("favourite_remove", { key }).catch(error => {
         console.warn(`MIRU could not remove encrypted favourite ${key}:`, error);
       });
     } else {
@@ -148,5 +165,14 @@ export function useFavourites() {
     }
   }
 
-  return { favourites, favouritePosts, offlineFavourites, toggleFavourite };
+  const ensureOffline = async (post: BooruPost) => {
+    const key = postKey(post);
+    if (offlineFavourites.includes(key)) return;
+    try {
+      await invoke<FavouriteRecord>("favourite_store", { post });
+      setOfflineFavourites(current => current.includes(key) ? current : [...current, key]);
+    } catch (error) { console.warn(`MIRU could not encrypt collection image ${key}:`, error); }
+  };
+
+  return { favourites, favouritePosts, offlineFavourites, toggleFavourite, ensureOffline };
 }

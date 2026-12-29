@@ -1,4 +1,3 @@
-
 use std::{
     collections::HashMap,
     fs,
@@ -6,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use reqwest::{redirect::Policy, Client, Proxy};
+use reqwest::{Client, Proxy, redirect::Policy};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_shell::{
@@ -49,7 +48,7 @@ pub struct WarpStatus {
 }
 
 impl WarpManager {
-        pub fn search_lock(&self, key: &str) -> Result<Arc<AsyncMutex<()>>, String> {
+    pub fn search_lock(&self, key: &str) -> Result<Arc<AsyncMutex<()>>, String> {
         let mut locks = self
             .search_locks
             .lock()
@@ -82,9 +81,15 @@ impl WarpManager {
         })
     }
 
-    fn routing_mode(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<(String, Option<String>), String> {
+    fn routing_mode(
+        &self,
+        wireguard: &crate::wireguard::WireGuardManager,
+    ) -> Result<(String, Option<String>), String> {
         let (warp_enabled, warp_connected) = {
-            let runtime = self.runtime.lock().map_err(|_| "WARP state lock failed.".to_string())?;
+            let runtime = self
+                .runtime
+                .lock()
+                .map_err(|_| "WARP state lock failed.".to_string())?;
             (runtime.enabled, runtime.connected)
         };
         let wireguard_proxy = wireguard.proxy_url()?;
@@ -92,7 +97,10 @@ impl WarpManager {
             return Err("Cloudflare WARP and WireGuard cannot be active together. Disconnect one tunnel first.".into());
         }
         if warp_enabled && !warp_connected {
-            return Err("Cloudflare WARP is enabled but not connected. MIRU network requests are blocked.".into());
+            return Err(
+                "Cloudflare WARP is enabled but not connected. MIRU network requests are blocked."
+                    .into(),
+            );
         }
         if warp_enabled {
             Ok(("warp".into(), Some(WARP_PROXY.into())))
@@ -111,20 +119,30 @@ impl WarpManager {
     ) -> Result<Client, String> {
         let (_, proxy_url) = self.routing_mode(wireguard)?;
         let mut builder = Client::builder()
-            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (personal booru aggregator)"))
+            .user_agent(concat!(
+                "MIRU/",
+                env!("CARGO_PKG_VERSION"),
+                " (personal booru aggregator)"
+            ))
             .connect_timeout(Duration::from_secs(8))
             .timeout(timeout);
         if no_redirects {
             builder = builder.redirect(Policy::none());
         }
         if let Some(proxy_url) = proxy_url {
-            let proxy = Proxy::all(proxy_url).map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
+            let proxy = Proxy::all(proxy_url)
+                .map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
             builder = builder.no_proxy().proxy(proxy);
         }
-        builder.build().map_err(|e| format!("Could not create routed HTTP client: {e}"))
+        builder
+            .build()
+            .map_err(|e| format!("Could not create routed HTTP client: {e}"))
     }
 
-    pub fn build_booru_client(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<Client, String> {
+    pub fn build_booru_client(
+        &self,
+        wireguard: &crate::wireguard::WireGuardManager,
+    ) -> Result<Client, String> {
         let (mode, proxy_url) = self.routing_mode(wireguard)?;
         // WireGuard binds an ephemeral local port on every start, so the
         // actual proxy URL, not merely the tunnel name, keys this client cache.
@@ -137,37 +155,58 @@ impl WarpManager {
             }
         }
         let mut builder = Client::builder()
-            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (personal booru aggregator)"))
+            .user_agent(concat!(
+                "MIRU/",
+                env!("CARGO_PKG_VERSION"),
+                " (personal booru aggregator)"
+            ))
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(20))
             .pool_idle_timeout(Duration::from_secs(90))
             .pool_max_idle_per_host(4);
         if let Some(proxy_url) = proxy_url {
-            let proxy = Proxy::all(proxy_url).map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
+            let proxy = Proxy::all(proxy_url)
+                .map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
             builder = builder.no_proxy().proxy(proxy);
         }
-        let client = builder.build().map_err(|e| format!("Could not create booru HTTP client: {e}"))?;
+        let client = builder
+            .build()
+            .map_err(|e| format!("Could not create booru HTTP client: {e}"))?;
         if let Ok(mut cache) = self.booru_client.lock() {
             *cache = Some((cache_key, client.clone()));
         }
         Ok(client)
     }
 
-    pub fn build_media_client(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<Client, String> {
+    pub fn build_media_client(
+        &self,
+        wireguard: &crate::wireguard::WireGuardManager,
+    ) -> Result<Client, String> {
         let (_, proxy_url) = self.routing_mode(wireguard)?;
         let mut builder = Client::builder()
-            .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (desktop image viewer)"))
+            .user_agent(concat!(
+                "MIRU/",
+                env!("CARGO_PKG_VERSION"),
+                " (desktop image viewer)"
+            ))
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(20))
             .redirect(Policy::none());
         if let Some(proxy_url) = proxy_url {
-            let proxy = Proxy::all(proxy_url).map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
+            let proxy = Proxy::all(proxy_url)
+                .map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
             builder = builder.no_proxy().proxy(proxy);
         }
-        builder.build().map_err(|e| format!("Could not create media HTTP client: {e}"))
+        builder
+            .build()
+            .map_err(|e| format!("Could not create media HTTP client: {e}"))
     }
 
-    pub fn build_download_client(&self, wireguard: &crate::wireguard::WireGuardManager, timeout: Duration) -> Result<Client, String> {
+    pub fn build_download_client(
+        &self,
+        wireguard: &crate::wireguard::WireGuardManager,
+        timeout: Duration,
+    ) -> Result<Client, String> {
         self.routed_client(wireguard, timeout, false)
     }
 }
@@ -175,13 +214,17 @@ impl WarpManager {
 // WARP helpers below this point are module-level functions.
 
 fn make_warp_probe_client() -> Result<Client, String> {
-    let proxy = Proxy::all(WARP_PROXY)
-        .map_err(|e| format!("Could not configure WARP proxy: {e}"))?;
+    let proxy =
+        Proxy::all(WARP_PROXY).map_err(|e| format!("Could not configure WARP proxy: {e}"))?;
 
     Client::builder()
         .no_proxy()
         .proxy(proxy)
-        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " WARP connection check"))
+        .user_agent(concat!(
+            "MIRU/",
+            env!("CARGO_PKG_VERSION"),
+            " WARP connection check"
+        ))
         .timeout(Duration::from_secs(6))
         .build()
         .map_err(|e| format!("Could not create WARP test client: {e}"))
@@ -227,10 +270,7 @@ fn set_start_failure(manager: &WarpManager, message: String) {
     }
 }
 
-async fn start_warp_inner(
-    app: &AppHandle,
-    manager: &WarpManager,
-) -> Result<WarpStatus, String> {
+async fn start_warp_inner(app: &AppHandle, manager: &WarpManager) -> Result<WarpStatus, String> {
     // Avoid starting a second Aether process if one is already verified.
     {
         let runtime = manager
@@ -430,8 +470,8 @@ pub async fn warp_start(
     let manager = manager.inner();
     let _operation = manager.operation.lock().await;
     if let Ok(mut cache) = manager.booru_client.lock() {
-    *cache = None;
-}
+        *cache = None;
+    }
 
     match start_warp_inner(&app, manager).await {
         Ok(status) => Ok(status),
@@ -443,9 +483,7 @@ pub async fn warp_start(
 }
 
 #[tauri::command]
-pub async fn warp_stop(
-    manager: State<'_, WarpManager>,
-) -> Result<WarpStatus, String> {
+pub async fn warp_stop(manager: State<'_, WarpManager>) -> Result<WarpStatus, String> {
     let manager = manager.inner();
     let _operation = manager.operation.lock().await;
 
@@ -463,17 +501,15 @@ pub async fn warp_stop(
         runtime.child.take()
     };
 
-if let Some(child) = child {
-    let _ = child.kill();
-}
+    if let Some(child) = child {
+        let _ = child.kill();
+    }
 
     manager.snapshot()
 }
 
 #[tauri::command]
-pub async fn warp_status(
-    manager: State<'_, WarpManager>,
-) -> Result<WarpStatus, String> {
+pub async fn warp_status(manager: State<'_, WarpManager>) -> Result<WarpStatus, String> {
     let manager = manager.inner();
 
     let should_probe = {

@@ -24,7 +24,8 @@
       "assetProtocol": {
         "enable": true,
         "scope": [
-          "$APPCACHE/steam-workshop-preview/**"
+          "$APPCACHE/steam-workshop-preview/**",
+          "$APPCACHE/translation-media/**"
         ]
       }
     }

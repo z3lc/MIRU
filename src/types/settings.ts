@@ -1,5 +1,5 @@
 export type Quality = "full" | "medium" | "low";
-export type SettingsSection = "appearance" | "sources" | "content" | "integrations" | "about" | "updates" | "developer" | "miru-server" | "security";
+export type SettingsSection = "appearance" | "sources" | "content" | "integrations" | "about" | "updates" | "developer" | "miru-server" | "security" | "library";
 export type Theme = "light" | "dark" | "oled";
 
 export type Settings = {
@@ -24,6 +24,8 @@ export type Settings = {
   wireguardEnabled: boolean;
   autoFavouriteSaved: boolean;
   autoFavouriteDownloaded: boolean;
+  autoFavouriteCollections: boolean;
+  downloadFilenameTemplate: string;
 };
 
 export type WarpStatus = {

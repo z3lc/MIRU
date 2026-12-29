@@ -7,10 +7,10 @@ import { GalleryPagination } from "./GalleryPagination";
 import type { GallerySortMode } from "../hooks/useGalleryPosts";
 import type { SearchPagination } from "../booru";
 
-type Props = { availableSources:string[]; validationMessage:string; source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; showFollowing:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
+type Props = { libraryTools: React.ReactNode; selectedKeys: string[]; toggleSelect: (post:BooruPost)=>void; availableSources:string[]; validationMessage:string; source:string; settings:Settings; errors:string[]; loading:boolean; posts:BooruPost[]; visiblePosts:BooruPost[]; showFavourites:boolean; showForYou:boolean; showFollowing:boolean; recommendationQueries:string[]; query:string; page:number; changeSource:(source:string)=>void; imageFor:(post:BooruPost)=>string; openContextMenu:(event:React.MouseEvent,post:BooruPost)=>void; openContextMenuAt:(x:number,y:number,post:BooruPost)=>void; setSelected:(post:BooruPost|null)=>void; toggleFavourite:(post:BooruPost)=>void; favourites:string[]; saved:string[]; sortMode:GallerySortMode; setSortMode:(mode:GallerySortMode)=>void; pagination:SearchPagination; knownPages:number[]; navigateToPage:(page:number)=>void };
 const FAVOURITES_PAGE_SIZE = 24;
 
-export function GalleryPage({availableSources,validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,showFollowing,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
+export function GalleryPage({libraryTools,selectedKeys,toggleSelect,availableSources,validationMessage,source,settings,errors,loading,posts,visiblePosts,showFavourites,showForYou,showFollowing,recommendationQueries,query,page,changeSource,imageFor,openContextMenu,openContextMenuAt,setSelected,toggleFavourite,favourites,saved,sortMode,setSortMode,pagination,knownPages,navigateToPage}:Props) {
   const [favouritesPage, setFavouritesPage] = useState(1);
   const enabledSources = availableSources.filter(name => settings.sources[name]);
   const selectedSources = source === "All" ? enabledSources : source.split("|");
@@ -59,7 +59,7 @@ export function GalleryPage({availableSources,validationMessage,source,settings,
               </button>
             ))}
           </nav>
-          {!showFavourites && <GallerySortControl value={sortMode} onChange={setSortMode} />}
+          <div className="gallery-toolbar-actions">{libraryTools}{!showFavourites && <GallerySortControl value={sortMode} onChange={setSortMode} />}</div>
           </div>
 
           {(errors.length > 0 || validationMessage) && (
@@ -109,6 +109,8 @@ export function GalleryPage({availableSources,validationMessage,source,settings,
             openContextMenuAt={openContextMenuAt}
             setSelected={setSelected}
             toggleFavourite={toggleFavourite}
+            selectedKeys={selectedKeys}
+            toggleSelect={toggleSelect}
           />
 
             {showFavourites && favouritesPageCount > 1 && (

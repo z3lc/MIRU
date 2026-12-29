@@ -6,6 +6,7 @@ const sections: { id: SettingsSection; label: string; icon: string }[] = [
   { id: "appearance", label: "Appearance", icon: "palette" },
   { id: "sources", label: "Sources", icon: "photo_library" },
   { id: "content", label: "Content", icon: "tune" },
+  { id: "library", label: "Library", icon: "collections_bookmark" },
   { id: "miru-server", label: "MIRU Server", icon: "dns" },
   { id: "security", label: "Security", icon: "shield" },
   { id: "integrations", label: "Integrations", icon: "extension" },

@@ -60,6 +60,7 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
       <p>Keep the artists and posts you care about close. Favourites can be stored for offline viewing, while saved-post tracking helps avoid duplicate downloads and uploads.</p>
       <ul>
         <li>Offline favourites and downloads</li>
+        <li>User-created collections, synced across paired devices</li>
         <li>Followed artists and the For You feed</li>
         <li>PhotoPrism uploads</li>
         <li>Optional sync with your own MIRU Server</li>
@@ -98,6 +99,7 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
         <li>Gallery density, image quality and reduced motion</li>
         <li>Wallpaper backgrounds and dimming</li>
         <li>Source and provider settings</li>
+        <li>Optional text removal with local background fill</li>
       </ul>
     </td>
     <td width="42%" valign="middle">
@@ -150,7 +152,7 @@ MIRU is built with Tauri 2, Rust and React, with platform-aware features rather 
 - **Linux and Windows:** native desktop app, optional Cloudflare WARP routing through Aether, and built-in WireGuard using BoringTun.
 - **Android:** native Android APK for ARM64 (arm64-v8a) devices, with built-in WireGuard support.
 - **iOS:** iPhone and iPad builds distributed as unsigned IPAs for sideloading.
-- **Self-hosted sync:** pair your own MIRU Server and sync favourites, artists, settings, searches and more.
+- **Self-hosted sync:** pair your own MIRU Server and sync collections, favourites, artists, settings, searches and more.
 - **Wallpaper Engine:** browse Steam Workshop wallpapers; desktop downloads support original video files.
 - **Custom sources:** add compatible provider configs without rebuilding the app.
 
@@ -199,6 +201,7 @@ The optional desktop WARP integration uses [Aether](https://github.com/CluvexStu
 MIRU bundles **Google Sans Flex** and **Roboto Flex** under the SIL Open Font License 1.1. Their licence texts and copyright notices are included alongside the font files in src/assets/fonts/GOOGLE-SANS-FLEX-OFL.txt and src/assets/fonts/ROBOTO-FLEX-OFL.txt.
 
 MIRU also bundles **Material Symbols Rounded** by Google under the Apache License 2.0; its licence is included at src/assets/fonts/LICENSE.
+
 
 MIRU is independent and is not affiliated with Google or the font authors. MIRU also integrates with independent image-board providers, IQDB, PhotoPrism, Steam Workshop and user-operated WireGuard endpoints. Each service remains subject to its own terms and policies.
 

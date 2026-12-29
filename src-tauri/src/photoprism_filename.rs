@@ -15,8 +15,14 @@ const PROVIDERS: &[(&str, &str)] = &[
 ];
 
 /// Generates the sole filename used for PhotoPrism multipart uploads.
-pub fn normalize_filename(provider: &str, post_id: Option<&str>, mime: &str, original_url: &Url) -> String {
-    let provider_slug = PROVIDERS.iter()
+pub fn normalize_filename(
+    provider: &str,
+    post_id: Option<&str>,
+    mime: &str,
+    original_url: &Url,
+) -> String {
+    let provider_slug = PROVIDERS
+        .iter()
         .find(|(name, _)| name.eq_ignore_ascii_case(provider.trim()))
         .map(|(_, slug)| *slug)
         .unwrap_or("provider");
@@ -32,14 +38,20 @@ fn normalize_id(value: &str) -> String {
     let mut pending_separator = false;
     for character in value.trim().chars() {
         if character.is_ascii_alphanumeric() {
-            if pending_separator && !output.is_empty() { output.push('-'); }
+            if pending_separator && !output.is_empty() {
+                output.push('-');
+            }
             output.push(character.to_ascii_lowercase());
             pending_separator = false;
         } else {
             pending_separator = true;
         }
     }
-    if output.is_empty() { "unknown".to_string() } else { output }
+    if output.is_empty() {
+        "unknown".to_string()
+    } else {
+        output
+    }
 }
 
 fn extension_from_mime(mime: &str) -> Option<&'static str> {
@@ -79,45 +91,125 @@ fn extension_from_path(path: &str) -> Option<&'static str> {
 mod tests {
     use super::*;
 
-    fn url(path: &str) -> Url { Url::parse(&format!("https://files.example/{path}")).unwrap() }
+    fn url(path: &str) -> Url {
+        Url::parse(&format!("https://files.example/{path}")).unwrap()
+    }
 
     #[test]
     fn emits_provider_specific_names_for_all_supported_sources() {
         let providers = [
-            ("Danbooru", "danbooru"), ("Yande.re", "yandere"), ("Konachan", "konachan"),
-            ("Safebooru", "safebooru"), ("Gelbooru", "gelbooru"), ("Rule34", "rule34"),
-            ("TBIB", "tbib"), ("e621", "e621"), ("e926", "e926"),
-            ("Sakugabooru", "sakugabooru"), ("Wallhaven", "wallhaven"),
+            ("Danbooru", "danbooru"),
+            ("Yande.re", "yandere"),
+            ("Konachan", "konachan"),
+            ("Safebooru", "safebooru"),
+            ("Gelbooru", "gelbooru"),
+            ("Rule34", "rule34"),
+            ("TBIB", "tbib"),
+            ("e621", "e621"),
+            ("e926", "e926"),
+            ("Sakugabooru", "sakugabooru"),
+            ("Wallhaven", "wallhaven"),
         ];
         for (provider, slug) in providers {
-            assert_eq!(normalize_filename(provider, Some("123456"), "image/jpeg", &url("original.bin")), format!("{slug}-123456.jpg"));
+            assert_eq!(
+                normalize_filename(provider, Some("123456"), "image/jpeg", &url("original.bin")),
+                format!("{slug}-123456.jpg")
+            );
         }
     }
 
     #[test]
     fn sanitizes_unexpected_ids_and_provider_case() {
-        assert_eq!(normalize_filename("Yande.RE", Some(" ..ABC | 123? "), "IMAGE/WEBP; q=1", &url("x.jpg")), "yandere-abc-123.webp");
+        assert_eq!(
+            normalize_filename(
+                "Yande.RE",
+                Some(" ..ABC | 123? "),
+                "IMAGE/WEBP; q=1",
+                &url("x.jpg")
+            ),
+            "yandere-abc-123.webp"
+        );
     }
 
     #[test]
     fn uses_safe_fallbacks_for_missing_ids_and_extensions() {
-        assert_eq!(normalize_filename("e621", None, "application/octet-stream", &url("archive.unknown?x=1")), "e621-unknown.bin");
-        assert_eq!(normalize_filename("e621", Some("!!!"), "application/octet-stream", &url("x.odd")), "e621-unknown.bin");
-        assert_eq!(normalize_filename("e621", Some("9"), "application/octet-stream", &url("original.JPEG")), "e621-9.jpg");
+        assert_eq!(
+            normalize_filename(
+                "e621",
+                None,
+                "application/octet-stream",
+                &url("archive.unknown?x=1")
+            ),
+            "e621-unknown.bin"
+        );
+        assert_eq!(
+            normalize_filename(
+                "e621",
+                Some("!!!"),
+                "application/octet-stream",
+                &url("x.odd")
+            ),
+            "e621-unknown.bin"
+        );
+        assert_eq!(
+            normalize_filename(
+                "e621",
+                Some("9"),
+                "application/octet-stream",
+                &url("original.JPEG")
+            ),
+            "e621-9.jpg"
+        );
     }
 
     #[test]
     fn output_is_ascii_safe_provider_unique_and_stable() {
-        let providers = ["Danbooru", "Yande.re", "Konachan", "Safebooru", "Gelbooru", "Rule34", "TBIB", "e621", "e926", "Sakugabooru", "Wallhaven"];
-        let names = providers.iter().map(|provider| normalize_filename(provider, Some("12/3\\ |?*%<>:{}~$\""), "image/png", &url("x.jpg"))).collect::<Vec<_>>();
+        let providers = [
+            "Danbooru",
+            "Yande.re",
+            "Konachan",
+            "Safebooru",
+            "Gelbooru",
+            "Rule34",
+            "TBIB",
+            "e621",
+            "e926",
+            "Sakugabooru",
+            "Wallhaven",
+        ];
+        let names = providers
+            .iter()
+            .map(|provider| {
+                normalize_filename(
+                    provider,
+                    Some("12/3\\ |?*%<>:{}~$\""),
+                    "image/png",
+                    &url("x.jpg"),
+                )
+            })
+            .collect::<Vec<_>>();
         for name in &names {
             assert!(name.is_ascii());
-            assert!(name.chars().all(|character| character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-' || character == '.'));
+            assert!(name.chars().all(|character| character.is_ascii_lowercase()
+                || character.is_ascii_digit()
+                || character == '-'
+                || character == '.'));
             assert!(!name.starts_with('.') && !name.starts_with('_') && !name.starts_with("__"));
             assert!(!name.contains('/') && !name.contains('\\') && !name.contains(' '));
             assert!(!name.contains("|\"?*%<>{}:~$"));
         }
-        assert_eq!(names.iter().collect::<std::collections::HashSet<_>>().len(), providers.len());
-        assert_eq!(normalize_filename("Danbooru", Some("12/3\\ |?*%<>:{}~$\""), "image/png", &url("x.jpg")), names[0]);
+        assert_eq!(
+            names.iter().collect::<std::collections::HashSet<_>>().len(),
+            providers.len()
+        );
+        assert_eq!(
+            normalize_filename(
+                "Danbooru",
+                Some("12/3\\ |?*%<>:{}~$\""),
+                "image/png",
+                &url("x.jpg")
+            ),
+            names[0]
+        );
     }
 }

@@ -8,9 +8,17 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
 <>
 
                 <section className="settings-card">
+                  <h2>Download filenames</h2>
+                  <p className="settings-description">Choose how saved files are named. Available tokens: {"{source}"}, {"{id}"}, {"{artist}"}, {"{title}"}. The file extension is added automatically.</p>
+                  <label className="md-field md-field--filled"><span className="md-field__label">Filename template</span><input value={settings.downloadFilenameTemplate} onChange={event => updateSettings({ downloadFilenameTemplate: event.target.value })} placeholder="{source}-{id}" /></label>
+                  <small className="blacklist-empty">Example: {settings.downloadFilenameTemplate.split("{source}").join("danbooru").split("{id}").join("12345").split("{artist}").join("artist_name").split("{title}").join("artwork")}.jpg</small>
+                </section>
+
+                <section className="settings-card">
                   <h2>Automatic favourites</h2>
                   <SettingRow title="Automatically favourite saved posts" description="Add a post to favourites when you mark it as saved." checked={settings.autoFavouriteSaved} onChange={value => updateSettings({ autoFavouriteSaved: value })} />
                   <SettingRow title="Automatically favourite downloaded/imported posts" description="Add a post to favourites after a successful download or PhotoPrism upload." checked={settings.autoFavouriteDownloaded} onChange={value => updateSettings({ autoFavouriteDownloaded: value })} />
+                  <SettingRow title="Auto favourite images inside collections" description="Automatically add an image to Favourites when it is added to a collection." checked={settings.autoFavouriteCollections} onChange={value => updateSettings({ autoFavouriteCollections: value })} />
                 </section>
 
                 <section className="settings-card">

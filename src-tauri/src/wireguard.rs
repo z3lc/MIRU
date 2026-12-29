@@ -62,11 +62,14 @@ fn enabled_entry() -> Result<Entry, String> {
 }
 
 fn is_enabled() -> bool {
-    enabled_entry().and_then(|entry| entry.get_password().map_err(|e| e.to_string())).is_ok_and(|value| value == "true")
+    enabled_entry()
+        .and_then(|entry| entry.get_password().map_err(|e| e.to_string()))
+        .is_ok_and(|value| value == "true")
 }
 
 fn set_enabled(enabled: bool) -> Result<(), String> {
-    enabled_entry()?.set_password(if enabled { "true" } else { "false" })
+    enabled_entry()?
+        .set_password(if enabled { "true" } else { "false" })
         .map_err(|e| format!("Could not save WireGuard state securely: {e}"))
 }
 
@@ -82,8 +85,8 @@ fn parse_config(text: &str) -> Result<Config, String> {
     if text.len() > 64 * 1024 {
         return Err("WireGuard configuration is too large (maximum 64 KiB).".into());
     }
-    let config = Config::parse(text)
-        .map_err(|e| format!("Invalid WireGuard configuration: {e}"))?;
+    let config =
+        Config::parse(text).map_err(|e| format!("Invalid WireGuard configuration: {e}"))?;
     if config.peers.is_empty() {
         return Err("WireGuard configuration has no [Peer] section.".into());
     }
@@ -110,15 +113,28 @@ fn parse_config(text: &str) -> Result<Config, String> {
 
 fn config_info(config: &Config) -> WireGuardConfigInfo {
     let has_ipv4_default_route = config.peers.iter().any(|peer| {
-        peer.allowed_ips.iter().any(|cidr| cidr.addr == IpAddr::V4(Ipv4Addr::UNSPECIFIED) && cidr.prefix == 0)
+        peer.allowed_ips
+            .iter()
+            .any(|cidr| cidr.addr == IpAddr::V4(Ipv4Addr::UNSPECIFIED) && cidr.prefix == 0)
     });
     let has_ipv6_default_route = config.peers.iter().any(|peer| {
-        peer.allowed_ips.iter().any(|cidr| cidr.addr == IpAddr::V6(Ipv6Addr::UNSPECIFIED) && cidr.prefix == 0)
+        peer.allowed_ips
+            .iter()
+            .any(|cidr| cidr.addr == IpAddr::V6(Ipv6Addr::UNSPECIFIED) && cidr.prefix == 0)
     });
     WireGuardConfigInfo {
         peer_count: config.peers.len(),
-        endpoints: config.peers.iter().map(|peer| peer.endpoint.clone()).collect(),
-        dns_servers: config.interface.dns.iter().map(ToString::to_string).collect(),
+        endpoints: config
+            .peers
+            .iter()
+            .map(|peer| peer.endpoint.clone())
+            .collect(),
+        dns_servers: config
+            .interface
+            .dns
+            .iter()
+            .map(ToString::to_string)
+            .collect(),
         has_ipv4_default_route,
         has_ipv6_default_route,
     }
@@ -126,10 +142,14 @@ fn config_info(config: &Config) -> WireGuardConfigInfo {
 
 impl WireGuardManager {
     fn status(&self) -> Result<WireGuardStatus, String> {
-        let runtime = self.runtime.lock()
+        let runtime = self
+            .runtime
+            .lock()
             .map_err(|_| "WireGuard state lock failed.".to_string())?;
         let Some(runtime) = runtime.as_ref() else {
-            let configured = config_entry().and_then(|entry| entry.get_password().map_err(|e| e.to_string())).is_ok();
+            let configured = config_entry()
+                .and_then(|entry| entry.get_password().map_err(|e| e.to_string()))
+                .is_ok();
             let enabled = is_enabled();
             return Ok(WireGuardStatus {
                 configured,
@@ -137,7 +157,8 @@ impl WireGuardManager {
                 connected: false,
                 starting: false,
                 message: if enabled {
-                    "WireGuard is enabled but not connected. MIRU network requests are blocked.".into()
+                    "WireGuard is enabled but not connected. MIRU network requests are blocked."
+                        .into()
                 } else if configured {
                     "Configuration imported. WireGuard is disconnected.".into()
                 } else {
@@ -164,7 +185,9 @@ impl WireGuardManager {
     }
 
     async fn stop_inner(&self) -> Result<WireGuardStatus, String> {
-        let runtime = self.runtime.lock()
+        let runtime = self
+            .runtime
+            .lock()
             .map_err(|_| "WireGuard state lock failed.".to_string())?
             .take();
         if let Some(runtime) = runtime {
@@ -178,7 +201,9 @@ impl WireGuardManager {
     async fn start_inner(&self, text: &str) -> Result<WireGuardStatus, String> {
         let config = parse_config(text)?;
         {
-            let guard = self.runtime.lock()
+            let guard = self
+                .runtime
+                .lock()
                 .map_err(|_| "WireGuard state lock failed.".to_string())?;
             if guard.as_ref().is_some_and(|runtime| runtime.engine.is_up()) {
                 drop(guard);
@@ -191,10 +216,23 @@ impl WireGuardManager {
         for peer in &config.peers {
             // Endpoint hostnames are resolved before the tunnel exists. All
             // destination DNS after startup is handled by the tunnel DNS socket.
-            let endpoint = peer.endpoint.as_str().to_socket_addrs()
-                .map_err(|e| format!("Could not resolve WireGuard endpoint {}: {e}", peer.endpoint))?
+            let endpoint = peer
+                .endpoint
+                .as_str()
+                .to_socket_addrs()
+                .map_err(|e| {
+                    format!(
+                        "Could not resolve WireGuard endpoint {}: {e}",
+                        peer.endpoint
+                    )
+                })?
                 .next()
-                .ok_or_else(|| format!("WireGuard endpoint {} resolved to no addresses.", peer.endpoint))?;
+                .ok_or_else(|| {
+                    format!(
+                        "WireGuard endpoint {} resolved to no addresses.",
+                        peer.endpoint
+                    )
+                })?;
             let bind = match endpoint.ip() {
                 IpAddr::V4(_) => SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 0),
                 IpAddr::V6(_) => SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), 0),
@@ -226,18 +264,26 @@ impl WireGuardManager {
             Err(error) => {
                 engine.stop();
                 let _ = engine_thread.join();
-                return Err(format!("Could not start the local WireGuard proxy: {error}"));
+                return Err(format!(
+                    "Could not start the local WireGuard proxy: {error}"
+                ));
             }
         };
-        let proxy_address = listener.local_addr()
+        let proxy_address = listener
+            .local_addr()
             .map_err(|e| format!("Could not inspect the local WireGuard proxy: {e}"))?
             .to_string();
-        let proxy_task = tokio::spawn(proxy::run_socks5_listener(listener, ProxyCtx::new(engine.clone())));
+        let proxy_task = tokio::spawn(proxy::run_socks5_listener(
+            listener,
+            ProxyCtx::new(engine.clone()),
+        ));
 
         let deadline = tokio::time::Instant::now() + HANDSHAKE_TIMEOUT;
         while tokio::time::Instant::now() < deadline {
             if engine.is_up() {
-                let mut runtime = self.runtime.lock()
+                let mut runtime = self
+                    .runtime
+                    .lock()
                     .map_err(|_| "WireGuard state lock failed.".to_string())?;
                 *runtime = Some(WireGuardRuntime {
                     engine,
@@ -260,12 +306,16 @@ impl WireGuardManager {
         engine.stop();
         proxy_task.abort();
         let _ = engine_thread.join();
-        Err(format!("WireGuard did not complete a handshake within {} seconds. Check the endpoint, keys, and UDP connectivity.", HANDSHAKE_TIMEOUT.as_secs()))
+        Err(format!(
+            "WireGuard did not complete a handshake within {} seconds. Check the endpoint, keys, and UDP connectivity.",
+            HANDSHAKE_TIMEOUT.as_secs()
+        ))
     }
 
     async fn start_saved(&self) -> Result<WireGuardStatus, String> {
         set_enabled(true)?;
-        let text = config_entry()?.get_password()
+        let text = config_entry()?
+            .get_password()
             .map_err(|e| format!("No saved WireGuard configuration is available: {e}"))?;
         self.start_inner(&text).await
     }
@@ -275,9 +325,11 @@ fn save_config(config_text: &str) -> Result<WireGuardConfigInfo, String> {
     let config = parse_config(config_text)?;
     let info = config_info(&config);
     let entry = config_entry()?;
-    entry.set_password(config_text)
+    entry
+        .set_password(config_text)
         .map_err(|e| format!("Could not save the WireGuard configuration securely: {e}"))?;
-    let saved = entry.get_password()
+    let saved = entry
+        .get_password()
         .map_err(|e| format!("Could not verify the saved WireGuard configuration: {e}"))?;
     if saved != config_text {
         return Err("WireGuard configuration verification failed.".into());
@@ -313,14 +365,18 @@ pub fn wireguard_import_file(path: String) -> Result<WireGuardConfigInfo, String
 }
 
 #[tauri::command]
-pub async fn wireguard_start(manager: State<'_, WireGuardManager>) -> Result<WireGuardStatus, String> {
+pub async fn wireguard_start(
+    manager: State<'_, WireGuardManager>,
+) -> Result<WireGuardStatus, String> {
     let manager = manager.inner();
     let _operation = manager.operation.lock().await;
     manager.start_saved().await
 }
 
 #[tauri::command]
-pub async fn wireguard_stop(manager: State<'_, WireGuardManager>) -> Result<WireGuardStatus, String> {
+pub async fn wireguard_stop(
+    manager: State<'_, WireGuardManager>,
+) -> Result<WireGuardStatus, String> {
     let manager = manager.inner();
     let _operation = manager.operation.lock().await;
     let _ = manager.stop_inner().await?;
@@ -330,7 +386,8 @@ pub async fn wireguard_stop(manager: State<'_, WireGuardManager>) -> Result<Wire
 
 #[tauri::command]
 pub async fn wireguard_test(manager: State<'_, WireGuardManager>) -> Result<String, String> {
-    let proxy_url = manager.proxy_url()?
+    let proxy_url = manager
+        .proxy_url()?
         .ok_or_else(|| "WireGuard is not enabled.".to_string())?;
     let proxy = Proxy::all(proxy_url)
         .map_err(|e| format!("Could not configure the WireGuard test proxy: {e}"))?;
@@ -339,17 +396,30 @@ pub async fn wireguard_test(manager: State<'_, WireGuardManager>) -> Result<Stri
         .proxy(proxy)
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(15))
-        .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " WireGuard test"))
+        .user_agent(concat!(
+            "MIRU/",
+            env!("CARGO_PKG_VERSION"),
+            " WireGuard test"
+        ))
         .build()
         .map_err(|e| format!("Could not create the WireGuard test client: {e}"))?;
-    let response = client.get("https://api.ipify.org").send().await
+    let response = client
+        .get("https://api.ipify.org")
+        .send()
+        .await
         .map_err(|e| format!("WireGuard tunnel test failed: {e}"))?;
     if !response.status().is_success() {
-        return Err(format!("WireGuard IP check returned HTTP {}.", response.status()));
+        return Err(format!(
+            "WireGuard IP check returned HTTP {}.",
+            response.status()
+        ));
     }
-    let body = response.text().await
+    let body = response
+        .text()
+        .await
         .map_err(|e| format!("Could not read the WireGuard IP check: {e}"))?;
-    body.trim().parse::<IpAddr>()
+    body.trim()
+        .parse::<IpAddr>()
         .map(|ip| ip.to_string())
         .map_err(|_| "The IP check returned an unexpected response.".into())
 }
@@ -364,30 +434,39 @@ impl WireGuardManager {
         if !is_enabled() {
             return Ok(None);
         }
-        let runtime = self.runtime.lock()
+        let runtime = self
+            .runtime
+            .lock()
             .map_err(|_| "WireGuard state lock failed.".to_string())?;
         let Some(runtime) = runtime.as_ref() else {
-            return Err("WireGuard is enabled but disconnected. MIRU network requests are blocked.".into());
+            return Err(
+                "WireGuard is enabled but disconnected. MIRU network requests are blocked.".into(),
+            );
         };
         if !runtime.engine.is_up() {
-            return Err("WireGuard tunnel is not connected. MIRU network requests are blocked.".into());
+            return Err(
+                "WireGuard tunnel is not connected. MIRU network requests are blocked.".into(),
+            );
         }
         Ok(Some(format!("socks5h://{}", runtime.proxy_address)))
     }
 }
 
 #[tauri::command]
-pub async fn wireguard_clear(manager: State<'_, WireGuardManager>) -> Result<WireGuardStatus, String> {
+pub async fn wireguard_clear(
+    manager: State<'_, WireGuardManager>,
+) -> Result<WireGuardStatus, String> {
     let manager = manager.inner();
     let _operation = manager.operation.lock().await;
     let _ = manager.stop_inner().await?;
     set_enabled(false)?;
     match config_entry()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => manager.status(),
-        Err(error) => Err(format!("Could not remove the saved WireGuard configuration: {error}")),
+        Err(error) => Err(format!(
+            "Could not remove the saved WireGuard configuration: {error}"
+        )),
     }
 }
-
 
 #[cfg(test)]
 mod tests {

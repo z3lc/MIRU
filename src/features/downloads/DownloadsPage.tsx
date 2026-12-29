@@ -61,7 +61,7 @@ export function DownloadsPage({ downloads, setDownloads, settings }: Props) {
     setRetrying(current => [...current, download.path]);
     const upload = download.destination === "PhotoPrism";
     setDownloads(current => current.map(item => item.path === download.path
-      ? { ...item, status: upload ? "Uploading" : "Downloading", downloadedBytes: 0, totalBytes: null }
+      ? { ...item, status: upload ? "Uploading" : "Downloading", downloadedBytes: 0, totalBytes: upload ? 3 : null }
       : item));
     try {
       if (upload) {
@@ -70,6 +70,7 @@ export function DownloadsPage({ downloads, setDownloads, settings }: Props) {
           imageUrl: download.url,
           provider: download.source,
           postId: download.name.match(/-(\\d+)\\./)?.[1] ?? download.name,
+          progressId: download.path,
         });
         setDownloads(current => current.map(item => item.path === download.path
           ? { ...item, status: "Uploaded" }
@@ -107,9 +108,10 @@ export function DownloadsPage({ downloads, setDownloads, settings }: Props) {
           <div>
             <h1>Downloads</h1>
           </div>
-          {counts.Completed > 0 && (
-            <button className="downloads-clear" onClick={clearCompleted}>Clear completed</button>
-          )}
+          <div className="downloads-heading-actions">
+            {counts.Failed > 0 && <button className="downloads-clear" onClick={() => { if (window.confirm("Remove failed entries from download history? No files will be deleted.")) setDownloads(current => current.filter(item => !item.status.startsWith("Failed"))); }}>Clear failed</button>}
+            {counts.Completed > 0 && <button className="downloads-clear" onClick={clearCompleted}>Clear completed</button>}
+          </div>
         </header>
 
         <div className="downloads-overview" aria-label="Download summary">
@@ -185,11 +187,11 @@ export function DownloadsPage({ downloads, setDownloads, settings }: Props) {
                     </div>
 
                     <div className="downloads-progress-info">
-                      <span>{complete ? "Finished" : failed ? "Download interrupted" : uploading ? "Sending to PhotoPrism" : "Saving file"}</span>
+                      <span>{complete ? "Finished" : failed ? "Transfer interrupted" : download.fileType === "ZIP" ? "Building page archive" : uploading ? "Sending to PhotoPrism" : "Saving file"}</span>
                       <span>{complete ? "100%" : download.totalBytes ? `${Math.round(progress)}%` : busy ? "Working…" : "Waiting"}</span>
                     </div>
                     <WavyProgress
-                      value={complete ? 100 : progress}
+                      value={complete ? 100 : download.totalBytes === null && busy ? 42 : progress}
                       ariaLabel={`${download.name} progress`}
                       status={failed ? "failed" : complete ? "complete" : "active"}
                       className="downloads-progress"
@@ -201,7 +203,7 @@ export function DownloadsPage({ downloads, setDownloads, settings }: Props) {
                         {isDemo ? "Simulated transfer · no file created" : download.destination || download.path}
                       </span>
                       <div className="downloads-item-actions">
-                        {failed && (
+                        {failed && download.fileType !== "ZIP" && (
                           <button className="downloads-retry" onClick={() => retryDownload(download)} disabled={busy}>
                             <span className="miru-symbol" aria-hidden="true">refresh</span>{retrying.includes(download.path) ? "Retrying…" : "Retry"}
                           </button>
@@ -216,7 +218,7 @@ export function DownloadsPage({ downloads, setDownloads, settings }: Props) {
                     </div>
                     {failed && <p className="downloads-error">{download.status.replace(/^Failed:\\s*/, "")}</p>}
                     {!complete && !failed && download.totalBytes !== null && (
-                      <p className="downloads-byte-count">{formatBytes(download.downloadedBytes)} of {formatBytes(download.totalBytes)}</p>
+                      <p className="downloads-byte-count">{download.fileType === "ZIP" ? `${download.downloadedBytes} of ${download.totalBytes} images added` : uploading ? `Step ${download.downloadedBytes} of ${download.totalBytes}` : `${formatBytes(download.downloadedBytes)} of ${formatBytes(download.totalBytes)}`}</p>
                     )}
                   </div>
                 </article>

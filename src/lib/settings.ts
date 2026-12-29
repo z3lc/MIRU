@@ -23,6 +23,8 @@ export const DEFAULT_SETTINGS: Settings = {
   wireguardEnabled: false,
   autoFavouriteSaved: false,
   autoFavouriteDownloaded: false,
+  autoFavouriteCollections: false,
+  downloadFilenameTemplate: "{source}-{id}",
 };
 
 export function loadSettings(): Settings {
@@ -35,6 +37,7 @@ export function loadSettings(): Settings {
       sources: { ...DEFAULT_SETTINGS.sources, ...saved.sources },
       sourceOptions: { ...DEFAULT_SETTINGS.sourceOptions, ...saved.sourceOptions },
       blacklistedTags: Array.isArray(saved.blacklistedTags) ? saved.blacklistedTags : [],
+      downloadFilenameTemplate: typeof saved.downloadFilenameTemplate === "string" && saved.downloadFilenameTemplate.trim() ? saved.downloadFilenameTemplate : DEFAULT_SETTINGS.downloadFilenameTemplate,
     };
   } catch {
     return DEFAULT_SETTINGS;

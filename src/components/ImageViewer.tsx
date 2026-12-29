@@ -87,7 +87,10 @@ export function ImageViewer({
   toggleFavourite,
   favourites,
   addToPhotoPrism,
+  saveImage,
 }: Props) {
+  const [zoom, setZoom] = useState(1);
+  const [rotation, setRotation] = useState(0);
   const [steamPreview, setSteamPreview] = useState<{ postId: string; path: string; url: string } | null>(null);
   const [steamPreviewState, setSteamPreviewState] = useState<"idle" | "loading" | "error">("idle");
   const [steamPreviewRetry, setSteamPreviewRetry] = useState(0);
@@ -96,6 +99,8 @@ export function ImageViewer({
 
   useLayoutEffect(() => {
     if (selected) deactivateGalleryMediaPreviews();
+    setZoom(1);
+    setRotation(0);
   }, [selected]);
 
   useEffect(() => {
@@ -170,6 +175,13 @@ export function ImageViewer({
         <div className="viewer-workspace">
           <div className="viewer-image-card">
             <div className="viewer-media-frame">
+              {!isWallpaperEngine && selected.mediaKind !== "video" && <div className="viewer-image-tools" onClick={event => event.stopPropagation()}>
+                <button type="button" onClick={() => setZoom(value => Math.max(.5, Math.round((value - .25) * 100) / 100))} title="Zoom out">−</button>
+                <span>{Math.round(zoom * 100)}%</span>
+                <button type="button" onClick={() => setZoom(value => Math.min(4, Math.round((value + .25) * 100) / 100))} title="Zoom in">＋</button>
+                <button type="button" onClick={() => setRotation(value => (value + 90) % 360)} title="Rotate 90°">↻</button>
+                <button type="button" onClick={() => { setZoom(1); setRotation(0); }} title="Reset view">Reset</button>
+              </div>}
               {isWallpaperEngine ? (
                 mediaUrl && !steamPlaybackError ? (
                   <video
@@ -210,6 +222,7 @@ export function ImageViewer({
                   src={mediaUrl}
                   referrerPolicy={imageReferrerPolicy(mediaUrl)}
                   alt={selected.title || selected.tags.join(", ")}
+                  style={{ transform: `scale(${zoom}) rotate(${rotation}deg)` }}
                 />
               )}
             </div>
@@ -257,6 +270,8 @@ export function ImageViewer({
 
         <footer className="viewer-controls">
           <div className="viewer-quick-actions">
+            <button className="viewer-action-secondary" onClick={() => void saveImage(selected).catch(error => console.error("Could not save image:", error))}><span className="miru-symbol" aria-hidden="true">download</span>Save to file</button>
+            <button className="viewer-action-secondary" onClick={() => { void navigator.clipboard.writeText(selected.imageUrl); }}><span className="miru-symbol" aria-hidden="true">content_copy</span>Copy image URL</button>
             <button
               className={`viewer-action-favourite ${favourite ? "saved" : ""}`}
               onClick={() => toggleFavourite(selected)}
@@ -265,7 +280,7 @@ export function ImageViewer({
               {favourite ? "Favourited" : "Favourite"}
             </button>
             {selected.source !== "Wallpaper Engine" && (
-              <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected)}>
+              <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected).catch(error => console.error("PhotoPrism upload failed:", error))}>
                 <span className="miru-symbol" aria-hidden="true">cloud_upload</span>
                 Save to PhotoPrism
               </button>

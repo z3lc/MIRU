@@ -157,14 +157,27 @@ fn workshop_video_file_type(tags: &[String], filename: &str, file_url: &str) -> 
     let extension = |value: &str| {
         let path = value.split('?').next().unwrap_or(value);
         let name = path.rsplit('/').next().unwrap_or(path);
-        name.rsplit_once('.').map(|(_, extension)| extension.trim().to_ascii_lowercase())
+        name.rsplit_once('.')
+            .map(|(_, extension)| extension.trim().to_ascii_lowercase())
     };
     let filename_extension = extension(filename);
     let url_extension = extension(file_url);
-    let known_extension = |value: &str| matches!(
-        value,
-        "mp4" | "m4v" | "webm" | "pkg" | "html" | "htm" | "jpg" | "jpeg" | "png" | "webp" | "gif"
-    );
+    let known_extension = |value: &str| {
+        matches!(
+            value,
+            "mp4"
+                | "m4v"
+                | "webm"
+                | "pkg"
+                | "html"
+                | "htm"
+                | "jpg"
+                | "jpeg"
+                | "png"
+                | "webp"
+                | "gif"
+        )
+    };
     let extension = filename_extension
         .as_deref()
         .filter(|value| known_extension(value))
@@ -185,8 +198,15 @@ fn parse_workshop_total_count(body: &str) -> Option<u64> {
     let text = document.root_element().text().collect::<Vec<_>>().join(" ");
     let before_count_label = text.split("entries matching filters").next()?;
     let token = before_count_label.split_whitespace().last()?;
-    let digits = token.chars().filter(char::is_ascii_digit).collect::<String>();
-    if digits.is_empty() { None } else { digits.parse().ok() }
+    let digits = token
+        .chars()
+        .filter(char::is_ascii_digit)
+        .collect::<String>();
+    if digits.is_empty() {
+        None
+    } else {
+        digits.parse().ok()
+    }
 }
 
 fn classify_search_tags(query: &str, catalogue: &[SteamTag], nsfw: bool) -> (String, Vec<String>) {
@@ -1102,7 +1122,9 @@ mod desktop {
         app: AppHandle,
         published_file_id: String,
     ) -> Result<String, String> {
-        let cache_root = app.path().app_cache_dir()
+        let cache_root = app
+            .path()
+            .app_cache_dir()
             .map_err(|error| format!("Could not locate the temporary preview cache: {error}"))?
             .join("steam-workshop-preview");
         std::fs::create_dir_all(&cache_root)
@@ -1112,20 +1134,24 @@ mod desktop {
             app,
             published_file_id,
             destination.to_string_lossy().into_owned(),
-        ).await
+        )
+        .await
     }
 
     pub(super) fn cleanup_steam_workshop_preview_impl(
         app: AppHandle,
         path: String,
     ) -> Result<(), String> {
-        let cache_root = app.path().app_cache_dir()
+        let cache_root = app
+            .path()
+            .app_cache_dir()
             .map_err(|error| format!("Could not locate the temporary preview cache: {error}"))?
             .join("steam-workshop-preview");
         let path = PathBuf::from(path);
         let canonical_root = std::fs::canonicalize(&cache_root)
             .map_err(|error| format!("Could not verify the temporary preview cache: {error}"))?;
-        let parent = path.parent()
+        let parent = path
+            .parent()
             .ok_or_else(|| "The temporary preview path is invalid.".to_string())?;
         let canonical_parent = std::fs::canonicalize(parent)
             .map_err(|error| format!("Could not verify the temporary preview path: {error}"))?;
@@ -1135,10 +1161,11 @@ mod desktop {
         match std::fs::remove_file(&path) {
             Ok(()) => Ok(()),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(error) => Err(format!("Could not remove the temporary Workshop preview: {error}")),
+            Err(error) => Err(format!(
+                "Could not remove the temporary Workshop preview: {error}"
+            )),
         }
     }
-
 }
 
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
@@ -1176,7 +1203,10 @@ pub(super) async fn download_steam_workshop_item(
 
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
 #[tauri::command]
-pub(super) async fn steam_workshop_preview(app: AppHandle, published_file_id: String) -> Result<String, String> {
+pub(super) async fn steam_workshop_preview(
+    app: AppHandle,
+    published_file_id: String,
+) -> Result<String, String> {
     desktop::preview_steam_workshop_item_impl(app, published_file_id).await
 }
 
@@ -1188,7 +1218,10 @@ pub(super) fn steam_workshop_preview_cleanup(app: AppHandle, path: String) -> Re
 
 #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
 #[tauri::command]
-pub(super) async fn steam_workshop_preview(_app: AppHandle, _published_file_id: String) -> Result<String, String> {
+pub(super) async fn steam_workshop_preview(
+    _app: AppHandle,
+    _published_file_id: String,
+) -> Result<String, String> {
     Err("Steam Workshop previews are currently available in MIRU desktop builds.".into())
 }
 
@@ -1249,17 +1282,43 @@ mod tests {
     #[test]
     fn recognises_hash_prefixed_steam_tags() {
         assert_eq!(normalise_steam_tag("#Anime"), "anime");
-        let catalogue = vec![SteamTag { name: "Anime".into(), category: "Genre".into() }];
-        assert_eq!(classify_search_tags("#anime", &catalogue, false), ("".into(), vec!["Video".into(), "Wallpaper".into(), "Everyone".into(), "Anime".into()]));
+        let catalogue = vec![SteamTag {
+            name: "Anime".into(),
+            category: "Genre".into(),
+        }];
+        assert_eq!(
+            classify_search_tags("#anime", &catalogue, false),
+            (
+                "".into(),
+                vec![
+                    "Video".into(),
+                    "Wallpaper".into(),
+                    "Everyone".into(),
+                    "Anime".into()
+                ]
+            )
+        );
     }
 
     #[test]
     fn keeps_video_items_when_steam_omits_filename_metadata() {
         let tags = vec!["Video".into(), "Wallpaper".into()];
-        assert_eq!(workshop_video_file_type(&tags, "", ""), Some("VIDEO".into()));
-        assert_eq!(workshop_video_file_type(&tags, "wallpaper.mp4", ""), Some("MP4".into()));
-        assert_eq!(workshop_video_file_type(&tags, "", "https://cdn.example/video.webm?x=1"), Some("WEBM".into()));
-        assert_eq!(workshop_video_file_type(&tags, "workshop-item", "https://cdn.example/video.webm"), Some("WEBM".into()));
+        assert_eq!(
+            workshop_video_file_type(&tags, "", ""),
+            Some("VIDEO".into())
+        );
+        assert_eq!(
+            workshop_video_file_type(&tags, "wallpaper.mp4", ""),
+            Some("MP4".into())
+        );
+        assert_eq!(
+            workshop_video_file_type(&tags, "", "https://cdn.example/video.webm?x=1"),
+            Some("WEBM".into())
+        );
+        assert_eq!(
+            workshop_video_file_type(&tags, "workshop-item", "https://cdn.example/video.webm"),
+            Some("WEBM".into())
+        );
         assert_eq!(workshop_video_file_type(&tags, "scene.pkg", ""), None);
         assert_eq!(workshop_video_file_type(&tags, "wallpaper.html", ""), None);
         assert_eq!(workshop_video_file_type(&tags, "still.jpg", ""), None);

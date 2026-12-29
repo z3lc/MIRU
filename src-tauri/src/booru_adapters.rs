@@ -1,12 +1,18 @@
-use crate::{booru_config::BooruConfig, SearchPagination};
+use crate::{SearchPagination, booru_config::BooruConfig};
 use serde_json::Value;
 
 fn parse_score_filter(value: &str) -> Option<(&'static str, &str)> {
     let (operator, number) = [">=", "<=", ">", "<", "="]
         .into_iter()
-        .find_map(|operator| value.strip_prefix(operator).map(|number| (operator, number)))
+        .find_map(|operator| {
+            value
+                .strip_prefix(operator)
+                .map(|number| (operator, number))
+        })
         .unwrap_or(("=", value));
-    if number.is_empty() || !number.parse::<i64>().is_ok() { return None; }
+    if number.is_empty() || !number.parse::<i64>().is_ok() {
+        return None;
+    }
     Some((operator, number))
 }
 
@@ -19,12 +25,16 @@ fn query_tokens(input: &str) -> Vec<String> {
             quoted = !quoted;
             token.push(character);
         } else if !quoted && (character.is_whitespace() || character == ',') {
-            if !token.is_empty() { tokens.push(std::mem::take(&mut token)); }
+            if !token.is_empty() {
+                tokens.push(std::mem::take(&mut token));
+            }
         } else {
             token.push(character);
         }
     }
-    if !token.is_empty() { tokens.push(token); }
+    if !token.is_empty() {
+        tokens.push(token);
+    }
     tokens
 }
 
@@ -40,8 +50,15 @@ impl<'a> ProviderAdapter<'a> {
     pub(crate) fn new(source: &'a str, config: &'a BooruConfig) -> Result<Self, String> {
         let supported = matches!(
             config.adapter.as_str(),
-            "danbooru" | "moebooru" | "gelbooru" | "e621" | "wallhaven"
-                | "bing" | "steam" | "philomena" | "booru_on_rails"
+            "danbooru"
+                | "moebooru"
+                | "gelbooru"
+                | "e621"
+                | "wallhaven"
+                | "bing"
+                | "steam"
+                | "philomena"
+                | "booru_on_rails"
                 | "anime_pictures"
         );
         if !supported {
@@ -50,21 +67,42 @@ impl<'a> ProviderAdapter<'a> {
         Ok(Self { source, config })
     }
 
-    pub(crate) fn kind(&self) -> &str { &self.config.adapter }
-    pub(crate) fn is_bing(&self) -> bool { self.kind() == "bing" }
+    pub(crate) fn kind(&self) -> &str {
+        &self.config.adapter
+    }
+    pub(crate) fn is_bing(&self) -> bool {
+        self.kind() == "bing"
+    }
 
     pub(crate) fn provider_tags(&self, tags: &str) -> Result<String, String> {
         let mut translated = Vec::new();
         for token in query_tokens(tags) {
-            if token.get(..6).is_some_and(|prefix| prefix.eq_ignore_ascii_case("score:")) {
+            if token
+                .get(..6)
+                .is_some_and(|prefix| prefix.eq_ignore_ascii_case("score:"))
+            {
                 let value = &token[6..];
                 let (operator, number) = parse_score_filter(value)
                     .ok_or_else(|| format!("Invalid score filter '{token}'. Use score:>50, score:>=50, score:<50 or score:50."))?;
                 let score_tag = match self.kind() {
-                    "danbooru" | "moebooru" | "gelbooru" | "e621" => format!("score:{operator}{number}"),
+                    "danbooru" | "moebooru" | "gelbooru" | "e621" => {
+                        format!("score:{operator}{number}")
+                    }
                     "philomena" | "booru_on_rails" => {
-                        let field = match operator { ">" => "gt", ">=" => "gte", "<" => "lt", "<=" => "lte", "=" => "eq", _ => "" };
-                        if field.is_empty() { return Err(format!("{} does not support this score comparison.", self.source)); }
+                        let field = match operator {
+                            ">" => "gt",
+                            ">=" => "gte",
+                            "<" => "lt",
+                            "<=" => "lte",
+                            "=" => "eq",
+                            _ => "",
+                        };
+                        if field.is_empty() {
+                            return Err(format!(
+                                "{} does not support this score comparison.",
+                                self.source
+                            ));
+                        }
                         format!("score.{field}:{number}")
                     }
                     _ => return Err(format!("{} does not support score filtering.", self.source)),
@@ -81,8 +119,11 @@ impl<'a> ProviderAdapter<'a> {
                 ("", token.as_str())
             };
             if let Some((namespace, value)) = query_token.split_once(':') {
-                if namespace.eq_ignore_ascii_case("artist") || namespace.eq_ignore_ascii_case("art") {
-                    if value.is_empty() { return Err("Artist search needs a name after artist:.".into()); }
+                if namespace.eq_ignore_ascii_case("artist") || namespace.eq_ignore_ascii_case("art")
+                {
+                    if value.is_empty() {
+                        return Err("Artist search needs a name after artist:.".into());
+                    }
                     if self.kind() == "danbooru" {
                         translated.push(format!("{sign}artist:{value}"));
                     } else {
@@ -111,52 +152,119 @@ impl<'a> ProviderAdapter<'a> {
         let page = page.max(1);
         let values: Vec<(&str, String)> = match self.kind() {
             "philomena" | "booru_on_rails" => vec![
-                ("q", tags.to_string()), ("per_page", size), ("page", page.to_string()),
+                ("q", tags.to_string()),
+                ("per_page", size),
+                ("page", page.to_string()),
             ],
             "anime_pictures" => {
                 let mut values = vec![
                     ("page", page.saturating_sub(1).to_string()),
-                    ("posts_per_page", size), ("lang", "en".into()), ("ldate", "0".into()),
+                    ("posts_per_page", size),
+                    ("lang", "en".into()),
+                    ("ldate", "0".into()),
                 ];
-                if !tags.is_empty() { values.push(("search_tag", tags.to_string())); }
+                if !tags.is_empty() {
+                    values.push(("search_tag", tags.to_string()));
+                }
                 values
             }
             "gelbooru" => vec![
-                ("page", "dapi".into()), ("s", "post".into()), ("q", "index".into()),
-                ("json", "1".into()), ("limit", size),
-                ("pid", if self.source == "Xbooru" { page.to_string() } else { page.saturating_sub(1).to_string() }),
+                ("page", "dapi".into()),
+                ("s", "post".into()),
+                ("q", "index".into()),
+                ("json", "1".into()),
+                ("limit", size),
+                (
+                    "pid",
+                    if self.source == "Xbooru" {
+                        page.to_string()
+                    } else {
+                        page.saturating_sub(1).to_string()
+                    },
+                ),
                 ("tags", tags.to_string()),
             ],
             "e621" => vec![
-                ("limit", size), ("page", page.to_string()), ("tags", tags.to_string()),
+                ("limit", size),
+                ("page", page.to_string()),
+                ("tags", tags.to_string()),
                 ("mode", "extended".into()),
             ],
             "wallhaven" => {
-                let query = tags.split_whitespace().map(|tag| {
-                    if tag.starts_with('-') || tag.starts_with('+') { tag.to_string() }
-                    else { format!("+{tag}") }
-                }).collect::<Vec<_>>().join(" ");
+                let query = tags
+                    .split_whitespace()
+                    .map(|tag| {
+                        if tag.starts_with('-') || tag.starts_with('+') {
+                            tag.to_string()
+                        } else {
+                            format!("+{tag}")
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
                 let mut values = vec![
-                    ("per_page", size), ("page", page.to_string()), ("q", query),
-                    ("categories", options.get("categories").cloned().unwrap_or_else(|| "111".into())),
-                    ("purity", if nsfw { options.get("purity").cloned().unwrap_or_else(|| "100".into()) } else { "100".into() }),
-                    ("sorting", options.get("sorting").cloned().unwrap_or_else(|| "date_added".into())),
+                    ("per_page", size),
+                    ("page", page.to_string()),
+                    ("q", query),
+                    (
+                        "categories",
+                        options
+                            .get("categories")
+                            .cloned()
+                            .unwrap_or_else(|| "111".into()),
+                    ),
+                    (
+                        "purity",
+                        if nsfw {
+                            options
+                                .get("purity")
+                                .cloned()
+                                .unwrap_or_else(|| "100".into())
+                        } else {
+                            "100".into()
+                        },
+                    ),
+                    (
+                        "sorting",
+                        options
+                            .get("sorting")
+                            .cloned()
+                            .unwrap_or_else(|| "date_added".into()),
+                    ),
                 ];
-                if let Some(value) = options.get("resolution").filter(|v| !v.trim().is_empty()) { values.push(("atleast", value.clone())); }
-                if let Some(value) = options.get("ratios").filter(|v| !v.trim().is_empty()) { values.push(("ratios", value.clone())); }
-                if let Some(value) = options.get("colors").filter(|v| v.len() == 6 && v.chars().all(|c| c.is_ascii_hexdigit())) { values.push(("colors", value.clone())); }
+                if let Some(value) = options.get("resolution").filter(|v| !v.trim().is_empty()) {
+                    values.push(("atleast", value.clone()));
+                }
+                if let Some(value) = options.get("ratios").filter(|v| !v.trim().is_empty()) {
+                    values.push(("ratios", value.clone()));
+                }
+                if let Some(value) = options
+                    .get("colors")
+                    .filter(|v| v.len() == 6 && v.chars().all(|c| c.is_ascii_hexdigit()))
+                {
+                    values.push(("colors", value.clone()));
+                }
                 values
             }
             "bing" => vec![
-                ("format", "js".into()), ("idx", "0".into()), ("n", "8".into()),
-                ("mkt", "en-GB".into()), ("uhd", "1".into()),
-                ("uhdwidth", "3840".into()), ("uhdheight", "2160".into()),
+                ("format", "js".into()),
+                ("idx", "0".into()),
+                ("n", "8".into()),
+                ("mkt", "en-GB".into()),
+                ("uhd", "1".into()),
+                ("uhdwidth", "3840".into()),
+                ("uhdheight", "2160".into()),
             ],
             _ => vec![
-                ("limit", size), ("page", page.to_string()), ("tags", tags.to_string()),
+                ("limit", size),
+                ("page", page.to_string()),
+                ("tags", tags.to_string()),
             ],
         };
-        values.into_iter().map(|(key, value)| (key.to_string(), value)).collect()
+        values
+            .into_iter()
+            .map(|(key, value)| (key.to_string(), value))
+            .collect()
     }
 
     pub(crate) fn pagination(
@@ -169,12 +277,17 @@ impl<'a> ProviderAdapter<'a> {
     ) -> SearchPagination {
         let page_size = self.config.page_size.max(1) as u64;
         let payload_total = match self.kind() {
-            "wallhaven" => data.get("meta").and_then(|meta| meta.get("last_page"))
-                .and_then(Value::as_u64).and_then(|value| u32::try_from(value).ok()),
-            "philomena" | "booru_on_rails" => data.get("total")
+            "wallhaven" => data
+                .get("meta")
+                .and_then(|meta| meta.get("last_page"))
+                .and_then(Value::as_u64)
+                .and_then(|value| u32::try_from(value).ok()),
+            "philomena" | "booru_on_rails" => data
+                .get("total")
                 .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))
                 .map(|total| total.div_ceil(page_size).max(1).min(u32::MAX as u64) as u32),
-            "anime_pictures" => data.get("posts_count")
+            "anime_pictures" => data
+                .get("posts_count")
                 .and_then(|value| value.as_u64().or_else(|| value.as_str()?.parse().ok()))
                 .map(|total| total.div_ceil(page_size).max(1).min(u32::MAX as u64) as u32),
             _ => None,
@@ -183,11 +296,16 @@ impl<'a> ProviderAdapter<'a> {
         let total_pages = if self.is_bing() {
             Some(1)
         } else {
-            payload_total.or_else(|| header_total_count.map(|total| {
-                total.div_ceil(page_size).max(1).min(u32::MAX as u64) as u32
-            }))
+            payload_total.or_else(|| {
+                header_total_count
+                    .map(|total| total.div_ceil(page_size).max(1).min(u32::MAX as u64) as u32)
+            })
         };
-        let limit = if self.is_bing() { 8 } else { self.config.page_size.max(1) as usize };
+        let limit = if self.is_bing() {
+            8
+        } else {
+            self.config.page_size.max(1) as usize
+        };
         let has_more = total_pages.map(|total| page < total).unwrap_or_else(|| {
             raw_posts_len == limit && (!matches!(self.source, "e621" | "e926") || page < 750)
         });
@@ -207,12 +325,23 @@ mod tests {
 
     fn config(adapter: &str, page_size: u32) -> BooruConfig {
         BooruConfig {
-            name: "Test".into(), base_url: "https://example.test".into(),
-            posts_path: "/posts.json".into(), adapter: adapter.into(),
-            description: String::new(), limitation: None, credentials: vec![],
-            required_credentials: vec![], authenticated: false, user_needed: false,
-            user_id_needed: false, pass_needed: false, api_key_needed: false,
-            auth: "none".into(), page_size, rate_limit_ms: 0, referer: false,
+            name: "Test".into(),
+            base_url: "https://example.test".into(),
+            posts_path: "/posts.json".into(),
+            adapter: adapter.into(),
+            description: String::new(),
+            limitation: None,
+            credentials: vec![],
+            required_credentials: vec![],
+            authenticated: false,
+            user_needed: false,
+            user_id_needed: false,
+            pass_needed: false,
+            api_key_needed: false,
+            auth: "none".into(),
+            page_size,
+            rate_limit_ms: 0,
+            referer: false,
             media_hosts: vec![],
             capabilities: vec![],
         }
@@ -231,8 +360,11 @@ mod tests {
         let config = crate::booru_config::load("TBIB", None).unwrap();
         assert_eq!(config.page_size, 100);
         let adapter = ProviderAdapter::new("TBIB", &config).unwrap();
-        assert!(adapter.query_params("cat", 1, &Default::default(), false)
-            .contains(&("limit".into(), "100".into())));
+        assert!(
+            adapter
+                .query_params("cat", 1, &Default::default(), false)
+                .contains(&("limit".into(), "100".into()))
+        );
     }
 
     #[test]
@@ -261,8 +393,15 @@ mod tests {
         let gelbooru_config = config("gelbooru", 20);
         let xbooru = ProviderAdapter::new("Xbooru", &gelbooru_config).unwrap();
         let tbib = ProviderAdapter::new("TBIB", &gelbooru_config).unwrap();
-        assert!(xbooru.query_params("cat", 3, &Default::default(), false).contains(&("pid".into(), "3".into())));
-        assert!(tbib.query_params("cat", 3, &Default::default(), false).contains(&("pid".into(), "2".into())));
+        assert!(
+            xbooru
+                .query_params("cat", 3, &Default::default(), false)
+                .contains(&("pid".into(), "3".into()))
+        );
+        assert!(
+            tbib.query_params("cat", 3, &Default::default(), false)
+                .contains(&("pid".into(), "2".into()))
+        );
         let tbib_100_config = config("gelbooru", 100);
         let tbib_100 = ProviderAdapter::new("TBIB", &tbib_100_config).unwrap();
         let params = tbib_100.query_params("cat", 1, &Default::default(), false);
@@ -274,12 +413,19 @@ mod tests {
     fn score_filters_translate_to_each_supported_query_dialect() {
         let danbooru_config = config("danbooru", 20);
         let danbooru = ProviderAdapter::new("Danbooru", &danbooru_config).unwrap();
-        assert_eq!(danbooru.provider_tags("cat score:>50 score:<=100").unwrap(), "cat score:>50 score:<=100");
+        assert_eq!(
+            danbooru.provider_tags("cat score:>50 score:<=100").unwrap(),
+            "cat score:>50 score:<=100"
+        );
 
         let twibooru_config = config("booru_on_rails", 20);
         let twibooru = ProviderAdapter::new("Twibooru", &twibooru_config).unwrap();
-        assert_eq!(twibooru.provider_tags("cute score:>50 score:>=100 score:<200 score:<=300").unwrap(), "cute score.gt:50 score.gte:100 score.lt:200 score.lte:300");
-
+        assert_eq!(
+            twibooru
+                .provider_tags("cute score:>50 score:>=100 score:<200 score:<=300")
+                .unwrap(),
+            "cute score.gt:50 score.gte:100 score.lt:200 score.lte:300"
+        );
     }
 
     #[test]
@@ -296,19 +442,37 @@ mod tests {
     fn artist_namespace_falls_back_to_tags_without_losing_modifiers() {
         let gelbooru_config = config("gelbooru", 20);
         let gelbooru = ProviderAdapter::new("TBIB", &gelbooru_config).unwrap();
-        assert_eq!(gelbooru.provider_tags("artist:foo ~artist:bar -art:baz").unwrap(), "foo ~bar -baz");
+        assert_eq!(
+            gelbooru
+                .provider_tags("artist:foo ~artist:bar -art:baz")
+                .unwrap(),
+            "foo ~bar -baz"
+        );
         assert_eq!(gelbooru.provider_tags("ARTIST:foo").unwrap(), "foo");
         let danbooru_config = config("danbooru", 20);
         let danbooru = ProviderAdapter::new("Danbooru", &danbooru_config).unwrap();
-        assert_eq!(danbooru.provider_tags("artist:foo ~art:bar").unwrap(), "artist:foo ~artist:bar");
+        assert_eq!(
+            danbooru.provider_tags("artist:foo ~art:bar").unwrap(),
+            "artist:foo ~artist:bar"
+        );
     }
 
     #[test]
     fn query_translation_preserves_quoted_expressions_and_rejects_bad_scores() {
         let config = config("e621", 20);
         let adapter = ProviderAdapter::new("e621", &config).unwrap();
-        assert_eq!(adapter.provider_tags(r#"description:"two words" artist:some_name"#).unwrap(), r#"description:"two words" some_name"#);
-        assert!(adapter.provider_tags("cat score:>many").unwrap_err().contains("Invalid score filter"));
+        assert_eq!(
+            adapter
+                .provider_tags(r#"description:"two words" artist:some_name"#)
+                .unwrap(),
+            r#"description:"two words" some_name"#
+        );
+        assert!(
+            adapter
+                .provider_tags("cat score:>many")
+                .unwrap_err()
+                .contains("Invalid score filter")
+        );
     }
 
     #[test]

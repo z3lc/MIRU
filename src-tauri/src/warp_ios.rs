@@ -38,7 +38,12 @@ impl WarpManager {
         Ok(lock)
     }
 
-    fn routed_client(&self, wireguard: &crate::wireguard::WireGuardManager, timeout: std::time::Duration, no_redirects: bool) -> Result<Client, String> {
+    fn routed_client(
+        &self,
+        wireguard: &crate::wireguard::WireGuardManager,
+        timeout: std::time::Duration,
+        no_redirects: bool,
+    ) -> Result<Client, String> {
         let proxy_url = wireguard.proxy_url()?;
         let mut builder = Client::builder()
             .user_agent(concat!("MIRU/", env!("CARGO_PKG_VERSION"), " (iOS client)"))
@@ -48,21 +53,34 @@ impl WarpManager {
             builder = builder.redirect(Policy::none());
         }
         if let Some(proxy_url) = proxy_url {
-            let proxy = Proxy::all(proxy_url).map_err(|e| format!("Could not configure WireGuard proxy: {e}"))?;
+            let proxy = Proxy::all(proxy_url)
+                .map_err(|e| format!("Could not configure WireGuard proxy: {e}"))?;
             builder = builder.no_proxy().proxy(proxy);
         }
-        builder.build().map_err(|e| format!("Could not create routed HTTP client: {e}"))
+        builder
+            .build()
+            .map_err(|e| format!("Could not create routed HTTP client: {e}"))
     }
 
-    pub fn build_booru_client(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<Client, String> {
+    pub fn build_booru_client(
+        &self,
+        wireguard: &crate::wireguard::WireGuardManager,
+    ) -> Result<Client, String> {
         self.routed_client(wireguard, std::time::Duration::from_secs(20), false)
     }
 
-    pub fn build_media_client(&self, wireguard: &crate::wireguard::WireGuardManager) -> Result<Client, String> {
+    pub fn build_media_client(
+        &self,
+        wireguard: &crate::wireguard::WireGuardManager,
+    ) -> Result<Client, String> {
         self.routed_client(wireguard, std::time::Duration::from_secs(20), true)
     }
 
-    pub fn build_download_client(&self, wireguard: &crate::wireguard::WireGuardManager, timeout: std::time::Duration) -> Result<Client, String> {
+    pub fn build_download_client(
+        &self,
+        wireguard: &crate::wireguard::WireGuardManager,
+        timeout: std::time::Duration,
+    ) -> Result<Client, String> {
         self.routed_client(wireguard, timeout, false)
     }
 }

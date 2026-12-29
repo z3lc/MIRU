@@ -19,6 +19,7 @@ import { useWallpaper } from "./hooks/useWallpaper";
 import { getImageForPost, imageReferrerPolicy, localFavouriteMediaUrl, postKey } from "./lib/media";
 import type { SettingsSection } from "./types/settings";
 import "./style.css";
+import "./phase-library.css";
 import { useWarp } from "./features/warp/useWarp";
 import { useWireGuard } from "./features/wireguard/useWireGuard";
 import { GalleryPage } from "./components/GalleryPage";
@@ -48,7 +49,10 @@ import { useFollowing, primaryArtist } from "./hooks/useFollowing";
 import { ReverseImageSearchPage } from "./features/reverseSearch/ReverseImageSearchPage";
 import { SecuritySettings } from "./settings/SecuritySettings";
 import { AboutSettings } from "./settings/AboutSettings";
+import { LibrarySettings } from "./settings/LibrarySettings";
 import { PinGate } from "./components/PinGate";
+import { useLibraryTools } from "./hooks/useLibraryTools";
+import { CollectionsPage } from "./components/CollectionsPage";
 
 function AppContent() {
   const { downloads, setDownloads, toastDownloads, dismissToast } = useDownloads();
@@ -57,7 +61,12 @@ function AppContent() {
 
   const { settings, setSettings, updateSettings } = useSettings();
   const [selected, setSelected] = useState<BooruPost | null>(null);
-  const clearSelectionForSearch = useCallback(() => setSelected(null), []);
+  const [bulkSelectedPosts, setBulkSelectedPosts] = useState<BooruPost[]>([]);
+  const bulkSelectedKeys = bulkSelectedPosts.map(postKey);
+  const toggleBulkSelect = useCallback((post: BooruPost) => setBulkSelectedPosts(current => current.some(item => postKey(item) === postKey(post)) ? current.filter(item => postKey(item) !== postKey(post)) : [...current, post]), []);
+  const clearBulkSelection = useCallback(() => setBulkSelectedPosts([]), []);
+  const library = useLibraryTools();
+  const clearSelectionForSearch = useCallback(() => { setSelected(null); clearBulkSelection(); }, [clearBulkSelection]);
   const { warpStatus, warpInitialised, warpBusy, warpTesting, warpLastTest, changeWarpEnabled, testWarpConnection } = useWarp(settings, updateSettings);
   const wireguard = useWireGuard(settings, updateSettings);
   const networkInitialised = warpInitialised && wireguard.initialised;
@@ -68,6 +77,7 @@ function AppContent() {
   const { searchTags, setSearchTags, tagDraft, setTagDraft, searchInputRef, commitSearchTags, commitSearchTag, removeSearchTag, changeQuery } = useSearchTags(setQuery, setPage);
   const searchTabs = useSearchTabs();
   function handleSubmitSearch(value?: string) {
+    setShowCollections(false);
     const nextQuery = changeQuery(value ?? query);
     submitSearch(nextQuery);
     if (searchTabs.activeTabId) {
@@ -90,12 +100,18 @@ function AppContent() {
   const onServerUnavailable = useCallback((message: string) => notifyToast(message, { title: "MIRU Server", tone: "warning" }), []);
   const miruServer = useMiruServer(onServerUnavailable);
 
-  const { favouritePosts, favourites, offlineFavourites, toggleFavourite } = useFavourites();
-  const { saved, toggleSaved, markSaved } = useSaved();
+  const { favouritePosts, favourites, offlineFavourites, toggleFavourite, ensureOffline } = useFavourites();
+  const { saved, savedPosts, toggleSaved, markSaved } = useSaved();
+  useEffect(() => { library.ensureSystemCollections(favouritePosts, savedPosts); }, [favouritePosts, savedPosts]);
+  useEffect(() => { for (const collection of library.collections) for (const post of collection.posts) void ensureOffline(post); }, [library.collections]);
   const markSuccessfulMedia = useCallback((post: BooruPost) => {
     markSaved(post);
     if (settings.autoFavouriteDownloaded && !favourites.includes(`${post.source}:${post.id}`)) toggleFavourite(post);
   }, [markSaved, settings.autoFavouriteDownloaded, favourites, toggleFavourite]);
+  const addPostsToCollection = useCallback((posts: BooruPost[], collectionId: string) => { library.addPostsToCollection(posts, collectionId); if (settings.autoFavouriteCollections) { const alreadyFavourite = new Set(favourites); for (const post of posts) if (!alreadyFavourite.has(postKey(post))) toggleFavourite(post); } }, [library.addPostsToCollection, settings.autoFavouriteCollections, favourites, toggleFavourite]);
+  const addPostToCollection = useCallback((post: BooruPost, collectionId: string) => addPostsToCollection([post], collectionId), [addPostsToCollection]);
+  const createPostsCollection = useCallback((posts: BooruPost[], name: string) => { library.createCollectionWithPosts(posts, name); if (settings.autoFavouriteCollections) { const alreadyFavourite = new Set(favourites); for (const post of posts) if (!alreadyFavourite.has(postKey(post))) toggleFavourite(post); } }, [library.createCollectionWithPosts, settings.autoFavouriteCollections, favourites, toggleFavourite]);
+  const createPostCollection = useCallback((post: BooruPost, name: string) => createPostsCollection([post], name), [createPostsCollection]);
   const toggleSavedWithAutomation = useCallback((post: BooruPost) => {
     const isSaved = saved.includes(`${post.source}:${post.id}`);
     toggleSaved(post);
@@ -103,6 +119,7 @@ function AppContent() {
   }, [saved, toggleSaved, settings.autoFavouriteSaved, markSuccessfulMedia]);
 
   const [showFavourites, setShowFavourites] = useState(false);
+  const [showCollections, setShowCollections] = useState(false);
   const [showReverseImageSearch, setShowReverseImageSearch] = useState(false);
   const [reversePosts, setReversePosts] = useState<BooruPost[]>([]);
 
@@ -143,16 +160,28 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
   const activeGalleryPosts = showReverseImageSearch ? reversePosts : visiblePosts;
   const setActiveGalleryPosts = showReverseImageSearch ? setReversePosts : setPosts;
   const { contextMenu, setContextMenu, openContextMenu, openContextMenuAt, hidePost, closeViewer, moveViewer } = useGalleryController(activeGalleryPosts, setActiveGalleryPosts, selected, setSelected);
-  const { addToPhotoPrism, saveImage } = useMediaActions(settings, setDownloads, () => setSelected(null), markSuccessfulMedia);
+  const { addToPhotoPrism, saveImage, saveSelectedToFile, addSelectedToPhotoPrism, scrapePageToZip } = useMediaActions(settings, setDownloads, () => { setSelected(null); clearBulkSelection(); }, markSuccessfulMedia);
   const { addBlacklistedTag, removeBlacklistedTag, toggleSource } = useSettingsActions(settings, updateSettings, setSettings, tagInput, setTagInput);
 
 
+  function runSavedSearch(savedQuery: string, savedSource: string) {
+    setShowCollections(false);
+    setSearchTags(savedQuery.split(/[ ,]+/).filter(Boolean));
+    setTagDraft("");
+    search.restoreSession({ query: savedQuery, source: savedSource, page: 1 });
+    setShowFavourites(false);
+    setShowReverseImageSearch(false);
+    clearBulkSelection();
+  }
+
   function changeSource(value: string) {
+    setShowCollections(false);
     selectSource(value);
     setShowFavourites(false);
   }
 
   function goHome() {
+    setShowCollections(false);
     setShowReverseImageSearch(false);
     searchTabs.selectHome();
     setSelected(null);
@@ -276,7 +305,7 @@ const warpUiMessage =
 {!settingsOpen && !showDownloads && !showReverseImageSearch && (
     <>
 
-<SearchBar source={source} autocompleteSources={availableSources.filter(name => settings.sources[name])} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} removeRecentSearch={removeRecentSearch} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={handleSubmitSearch} />
+<SearchBar source={source} autocompleteSources={availableSources.filter(name => settings.sources[name])} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} removeRecentSearch={removeRecentSearch} favouriteTags={library.favouriteTags} addFavouriteTag={library.addTag} removeFavouriteTag={library.removeTag} savedSearches={library.savedSearches} saveCurrentSearch={() => library.saveSearch([...searchTags, ...tagDraft.split(/\\s+/).filter(Boolean)].join(" "), source)} removeSavedSearch={library.removeSearch} runSavedSearch={runSavedSearch} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={handleSubmitSearch} />
 
     </>
   )}
@@ -286,27 +315,26 @@ const warpUiMessage =
 <NavigationDrawer
   open={menuOpen}
   downloadsCount={downloads.length}
-  favouritesCount={favourites.length}
-  homeActive={!settingsOpen && !showDownloads && !showFavourites && !showForYou && !showFollowing && !showReverseImageSearch && !searchTabs.activeTabId}
+  homeActive={!settingsOpen && !showDownloads && !showFavourites && !showCollections && !showForYou && !showFollowing && !showReverseImageSearch && !searchTabs.activeTabId}
   reverseSearchActive={showReverseImageSearch}
   forYouActive={showForYou}
   followingActive={showFollowing}
   followingCount={following.followedArtists.length}
-  favouritesActive={showFavourites}
+  collectionsActive={showCollections}
+  onCollections={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setShowCollections(true); setMenuOpen(false); }}
   downloadsActive={showDownloads}
   settingsActive={settingsOpen}
   onClose={() => setMenuOpen(false)}
   onHome={goHome}
   onReverseSearch={() => { searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectHome(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setShowReverseImageSearch(true); setSelected(null); setMenuOpen(false); }}
-  onForYou={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}
-  onFollowing={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
-  onFavourites={() => { setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowForYou(false); setShowFollowing(false); setShowFavourites(true); setMenuOpen(false); }}
-  onDownloads={() => { setShowReverseImageSearch(false); setShowDownloads(true); setSettingsOpen(false); setShowFollowing(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
-  onSettings={() => { setShowReverseImageSearch(false); setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
+  onForYou={() => { setShowCollections(false); setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowFollowing(false); openForYou(); setMenuOpen(false); }}
+  onFollowing={() => { setShowCollections(false); setShowReverseImageSearch(false); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); openFollowing(); setMenuOpen(false); }}
+  onDownloads={() => { setShowCollections(false); setShowReverseImageSearch(false); setShowDownloads(true); setSettingsOpen(false); setShowFollowing(false); setShowFavourites(false); setShowForYou(false); setMenuOpen(false); }}
+  onSettings={() => { setShowCollections(false); setShowReverseImageSearch(false); setShowDownloads(false); setShowFavourites(false); setShowFollowing(false); setSettingsOpen(true); setMenuOpen(false); }}
   tabs={searchTabs.tabs}
   activeTabId={searchTabs.activeTabId}
-  onSelectTab={id => { setShowReverseImageSearch(false); searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
-  onCreateTab={() => { setShowReverseImageSearch(false); searchTabs.createTab(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
+  onSelectTab={id => { setShowCollections(false); setShowReverseImageSearch(false); searchTabs.updateActiveTab({ query, searchTags, tagDraft, source, page }); searchTabs.selectTab(id); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
+  onCreateTab={() => { setShowCollections(false); setShowReverseImageSearch(false); searchTabs.createTab(); setShowDownloads(false); setSettingsOpen(false); setShowFavourites(false); setShowForYou(false); setShowFollowing(false); setMenuOpen(false); }}
   onCloseTab={searchTabs.closeTab}
 />
 
@@ -314,7 +342,7 @@ const warpUiMessage =
   <DownloadsPage downloads={downloads} setDownloads={setDownloads} settings={settings} />
 ) : settingsOpen ? (
   <SettingsLayout section={settingsSection} onSectionChange={setSettingsSection}>
-            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <AboutSettings logoUrl={logoUrl} />}{settingsSection === "updates" && <UpdateSettings />}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} />}{settingsSection === "sources" && <SourcesSettings availableSources={availableSources} booruConfigs={booruConfigs} settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "integrations" && (
+            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <AboutSettings logoUrl={logoUrl} />}{settingsSection === "updates" && <UpdateSettings />}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} />}{settingsSection === "sources" && <SourcesSettings availableSources={availableSources} booruConfigs={booruConfigs} settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "library" && <LibrarySettings exportLibrary={library.exportLibrary} importLibrary={library.importLibrary} />}{settingsSection === "integrations" && (
   <>
     <div className="settings-page-heading">
       <span className="settings-eyebrow">CONNECT YOUR SERVICES</span>
@@ -331,7 +359,7 @@ const warpUiMessage =
         <ReverseImageSearchPage settings={settings} posts={reversePosts} setPosts={setReversePosts} favourites={favourites} saved={saved} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} />
       ) : (
         <>
-          <GalleryPage availableSources={availableSources} validationMessage={validationMessage} source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} showFollowing={showFollowing} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} />
+          {showCollections ? <CollectionsPage collections={library.collections} imageFor={imageFor} onOpenPost={setSelected} onRemoveCollection={library.removeCollection} onRemovePost={library.removeFromCollection} settings={settings} favourites={favourites} saved={saved} toggleFavourite={toggleFavourite} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} selectedKeys={bulkSelectedKeys} toggleSelect={toggleBulkSelect} /> : <GalleryPage libraryTools={null} selectedKeys={bulkSelectedKeys} toggleSelect={toggleBulkSelect} availableSources={availableSources} validationMessage={validationMessage} source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} showFollowing={showFollowing} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} /> }
         </>
       )}
 
@@ -355,7 +383,7 @@ const warpUiMessage =
         toggleFollowArtist={followPostArtist}
       />
 
-      <ContextMenu contextMenu={contextMenu} setContextMenu={setContextMenu} saveImage={saveImage} addToPhotoPrism={addToPhotoPrism} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} toggleSaved={toggleSavedWithAutomation} hidePost={hidePost} isFollowingArtist={following.isFollowingArtist} toggleFollowArtist={followPostArtist} />
+      <ContextMenu contextMenu={contextMenu} setContextMenu={setContextMenu} saveImage={saveImage} addToPhotoPrism={addToPhotoPrism} saveSelectedToFile={saveSelectedToFile} addSelectedToPhotoPrism={addSelectedToPhotoPrism} scrapePageToZip={scrapePageToZip} selectedPosts={bulkSelectedPosts} pagePosts={activeGalleryPosts} collections={library.collections} addToCollection={addPostToCollection} addPostsToCollection={addPostsToCollection} createCollection={createPostCollection} createPostsCollection={createPostsCollection} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} toggleSaved={toggleSavedWithAutomation} hidePost={hidePost} isFollowingArtist={following.isFollowingArtist} toggleFollowArtist={followPostArtist} removeFromCollection={library.removeFromCollection} />
       <AutomaticWallpaperMenu position={automaticWallpaperMenu} onClose={() => setAutomaticWallpaperMenu(null)} onReject={() => { void rejectAutomaticWallpaper(); }} onKeep={() => { if (currentAutomaticWallpaper?.imageUrl) updateSettings({ wallpaperUrl: currentAutomaticWallpaper.imageUrl }); }} />
 
       {nsfwPrompt && (
