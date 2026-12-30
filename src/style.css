@@ -608,18 +608,30 @@ a { color: inherit; }
   min-width: 37px;
   height: 37px;
   padding: 0 9px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 13px;
+  outline: none;
+  box-shadow: none;
   background: var(--surface-glass);
   color: var(--ink-soft);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  transition: transform var(--motion-fast) var(--ease), background var(--motion-fast) ease, border-color var(--motion-fast) ease;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: none;
 }
-.pagination button:not(:disabled):hover { transform: translateY(-2px); border-color: var(--line-strong); background: var(--surface-high); color: var(--ink); }
+.pagination button:not(:disabled):hover,
+.pagination button:not(:disabled):focus-visible {
+  transform: none;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: var(--surface-glass);
+  color: var(--ink-soft);
+  filter: none;
+}
 .pagination button:disabled { opacity: .3; }
 .pagination button.page-number { font-variant-numeric: tabular-nums; }
-.pagination button.page-number.active { border-color: var(--line-strong); background: var(--accent-wash); color: var(--accent-strong); }
+.pagination button.page-number.active { border: 0; background: var(--accent-wash); color: var(--accent-strong); }
+.pagination button > .miru-symbol { font-size: 19px; }
 .pagination-total { margin: 0 5px; color: var(--muted); font-size: 11px; }
 .pagination-jump { display: flex; align-items: center; gap: 5px; margin-left: 4px; }
 .pagination-jump input {
@@ -11374,6 +11386,16 @@ textarea {
   .app .post-heart::before { animation: none; }
 }
 
+
+/* Keep the Downloaded label in the same Google Sans Flex treatment as the gallery metadata. */
+.app .post-badges > .saved-badge {
+  font-family: "Google Sans Flex", system-ui, sans-serif !important;
+  font-size: 10px;
+  font-weight: 650;
+  font-variation-settings: "wght" 650, "wdth" 92;
+  letter-spacing: .015em;
+  line-height: 1.1;
+}
 
 /* Keep every gallery metadata/action chip on one neutral Material surface. */
 .app .post-badge-cookie > svg path {

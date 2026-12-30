@@ -232,7 +232,7 @@ export function ImageViewer({
             <div className="viewer-info-heading">
               <span className="viewer-source-icon miru-symbol" aria-hidden="true">{isWallpaperEngine ? "wallpaper" : selected.mediaKind === "video" ? "movie" : "image"}</span>
               <div className="viewer-post-identity">
-                <strong>{selected.title || `Post #${selected.id}`}</strong>
+                {selected.title && <strong>{selected.title}</strong>}
                 <span>{selected.source} · #{selected.id}</span>
               </div>
             </div>
@@ -244,7 +244,6 @@ export function ImageViewer({
             </div>
             {selected.tags.length > 0 && (
               <div className="viewer-info-section viewer-tag-section">
-                <span className="viewer-info-label">TAGS · {selected.tags.length}</span>
                 <div className="viewer-tags" aria-label="Post tags">
                   {selected.tags.map(tag => (
                     <button key={tag} onClick={() => searchFor(tag)} title={`Search for ${tag.replace(/_/g, " ")}`}>
@@ -265,32 +264,31 @@ export function ImageViewer({
                 <span className="miru-symbol" aria-hidden="true">close</span>
               </button>
             </div>
+            <div className="viewer-controls">
+              <div className="viewer-quick-actions">
+                <button className="viewer-action-secondary" onClick={() => void saveImage(selected).catch(error => console.error("Could not save image:", error))}><span className="miru-symbol" aria-hidden="true">download</span>Save to file</button>
+                <button className="viewer-action-secondary" onClick={() => { void navigator.clipboard.writeText(selected.imageUrl); }}><span className="miru-symbol" aria-hidden="true">content_copy</span>Copy image URL</button>
+                <button
+                  className={`viewer-action-favourite ${favourite ? "saved" : ""}`}
+                  onClick={() => toggleFavourite(selected)}
+                >
+                  <span className="miru-symbol" aria-hidden="true">favorite</span>
+                  {favourite ? "Favourited" : "Favourite"}
+                </button>
+                {selected.source !== "Wallpaper Engine" && (
+                  <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected).catch(error => console.error("PhotoPrism upload failed:", error))}>
+                    <span className="miru-symbol" aria-hidden="true">cloud_upload</span>
+                    Save to PhotoPrism
+                  </button>
+                )}
+                <a className="viewer-source-link" href={selected.postUrl} target="_blank" rel="noreferrer">
+                  <span className="miru-symbol" aria-hidden="true">open_in_new</span>
+                  View source
+                </a>
+              </div>
+            </div>
           </aside>
         </div>
-
-        <footer className="viewer-controls">
-          <div className="viewer-quick-actions">
-            <button className="viewer-action-secondary" onClick={() => void saveImage(selected).catch(error => console.error("Could not save image:", error))}><span className="miru-symbol" aria-hidden="true">download</span>Save to file</button>
-            <button className="viewer-action-secondary" onClick={() => { void navigator.clipboard.writeText(selected.imageUrl); }}><span className="miru-symbol" aria-hidden="true">content_copy</span>Copy image URL</button>
-            <button
-              className={`viewer-action-favourite ${favourite ? "saved" : ""}`}
-              onClick={() => toggleFavourite(selected)}
-            >
-              <span className="miru-symbol" aria-hidden="true">favorite</span>
-              {favourite ? "Favourited" : "Favourite"}
-            </button>
-            {selected.source !== "Wallpaper Engine" && (
-              <button className="viewer-action-secondary" onClick={() => void addToPhotoPrism(selected).catch(error => console.error("PhotoPrism upload failed:", error))}>
-                <span className="miru-symbol" aria-hidden="true">cloud_upload</span>
-                Save to PhotoPrism
-              </button>
-            )}
-            <a className="viewer-source-link" href={selected.postUrl} target="_blank" rel="noreferrer">
-              <span className="miru-symbol" aria-hidden="true">open_in_new</span>
-              View source
-            </a>
-          </div>
-        </footer>
       </section>
     </div>
   );

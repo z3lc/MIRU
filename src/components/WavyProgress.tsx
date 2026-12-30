@@ -48,7 +48,6 @@ function WavyRail({ value, className = "", status = "active", interactive = fals
           </g>
         </g>
         <path className="miru-wavy-marker" d="M0 5 V35" transform={`translate(${marker} 0)`} />
-        <circle className="miru-wavy-terminal" cx="995" cy="20" r="4.5" />
       </svg>
     </div>
   );

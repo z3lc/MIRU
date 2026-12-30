@@ -2190,48 +2190,52 @@ fn app_pin_set(pin: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn app_pin_verify(pin: String) -> Result<bool, String> {
-    validate_app_pin(&pin)?;
-    let (_, lockout_until) = app_pin_attempts()?;
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
-    if lockout_until > now {
-        return Err(format!(
-            "Too many incorrect PIN attempts. Try again in {} seconds.",
-            lockout_until - now
-        ));
-    }
-    let stored = app_pin_entry()?
-        .get_password()
-        .map_err(|error| format!("Could not retrieve saved PIN: {error}"))?;
-    let mut parts = stored.split(':');
-    if parts.next() != Some("v1") {
-        return Err("Saved PIN data is invalid. Remove and configure the PIN again.".into());
-    }
-    let salt = base64::engine::general_purpose::STANDARD_NO_PAD
-        .decode(parts.next().ok_or("Saved PIN data is incomplete.")?)
-        .map_err(|_| "Saved PIN salt is invalid.".to_string())?;
-    let expected = base64::engine::general_purpose::STANDARD_NO_PAD
-        .decode(parts.next().ok_or("Saved PIN data is incomplete.")?)
-        .map_err(|_| "Saved PIN hash is invalid.".to_string())?;
-    if parts.next().is_some() || salt.len() != 16 || expected.len() != 32 {
-        return Err("Saved PIN data is invalid.".into());
-    }
-    let actual = derive_app_pin(&pin, &salt);
-    // Both hashes are validated as 32 bytes above. Compare every byte without early exit.
-    let difference = actual
-        .iter()
-        .zip(expected.iter())
-        .fold(0u8, |diff, (a, b)| diff | (a ^ b));
-    let valid = difference == 0;
-    if valid {
-        clear_app_pin_attempts()?;
-    } else {
-        record_failed_app_pin_attempt()?;
-    }
-    Ok(valid)
+async fn app_pin_verify(pin: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        validate_app_pin(&pin)?;
+        let (_, lockout_until) = app_pin_attempts()?;
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        if lockout_until > now {
+            return Err(format!(
+                "Too many incorrect PIN attempts. Try again in {} seconds.",
+                lockout_until - now
+            ));
+        }
+        let stored = app_pin_entry()?
+            .get_password()
+            .map_err(|error| format!("Could not retrieve saved PIN: {error}"))?;
+        let mut parts = stored.split(':');
+        if parts.next() != Some("v1") {
+            return Err("Saved PIN data is invalid. Remove and configure the PIN again.".into());
+        }
+        let salt = base64::engine::general_purpose::STANDARD_NO_PAD
+            .decode(parts.next().ok_or("Saved PIN data is incomplete.")?)
+            .map_err(|_| "Saved PIN salt is invalid.".to_string())?;
+        let expected = base64::engine::general_purpose::STANDARD_NO_PAD
+            .decode(parts.next().ok_or("Saved PIN data is incomplete.")?)
+            .map_err(|_| "Saved PIN hash is invalid.".to_string())?;
+        if parts.next().is_some() || salt.len() != 16 || expected.len() != 32 {
+            return Err("Saved PIN data is invalid.".into());
+        }
+        let actual = derive_app_pin(&pin, &salt);
+        // Both hashes are validated as 32 bytes above. Compare every byte without early exit.
+        let difference = actual
+            .iter()
+            .zip(expected.iter())
+            .fold(0u8, |diff, (a, b)| diff | (a ^ b));
+        let valid = difference == 0;
+        if valid {
+            clear_app_pin_attempts()?;
+        } else {
+            record_failed_app_pin_attempt()?;
+        }
+        Ok(valid)
+    })
+    .await
+    .map_err(|error| format!("Could not verify app PIN: {error}"))?
 }
 
 #[tauri::command]
@@ -3828,6 +3832,16 @@ async fn iqdb_search_file(
 }
 
 #[tauri::command]
+fn write_backup_file(path: String, contents: String) -> Result<(), String> {
+    let destination = std::path::PathBuf::from(path);
+    if destination.file_name().is_none() {
+        return Err("Please choose a valid backup file location.".to_string());
+    }
+    std::fs::write(&destination, contents)
+        .map_err(|error| format!("Could not write the MIRU backup: {error}"))
+}
+
+#[tauri::command]
 fn list_booru_configs(app: AppHandle) -> Result<Vec<booru_config::BooruConfig>, String> {
     let directory = app
         .path()
@@ -3860,6 +3874,7 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
             search_boorus,
+            write_backup_file,
             list_booru_configs,
             iqdb_search_image,
             iqdb_search_file,

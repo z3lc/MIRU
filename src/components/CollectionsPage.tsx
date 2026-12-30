@@ -45,7 +45,7 @@ export function CollectionsPage({ collections, imageFor, onOpenPost, onRemoveCol
     <header className="collections-heading">
       <div>
         <h1>{active ? active.name : "Collections"}</h1>
-        <p>{active ? `${active.posts.length} images` : "Your saved images and collections. Right-click an image in the main gallery to create a collection or add it to an existing one."}</p>
+        <p>{active ? `${active.posts.length} images` : "Your saved images and collections."}</p>
       </div>
       {active && <button type="button" onClick={() => setActiveId(null)}><span className="miru-symbol">arrow_back</span> All collections</button>}
     </header>

@@ -25,9 +25,8 @@ type Props = {
 
 type CardProps = Omit<Props, "posts" | "settings"> & { post: BooruPost; identity: string; reactKey: string; showSource: boolean; collectionId?: string };
 
-function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, selectedKeys, toggleSelect, collectionId, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite }: CardProps) {
+function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, collectionId, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite }: CardProps) {
   const isFavourite = favourites.includes(identity);
-  const isSelected = selectedKeys?.includes(identity) ?? false;
   const longPress = useLongPress((x, y) => openContextMenuAt(x, y, post, collectionId));
   const isWallpaperEngine = post.source === "Wallpaper Engine";
   return <article className={`post ${isWallpaperEngine ? "post-wallpaper-engine" : ""}`} key={reactKey} onContextMenu={event => openContextMenu(event, post, collectionId)} {...longPress}>
@@ -48,9 +47,9 @@ function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, 
     </button>
     {!isWallpaperEngine && post.title && <span className="post-title" title={post.title}>{post.title}</span>}
     {!isWallpaperEngine && showSource && <span className="post-source">{post.source}</span>}
-    {toggleSelect && <button className={`post-select ${isSelected ? "selected" : ""}`} onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); toggleSelect(post); }} title={isSelected ? "Deselect post" : "Select post"} aria-label={isSelected ? "Deselect post" : "Select post"} aria-pressed={isSelected}><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M57.1 94.64C53.89 100 46.12 100 42.9 94.64C41.71 92.65 40.52 90.66 39.33 88.67C37.45 85.54 33.75 84.01 30.22 84.89C27.96 85.46 25.71 86.02 23.46 86.59C17.39 88.1 11.9 82.61 13.42 76.54C13.98 74.29 14.55 72.04 15.11 69.8C16 66.26 14.46 62.56 11.34 60.68C9.35 59.49 7.35 58.3 5.36 57.1C0 53.89 0 46.12 5.36 42.9C7.35 41.71 9.34 40.52 11.33 39.33C14.46 37.45 15.99 33.75 15.11 30.22C14.54 27.96 13.98 25.71 13.41 23.46C11.9 17.39 17.39 11.9 23.46 13.42C25.71 13.98 27.96 14.55 30.2 15.11C33.74 16 37.44 14.46 39.32 11.34C40.51 9.35 41.7 7.35 42.9 5.36C46.11 0 53.88 0 57.1 5.36C58.29 7.35 59.48 9.34 60.67 11.33C62.55 14.46 66.25 15.99 69.78 15.11C72.04 14.54 74.29 13.98 76.54 13.41C82.61 11.9 88.1 17.39 86.58 23.46C86.02 25.71 85.45 27.96 84.89 30.2C84 33.74 85.54 37.44 88.66 39.32C90.65 40.51 92.65 41.7 94.64 42.9C100 46.11 100 53.88 94.64 57.1C92.65 58.29 90.66 58.3 88.67 60.67C85.54 62.55 84.01 66.25 84.89 69.78C85.46 72.04 86.02 74.29 86.59 76.54C88.1 82.61 82.61 88.1 76.54 86.58C74.29 86.02 72.04 85.45 69.8 84.89C66.26 84 62.56 85.54 60.68 88.66C59.49 90.65 58.3 92.65 57.1 94.64Z"/></svg><span className="miru-symbol" aria-hidden="true">{isSelected ? "check" : "check_box_outline_blank"}</span></button>}
+    <div className="post-card-actions">
     <button className={`post-heart ${isFavourite ? "saved" : ""}`} onClick={() => toggleFavourite(post)} title="Favourite"><span className="miru-symbol" aria-hidden="true">favorite</span></button>
-
+    </div>
   </article>;
 }
 

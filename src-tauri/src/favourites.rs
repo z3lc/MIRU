@@ -380,10 +380,6 @@ pub(crate) async fn favourite_store(
         eprintln!("[MIRU favourites] final metadata write failed key={identity}: {error}");
         error
     })?;
-    eprintln!(
-        "[MIRU favourites] offline copy ready key={identity} host={host} bytes={} mime={mime_type}",
-        media.len()
-    );
     Ok(FavouriteRecord {
         post,
         offline_available: true,
@@ -391,8 +387,7 @@ pub(crate) async fn favourite_store(
     })
 }
 
-#[tauri::command]
-pub(crate) fn favourite_list(app: AppHandle) -> Result<Vec<FavouriteRecord>, String> {
+fn favourite_list_sync(app: AppHandle) -> Result<Vec<FavouriteRecord>, String> {
     let directory = favourite_directory(&app)?;
     let entries = fs::read_dir(directory)
         .map_err(|error| format!("Could not list encrypted favourites: {error}"))?;
@@ -424,6 +419,13 @@ pub(crate) fn favourite_list(app: AppHandle) -> Result<Vec<FavouriteRecord>, Str
         });
     }
     Ok(records)
+}
+
+#[tauri::command]
+pub(crate) async fn favourite_list(app: AppHandle) -> Result<Vec<FavouriteRecord>, String> {
+    tauri::async_runtime::spawn_blocking(move || favourite_list_sync(app))
+        .await
+        .map_err(|error| format!("Could not load encrypted favourites: {error}"))?
 }
 
 #[tauri::command]

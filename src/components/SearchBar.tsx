@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { getTagSuggestions, getUserSuggestions, type TagSuggestion } from "../booru";
-import type { SavedSearch } from "../hooks/useLibraryTools";
 
 type Props = {
   source: string;
@@ -20,13 +19,6 @@ type Props = {
   setHistoryOpen: (open: boolean) => void;
   recentSearches: string[];
   removeRecentSearch: (value: string) => void;
-  favouriteTags: string[];
-  addFavouriteTag: (tag: string) => void;
-  removeFavouriteTag: (tag: string) => void;
-  savedSearches: SavedSearch[];
-  saveCurrentSearch: () => void;
-  removeSavedSearch: (id: string) => void;
-  runSavedSearch: (query: string, source: string) => void;
   changeQuery: (value: string) => string;
   setShowForYou: (value: boolean) => void;
   setShowFavourites: (value: boolean) => void;
@@ -81,7 +73,7 @@ function categoryLabel(category?: string | null) {
 export function SearchBar({
   source, autocompleteSources, searchTags, tagDraft, setTagDraft, inputRef, commitSearchTags,
   commitSearchTag, removeSearchTag, setSearchTags, setQuery, setPage,
-  historyOpen, setHistoryOpen, recentSearches, removeRecentSearch, favouriteTags, addFavouriteTag, removeFavouriteTag, savedSearches, saveCurrentSearch, removeSavedSearch, runSavedSearch, changeQuery, setShowForYou,
+  historyOpen, setHistoryOpen, recentSearches, removeRecentSearch, changeQuery, setShowForYou,
   setShowFavourites, setShowFollowing, submitSearch,
 }: Props) {
   const searchRef = useRef<HTMLDivElement>(null);
@@ -89,7 +81,6 @@ export function SearchBar({
   const [activeSuggestion, setActiveSuggestion] = useState(0);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [suggestionsError, setSuggestionsError] = useState("");
-  const [favouriteTagDraft, setFavouriteTagDraft] = useState("");
   const requestSequence = useRef(0);
   const draftParts = splitSearchTokens(tagDraft);
   const currentToken = draftParts[draftParts.length - 1] ?? "";
@@ -170,7 +161,7 @@ export function SearchBar({
     inputRef.current?.focus();
   }
 
-  const showRecentSearches = historyOpen && !currentToken && (recentSearches.length > 0 || savedSearches.length > 0 || favouriteTags.length > 0);
+  const showRecentSearches = historyOpen && !currentToken && recentSearches.length > 0;
 
   return (
     <div className="search tag-search" ref={searchRef}>
@@ -353,14 +344,6 @@ export function SearchBar({
               </div>
             ))}
           </div>
-          <div className="search-panel-heading favourite-tags-heading">SAVED SEARCHES <button className="search-save-current" onMouseDown={event => event.preventDefault()} onClick={saveCurrentSearch}>＋ Save current</button></div>
-          <div className="search-saved-list">{savedSearches.slice(0, 3).map(item => <div key={item.id}><button onMouseDown={event => event.preventDefault()} onClick={() => { runSavedSearch(item.query, item.source); setHistoryOpen(false); }}>{item.name}<small>{item.source} · {item.query}</small></button><button onMouseDown={event => event.preventDefault()} onClick={() => removeSavedSearch(item.id)} aria-label="Remove saved search">×</button></div>)}</div>
-          <div className="search-panel-heading favourite-tags-heading">FAVOURITE TAGS</div>
-          <form className="search-favourite-tag-add" onSubmit={event => { event.preventDefault(); addFavouriteTag(favouriteTagDraft); setFavouriteTagDraft(""); }}>
-            <input value={favouriteTagDraft} onChange={event => setFavouriteTagDraft(event.target.value)} placeholder="Add a favourite tag…" />
-            <button type="submit" disabled={!favouriteTagDraft.trim()}>＋</button>
-          </form>
-          <div className="search-favourite-tags">{favouriteTags.map(tag => <span key={tag}><button className="search-tag" onMouseDown={event => event.preventDefault()} onClick={() => { const nextQuery = changeQuery([...searchTags, tag].join(" ")); setShowForYou(false); setShowFavourites(false); setHistoryOpen(false); submitSearch(nextQuery); }}>{tag}</button><button aria-label={`Remove ${tag}`} onMouseDown={event => event.preventDefault()} onClick={() => removeFavouriteTag(tag)}>×</button></span>)}</div>
         </section>
       )}
     </div>

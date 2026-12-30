@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { save } from "@tauri-apps/plugin-dialog";
 import type { BooruPost } from "../booru";
 import { postKey } from "../lib/media";
 
@@ -18,7 +20,6 @@ export function useLibraryTools() {
   const [favouriteTags, setFavouriteTags] = useState<string[]>(() => read("miru-favourite-tags", []));
   const [collections, setCollections] = useState<FavouriteCollection[]>(() => {
     const initial = read<FavouriteCollection[]>("miru-favourite-collections", []);
-    console.info("[MIRU collections] initialise", { origin: window.location.origin, count: initial.length, names: initial.map(item => item.name) });
     return initial;
   });
   const collectionsRef = useRef(collections);
@@ -26,35 +27,12 @@ export function useLibraryTools() {
   // Keep the in-memory state and durable library entry in lockstep. The effect
   // below remains as a safety net, but collection actions must save immediately.
   function updateCollections(updater: (current: FavouriteCollection[]) => FavouriteCollection[]) {
-    const previous = collectionsRef.current;
-    const next = updater(previous);
+    const next = updater(collectionsRef.current);
     collectionsRef.current = next;
-    console.info("[MIRU collection debug] state update", {
-      origin: window.location.origin,
-      before: previous.map(item => item.name),
-      after: next.map(item => item.name),
-      count: next.length,
-    });
     try {
       const serialized = JSON.stringify(next);
-      const beforeWrite = localStorage.getItem("miru-favourite-collections");
-      console.info("[MIRU collection debug] before localStorage write", {
-        origin: window.location.origin,
-        keyExists: beforeWrite !== null,
-        previousStoredLength: beforeWrite?.length ?? null,
-        newLength: serialized.length,
-        storageKeys: localStorage.length,
-      });
       localStorage.setItem("miru-favourite-collections", serialized);
-      const persisted = localStorage.getItem("miru-favourite-collections");
-      console.info("[MIRU collection debug] after localStorage write", {
-        origin: window.location.origin,
-        verified: persisted === serialized,
-        storedLength: persisted?.length ?? null,
-        storedPreview: persisted?.slice(0, 500) ?? null,
-      });
       window.dispatchEvent(new Event("miru-server-local-change"));
-      console.info("[MIRU collection debug] sync event dispatched");
     } catch (error) {
       console.error("[MIRU collection debug] localStorage write threw", {
         origin: window.location.origin,
@@ -80,11 +58,6 @@ export function useLibraryTools() {
       if (key === "miru-favourite-tags") setFavouriteTags(read("miru-favourite-tags", []));
       if (key === "miru-favourite-collections") {
         const next = read<FavouriteCollection[]>("miru-favourite-collections", []);
-        console.info("[MIRU collection debug] storage sync received", {
-          origin: window.location.origin,
-          count: next.length,
-          names: next.map(item => item.name),
-        });
         collectionsRef.current = next;
         setCollections(next);
       }
@@ -117,9 +90,7 @@ export function useLibraryTools() {
   function createCollectionWithPosts(posts: BooruPost[], name: string) {
     const clean = name.trim();
     const incoming = unique(posts);
-    console.info("[MIRU collections] create requested", { origin: window.location.origin, name: clean, posts: incoming.length, currentCount: collectionsRef.current.length });
     if (!clean || !incoming.length) {
-      console.warn("[MIRU collections] create aborted: missing name or posts", { name: clean, posts: incoming.length });
       return;
     }
     const existing = collectionsRef.current.find(item => item.name.toLowerCase() === clean.toLowerCase());
@@ -128,10 +99,16 @@ export function useLibraryTools() {
   }
   function createCollection(post: BooruPost, name: string) { createCollectionWithPosts([post], name); }
   function ensureSystemCollections(favourites: BooruPost[], saved: BooruPost[]) {
+    const nextFavourites = unique(favourites);
+    const nextSaved = unique(saved);
+    const samePosts = (left: BooruPost[] = [], right: BooruPost[]) => left.length === right.length && left.every((post, index) => postKey(post) === postKey(right[index]));
+    const currentFavourites = collectionsRef.current.find(item => item.id === FAVOURITES_ID);
+    const currentSaved = collectionsRef.current.find(item => item.id === SAVED_ID);
+    if (samePosts(currentFavourites?.posts, nextFavourites) && samePosts(currentSaved?.posts, nextSaved)) return;
     updateCollections(current => {
       const next = current.filter(item => item.id !== FAVOURITES_ID && item.id !== SAVED_ID);
-      next.unshift({ id: FAVOURITES_ID, name: "Favourites", system: "favourites", posts: unique(favourites) });
-      next.splice(1, 0, { id: SAVED_ID, name: "Saved", system: "saved", posts: unique(saved) });
+      next.unshift({ id: FAVOURITES_ID, name: "Favourites", system: "favourites", posts: nextFavourites });
+      next.splice(1, 0, { id: SAVED_ID, name: "Saved", system: "saved", posts: nextSaved });
       return next;
     });
   }
@@ -143,12 +120,17 @@ export function useLibraryTools() {
     if (id === FAVOURITES_ID || id === SAVED_ID) return;
     updateCollections(current => current.filter(item => item.id !== id));
   }
-  function exportLibrary() {
+  async function exportLibrary() {
+    const path = await save({
+      title: "Export MIRU backup",
+      defaultPath: "miru-library-backup.json",
+      filters: [{ name: "MIRU backup", extensions: ["json"] }],
+    });
+    if (!path) return false;
     const storage = Object.fromEntries(Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter((key): key is string => Boolean(key?.startsWith("miru-"))).map(key => [key, localStorage.getItem(key) ?? ""]));
     const payload = { version: 2, exportedAt: new Date().toISOString(), savedSearches, favouriteTags, collections, storage };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = "miru-library-backup.json"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await invoke("write_backup_file", { path, contents: JSON.stringify(payload, null, 2) });
+    return true;
   }
   async function importLibrary(file: File) {
     const parsed = JSON.parse(await file.text()) as Partial<{ version: number; savedSearches: SavedSearch[]; favouriteTags: string[]; collections: FavouriteCollection[]; storage: Record<string, string> }>;

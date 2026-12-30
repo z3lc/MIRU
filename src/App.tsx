@@ -100,10 +100,26 @@ function AppContent() {
   const onServerUnavailable = useCallback((message: string) => notifyToast(message, { title: "MIRU Server", tone: "warning" }), []);
   const miruServer = useMiruServer(onServerUnavailable);
 
-  const { favouritePosts, favourites, offlineFavourites, toggleFavourite, ensureOffline } = useFavourites();
+  const { favouritePosts, favourites, offlineFavourites, storageReady, toggleFavourite, ensureOffline } = useFavourites();
   const { saved, savedPosts, toggleSaved, markSaved } = useSaved();
   useEffect(() => { library.ensureSystemCollections(favouritePosts, savedPosts); }, [favouritePosts, savedPosts]);
-  useEffect(() => { for (const collection of library.collections) for (const post of collection.posts) void ensureOffline(post); }, [library.collections]);
+  useEffect(() => {
+    if (!storageReady) return;
+    const posts = library.collections.flatMap(collection => collection.posts);
+    let cancelled = false;
+    let timer = 0;
+    let index = 0;
+    const processNext = () => {
+      if (cancelled || index >= posts.length) return;
+      void ensureOffline(posts[index++]);
+      if (index < posts.length) timer = window.setTimeout(processNext, 40);
+    };
+    timer = window.setTimeout(processNext, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [library.collections, storageReady]);
   const markSuccessfulMedia = useCallback((post: BooruPost) => {
     markSaved(post);
     if (settings.autoFavouriteDownloaded && !favourites.includes(`${post.source}:${post.id}`)) toggleFavourite(post);
@@ -163,16 +179,6 @@ const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ 
   const { addToPhotoPrism, saveImage, saveSelectedToFile, addSelectedToPhotoPrism, scrapePageToZip } = useMediaActions(settings, setDownloads, () => { setSelected(null); clearBulkSelection(); }, markSuccessfulMedia);
   const { addBlacklistedTag, removeBlacklistedTag, toggleSource } = useSettingsActions(settings, updateSettings, setSettings, tagInput, setTagInput);
 
-
-  function runSavedSearch(savedQuery: string, savedSource: string) {
-    setShowCollections(false);
-    setSearchTags(savedQuery.split(/[ ,]+/).filter(Boolean));
-    setTagDraft("");
-    search.restoreSession({ query: savedQuery, source: savedSource, page: 1 });
-    setShowFavourites(false);
-    setShowReverseImageSearch(false);
-    clearBulkSelection();
-  }
 
   function changeSource(value: string) {
     setShowCollections(false);
@@ -305,7 +311,7 @@ const warpUiMessage =
 {!settingsOpen && !showDownloads && !showReverseImageSearch && (
     <>
 
-<SearchBar source={source} autocompleteSources={availableSources.filter(name => settings.sources[name])} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} removeRecentSearch={removeRecentSearch} favouriteTags={library.favouriteTags} addFavouriteTag={library.addTag} removeFavouriteTag={library.removeTag} savedSearches={library.savedSearches} saveCurrentSearch={() => library.saveSearch([...searchTags, ...tagDraft.split(/\\s+/).filter(Boolean)].join(" "), source)} removeSavedSearch={library.removeSearch} runSavedSearch={runSavedSearch} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={handleSubmitSearch} />
+<SearchBar source={source} autocompleteSources={availableSources.filter(name => settings.sources[name])} searchTags={searchTags} tagDraft={tagDraft} setTagDraft={setTagDraft} inputRef={searchInputRef} commitSearchTags={commitSearchTags} commitSearchTag={commitSearchTag} removeSearchTag={removeSearchTag} setSearchTags={setSearchTags} setQuery={setQuery} setPage={setPage} historyOpen={searchHistoryOpen} setHistoryOpen={setSearchHistoryOpen} recentSearches={recentSearches} removeRecentSearch={removeRecentSearch} changeQuery={changeQuery} setShowForYou={setShowForYou} setShowFavourites={setShowFavourites} setShowFollowing={setShowFollowing} submitSearch={handleSubmitSearch} />
 
     </>
   )}

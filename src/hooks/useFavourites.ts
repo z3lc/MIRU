@@ -174,5 +174,5 @@ export function useFavourites() {
     } catch (error) { console.warn(`MIRU could not encrypt collection image ${key}:`, error); }
   };
 
-  return { favourites, favouritePosts, offlineFavourites, toggleFavourite, ensureOffline };
+  return { favourites, favouritePosts, offlineFavourites, storageReady, toggleFavourite, ensureOffline };
 }
