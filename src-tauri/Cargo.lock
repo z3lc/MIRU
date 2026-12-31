@@ -2806,7 +2806,7 @@ dependencies = [
 
 [[package]]
 name = "miru"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "android-keyring",
  "base64 0.22.1",
