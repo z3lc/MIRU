@@ -21,9 +21,11 @@ type Props = {
   openContextMenuAt: (x: number, y: number, post: BooruPost, collectionId?: string) => void;
   selectedKeys: string[];
   toggleSelect: (post: BooruPost) => void;
+  onStackPost?: (post: BooruPost) => void;
+  stackKeys?: string[];
 };
 
-export function CollectionsPage({ collections, imageFor, onOpenPost, onRemoveCollection, onRemovePost, settings, favourites, saved, toggleFavourite, openContextMenu, openContextMenuAt, selectedKeys, toggleSelect }: Props) {
+export function CollectionsPage({ collections, imageFor, onOpenPost, onRemoveCollection, onRemovePost, settings, favourites, saved, toggleFavourite, openContextMenu, openContextMenuAt, selectedKeys, toggleSelect, onStackPost, stackKeys }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<FavouriteCollection | null>(null);
   const [page, setPage] = useState(1);
@@ -63,6 +65,7 @@ export function CollectionsPage({ collections, imageFor, onOpenPost, onRemoveCol
         toggleFavourite={toggleFavourite}
         selectedKeys={selectedKeys}
         toggleSelect={toggleSelect}
+        onStackPost={onStackPost} stackKeys={stackKeys}
         onRemovePost={post => onRemovePost(active.id, post)}
       />
       {pageCount > 1 && <>

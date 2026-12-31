@@ -4,7 +4,6 @@ import { GalleryMedia } from "./GalleryMedia";
 import { getMediaBadge, getResolution, postKey } from "../lib/media";
 import { logGalleryImageDiagnostic } from "../lib/galleryImageDiagnostics";
 import { logDuplicatePostKeys } from "../lib/duplicatePostDiagnostics";
-import { useLongPress } from "../hooks/useLongPress";
 import type { Settings } from "../types/settings";
 
 type Props = {
@@ -21,16 +20,103 @@ type Props = {
   toggleSelect?: (post: BooruPost) => void;
   onRemovePost?: (post: BooruPost) => void;
   collectionId?: string;
+  onStackPost?: (post: BooruPost) => void;
+  stackKeys?: string[];
 };
 
-type CardProps = Omit<Props, "posts" | "settings"> & { post: BooruPost; identity: string; reactKey: string; showSource: boolean; collectionId?: string };
+type CardProps = Omit<Props, "posts" | "settings" | "stackKeys"> & { post: BooruPost; identity: string; reactKey: string; showSource: boolean; collectionId?: string };
 
-function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, collectionId, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite }: CardProps) {
+function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, collectionId, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite, onStackPost }: CardProps) {
   const isFavourite = favourites.includes(identity);
-  const longPress = useLongPress((x, y) => openContextMenuAt(x, y, post, collectionId));
+  const gesture = useRef<{ x: number; y: number; armed: boolean; stacked: boolean; timer: number | null } | null>(null);
+  const imageButtonRef = useRef<HTMLButtonElement>(null);
+  const suppressClick = useRef(false);
+
+  const latest = useRef({ imageFor, onStackPost, openContextMenuAt, post, collectionId });
+  latest.current = { imageFor, onStackPost, openContextMenuAt, post, collectionId };
   const isWallpaperEngine = post.source === "Wallpaper Engine";
-  return <article className={`post ${isWallpaperEngine ? "post-wallpaper-engine" : ""}`} key={reactKey} onContextMenu={event => openContextMenu(event, post, collectionId)} {...longPress}>
-    <button className="post-image" onClick={() => setSelected(post)}>
+  const clearGesture = () => {
+    if (gesture.current?.timer !== null && gesture.current?.timer !== undefined) window.clearTimeout(gesture.current.timer);
+    if (gesture.current) gesture.current.timer = null;
+  };
+  const sendToStack = () => latest.current.onStackPost?.(latest.current.post);
+  useEffect(() => {
+    const button = imageButtonRef.current;
+    if (!button) return;
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      suppressClick.current = false;
+      gesture.current = { x: touch.clientX, y: touch.clientY, armed: false, stacked: false, timer: window.setTimeout(() => { if (gesture.current) gesture.current.armed = true; }, 340) };
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const current = gesture.current;
+      const touch = event.touches[0];
+      if (!current?.armed || !touch) return;
+      event.preventDefault();
+      if (current.stacked) return;
+      const dx = touch.clientX - current.x;
+      const dy = touch.clientY - current.y;
+      if (dy > 48 && dy > Math.abs(dx) * .8) {
+        current.stacked = true;
+        clearGesture();
+        suppressClick.current = true;
+        sendToStack();
+      }
+    };
+    const onTouchEnd = () => {
+      const current = gesture.current;
+      clearGesture();
+      if (current?.armed && !current.stacked) {
+        suppressClick.current = true;
+        openContextMenuAt(current.x, current.y, post, collectionId);
+      }
+      gesture.current = null;
+    };
+    const onTouchCancel = () => { clearGesture(); gesture.current = null; };
+    button.addEventListener("touchstart", onTouchStart, { passive: true });
+    button.addEventListener("touchmove", onTouchMove, { passive: false });
+    button.addEventListener("touchend", onTouchEnd, { passive: true });
+    button.addEventListener("touchcancel", onTouchCancel, { passive: true });
+    return () => {
+      clearGesture();
+      button.removeEventListener("touchstart", onTouchStart);
+      button.removeEventListener("touchmove", onTouchMove);
+      button.removeEventListener("touchend", onTouchEnd);
+      button.removeEventListener("touchcancel", onTouchCancel);
+    };
+  }, [collectionId, imageFor, onStackPost, openContextMenuAt, post]);
+  return <article className={`post ${isWallpaperEngine ? "post-wallpaper-engine" : ""}`} key={reactKey} onContextMenu={event => openContextMenu(event, post, collectionId)}>
+    <button ref={imageButtonRef} className="post-image" onPointerDown={event => {
+      if (event.pointerType === "touch" || event.button !== 0) return;
+      suppressClick.current = false;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      gesture.current = { x: event.clientX, y: event.clientY, armed: false, stacked: false, timer: window.setTimeout(() => { if (gesture.current) gesture.current.armed = true; }, 340) };
+    }} onPointerMove={event => {
+      if (event.pointerType === "touch") return;
+      const current = gesture.current;
+      if (!current?.armed || current.stacked) return;
+      const dx = event.clientX - current.x;
+      const dy = event.clientY - current.y;
+      if (dy > 48 && dy > Math.abs(dx) * .8) {
+        current.stacked = true;
+        clearGesture();
+        suppressClick.current = true;
+        sendToStack();
+      }
+    }} onPointerUp={event => {
+      if (event.pointerType === "touch") return;
+      const current = gesture.current;
+      clearGesture();
+      if (current?.armed && !current.stacked) {
+        suppressClick.current = true;
+        openContextMenuAt(current.x, current.y, post, collectionId);
+      }
+      gesture.current = null;
+    }} onPointerCancel={event => { if (event.pointerType !== "touch") { clearGesture(); gesture.current = null; } }} onClick={() => {
+      if (suppressClick.current) { suppressClick.current = false; return; }
+      setSelected(post);
+    }}>
       <GalleryMedia post={post} src={imageFor(post)} alt={post.title || post.tags.slice(0, 5).join(", ")} />
       <div className="post-badges">
         {post.similarity != null && <span className="post-badge similarity-badge">{Math.round(post.similarity * 100)}% match</span>}
@@ -50,10 +136,11 @@ function GalleryPost({ post, identity, reactKey, showSource, favourites, saved, 
     <div className="post-card-actions">
     <button className={`post-heart ${isFavourite ? "saved" : ""}`} onClick={() => toggleFavourite(post)} title="Favourite"><span className="miru-symbol" aria-hidden="true">favorite</span></button>
     </div>
+
   </article>;
 }
 
-export function Gallery({ posts, favourites, saved, settings, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite, selectedKeys = [], toggleSelect, onRemovePost, collectionId }: Props) {
+export function Gallery({ posts, favourites, saved, settings, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite, selectedKeys = [], toggleSelect, onRemovePost, collectionId, onStackPost }: Props) {
   const galleryRef = useRef<HTMLElement>(null);
   const previousPosts = useRef<Map<string, { postKey: string; originalUrl: string; previewUrl: string; mediaKind: string; effectiveUrl: string }> | null>(null);
 
@@ -153,7 +240,7 @@ export function Gallery({ posts, favourites, saved, settings, imageFor, openCont
 
   return (
           <section className="gallery" ref={galleryRef}>
-            {renderPosts.map(({ post, identity, reactKey }) => <GalleryPost key={reactKey} reactKey={reactKey} post={post} identity={identity} showSource={settings.showSource} favourites={favourites} saved={saved} selectedKeys={selectedKeys} toggleSelect={toggleSelect} onRemovePost={onRemovePost} collectionId={collectionId} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} />)}
+            {renderPosts.map(({ post, identity, reactKey }) => <GalleryPost key={reactKey} reactKey={reactKey} post={post} identity={identity} showSource={settings.showSource} favourites={favourites} saved={saved} selectedKeys={selectedKeys} toggleSelect={toggleSelect} onRemovePost={onRemovePost} collectionId={collectionId} onStackPost={onStackPost} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} />)}
           </section>
   );
 }

@@ -17,10 +17,12 @@ type Props = {
   openContextMenuAt: (x: number, y: number, post: BooruPost) => void;
   setSelected: (post: BooruPost | null) => void;
   toggleFavourite: (post: BooruPost) => void;
+  onStackPost?: (post: BooruPost) => void;
+  stackKeys?: string[];
 };
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 
-export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, saved, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite }: Props) {
+export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, saved, imageFor, openContextMenu, openContextMenuAt, setSelected, toggleFavourite, onStackPost, stackKeys }: Props) {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -115,7 +117,7 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
       {searched && !loading && posts.length === 0 && errors.length === 0 && <div className="reverse-search-empty">{message || "No matching posts were found."}</div>}
       {posts.length > 0 && <>
         <div className="reverse-search-results-heading"><h2>{message}</h2><span>Sorted by IQDB similarity</span></div>
-        <Gallery posts={posts} favourites={favourites} saved={saved} settings={settings} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} />
+        <Gallery posts={posts} favourites={favourites} saved={saved} settings={settings} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} onStackPost={onStackPost} stackKeys={stackKeys} />
       </>}
     </section>
   );

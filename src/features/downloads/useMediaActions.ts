@@ -104,14 +104,25 @@ export function useMediaActions(settings: Settings, setDownloads: Dispatch<SetSt
     }
   }
 
-  async function scrapePageToZip(posts: BooruPost[]) {
+  async function savePostsToZip(posts: BooruPost[], archiveName = "miru-selection-stack", dialogTitle = "Save MIRU stack as ZIP", sourceLabel = "MIRU selection stack") {
     if (!posts.length) return;
-    const filename = `miru-page-${new Date().toISOString().replace(/[:.]/g, "-")}.zip`;
-    const path = await save({ title: "Save page archive", defaultPath: filename, filters: [{ name: "ZIP archive", extensions: ["zip"] }] });
+    const filename = `${archiveName}-${new Date().toISOString().replace(/[:.]/g, "-")}.zip`;
+    const path = await save({ title: dialogTitle, defaultPath: filename, filters: [{ name: "ZIP archive", extensions: ["zip"] }] });
     if (!path) return;
-    const entries = posts.map(post => ({ url: post.downloadUrl || post.imageUrl, filename: filenameFor(post, settings.downloadFilenameTemplate) }));
+    const usedNames = new Set<string>();
+    const entries = posts.map(post => {
+      const originalName = filenameFor(post, settings.downloadFilenameTemplate);
+      const dot = originalName.lastIndexOf(".");
+      const stem = dot > 0 ? originalName.slice(0, dot) : originalName;
+      const extension = dot > 0 ? originalName.slice(dot) : "";
+      let name = originalName;
+      let suffix = 2;
+      while (usedNames.has(name.toLowerCase())) name = `${stem} (${suffix++})${extension}`;
+      usedNames.add(name.toLowerCase());
+      return { url: post.downloadUrl || post.imageUrl, filename: name };
+    });
     const id = `zip://${Date.now()}`;
-    setDownloads(current => [{ name: filename, path: id, destination: path, url: "", previewUrl: posts[0]?.previewUrl || "", source: "MIRU page archive", fileType: "ZIP", status: "Downloading", downloadedBytes: 0, totalBytes: posts.length }, ...current]);
+    setDownloads(current => [{ name: filename, path: id, destination: path, url: "", previewUrl: posts[0]?.previewUrl || "", source: sourceLabel, fileType: "ZIP", status: "Downloading", downloadedBytes: 0, totalBytes: posts.length }, ...current]);
     try {
       const savedPath = await invoke<string>("download_page_zip", { entries, path, progressId: id });
       setDownloads(current => current.map(item => item.path === id ? { ...item, path: savedPath, status: "Saved" } : item));
@@ -121,5 +132,9 @@ export function useMediaActions(settings: Settings, setDownloads: Dispatch<SetSt
     }
   }
 
-  return { addToPhotoPrism, saveImage, saveSelectedToFile, addSelectedToPhotoPrism, scrapePageToZip };
+  async function scrapePageToZip(posts: BooruPost[]) {
+    return savePostsToZip(posts, "miru-page", "Save page archive", "MIRU page archive");
+  }
+
+  return { addToPhotoPrism, saveImage, saveSelectedToFile, addSelectedToPhotoPrism, scrapePageToZip, savePostsToZip };
 }
