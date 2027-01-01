@@ -1,0 +1,40 @@
+/* Final source-pill interaction: hover is inert; only pointer/touch press animates. */
+.app .source-bar .source {
+  transform: scale(1) !important;
+  border-radius: 999px !important;
+  transform-origin: center;
+  transition: transform 420ms cubic-bezier(.2, 1.55, .35, 1),
+              border-radius 300ms cubic-bezier(.2, 1.35, .35, 1) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .source-bar .source:hover,
+.app .source-bar .source.active:hover {
+  /* Deliberately no hover feedback. */
+  transform: scale(1) !important;
+}
+.app .source-bar .source:active {
+  transform: scale(1.055) !important;
+  border-radius: 13px !important;
+  transition: transform 85ms ease-out, border-radius 100ms ease-out !important;
+}
+.app .source-bar .source.active,
+.app .source-bar .source.active:hover,
+.app .source-bar .source.active:focus-visible,
+.app .source-bar .source.active:active {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .source-bar .source:not(.active),
+.app .source-bar .source:not(.active):hover,
+.app .source-bar .source:not(.active):focus-visible,
+.app .source-bar .source:not(.active):active {
+  background: var(--md-surface-container, var(--surface-raised)) !important;
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .source-bar .source { transition: none !important; }
+}

@@ -1,0 +1,16 @@
+/* Settings surfaces stay quiet; the material is visible at the edges, not behind the copy. */
+.settings-sidebar, .settings-card {
+  background:
+    linear-gradient(145deg, var(--glass-sheen), transparent 42%),
+    rgb(24 21 32 / var(--glass-alpha));
+  border-color: color-mix(in srgb, var(--line) 78%, var(--glass-rim));
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    0 8px 26px rgba(0,0,0,.09);
+}
+.app[data-theme="light"] .settings-sidebar,
+.app[data-theme="light"] .settings-card {
+  background:
+    linear-gradient(145deg, var(--glass-sheen), transparent 42%),
+    rgb(250 247 253 / var(--glass-alpha));
+}

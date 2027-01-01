@@ -1,0 +1,28 @@
+/* Restore the selection control to its original clean circular button. */
+.app .post-select {
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255,255,255,.2) !important;
+  border-radius: 50% !important;
+  background: rgba(17,14,24,.78) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(14px) !important;
+  overflow: hidden;
+}
+.app .post-select > svg {
+  display: none !important;
+  animation: none !important;
+}
+.app .post-select > .miru-symbol,
+.app .post-select:not(.selected) > .miru-symbol,
+.app .post-select.selected > .miru-symbol {
+  color: #fff !important;
+  font-size: 19px !important;
+  animation: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+.app .post-select.selected {
+  background: var(--md-primary, var(--accent)) !important;
+  border-color: transparent !important;
+}

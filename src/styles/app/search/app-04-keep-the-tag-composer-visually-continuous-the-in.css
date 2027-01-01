@@ -1,0 +1,27 @@
+/* Keep the tag composer visually continuous; the input itself is never a second field. */
+.app .search-tag-container,
+.app .search-tag-container:focus-within {
+  min-width: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.app .search-tag-container input,
+.app .search-tag-container input:focus,
+.app .search-tag-container input:focus-visible {
+  min-width: 80px;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.app .search-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 42px;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.app .search-submit .miru-symbol { font-size: 22px; line-height: 1; }

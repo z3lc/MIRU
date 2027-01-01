@@ -1,0 +1,62 @@
+/* ─────────────────────────────────────────────────────────────
+   MIRU · Material 3 Expressive refinement
+   One token source, readable type, and consistent controls.
+   This layer supersedes legacy component declarations above.
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  font-family: "Roboto Flex", system-ui, sans-serif;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+body, button, input, select, textarea {
+  font-family: "Roboto Flex", system-ui, sans-serif;
+  font-optical-sizing: auto;
+}
+.app {
+  --bg: var(--md-background, #17151d);
+  --surface: var(--md-surface-container-low, #211e28);
+  --surface-raised: var(--md-surface-container, #282430);
+  --surface-high: var(--md-surface-container-high, #302b38);
+  --surface-glass: color-mix(in srgb, var(--md-surface-container, #282430) 88%, transparent);
+  --surface-glass-strong: color-mix(in srgb, var(--md-surface-container-high, #302b38) 96%, transparent);
+  --surface-content: color-mix(in srgb, var(--md-surface-container-low, #211e28) 94%, transparent);
+  --surface-hover: color-mix(in srgb, var(--md-on-surface, #f1edf6) 8%, transparent);
+  --surface-pressed: color-mix(in srgb, var(--md-primary, #d0bcff) 15%, transparent);
+  --line: color-mix(in srgb, var(--md-outline-variant, #494451) 72%, transparent);
+  --line-soft: color-mix(in srgb, var(--md-outline-variant, #494451) 42%, transparent);
+  --line-strong: var(--md-outline, #92899c);
+  --ink: var(--md-on-surface, #f1edf6);
+  --ink-soft: var(--md-on-surface-variant, #c8c1d0);
+  --muted: var(--md-on-surface-variant, #aaa2b2);
+  --quiet: color-mix(in srgb, var(--md-on-surface-variant, #aaa2b2) 68%, transparent);
+  --accent: var(--md-primary, #d0bcff);
+  --accent-strong: var(--md-primary, #d0bcff);
+  --accent-wash: color-mix(in srgb, var(--md-primary, #d0bcff) 14%, transparent);
+  --accent-glow: color-mix(in srgb, var(--md-primary, #d0bcff) 20%, transparent);
+  --pink: var(--md-tertiary, #e9b8c8);
+  --mint: var(--md-secondary, #b9cbbd);
+  --amber: var(--md-tertiary, #e9b8c8);
+  --danger: var(--md-error, #f2b8b5);
+  color: var(--md-on-background, var(--ink));
+}
+.app[data-theme="light"] { color-scheme: light; }
+.app[data-theme="dark"], .app[data-theme="oled"] { color-scheme: dark; }
+.app[data-theme="oled"] {
+  --md-background: #000;
+  --md-surface: #000;
+  --md-surface-container-low: #080808;
+  --md-surface-container: #101010;
+  --md-surface-container-high: #181818;
+  --md-surface-container-highest: #222;
+}
+.app::after {
+  background: color-mix(in srgb, var(--md-surface, #17151d) 68%, transparent);
+}
+.app[data-theme="light"]::after {
+  background: color-mix(in srgb, var(--md-surface, #f8f5fb) 58%, transparent);
+}
+.app[data-theme="oled"]::after { background: rgba(0,0,0,.72); }

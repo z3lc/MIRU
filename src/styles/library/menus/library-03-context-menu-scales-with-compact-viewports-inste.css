@@ -1,0 +1,58 @@
+/* Context menu scales with compact viewports instead of retaining desktop-sized rows. */
+@media (max-width: 700px), (max-height: 700px) {
+  .app .context-menu {
+    width: min(316px, calc(100vw - 16px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: clamp(5px, 1.5vw, 8px) !important;
+    border-radius: clamp(15px, 4vw, 22px) !important;
+    overscroll-behavior: contain;
+  }
+  .app .context-menu .context-preview {
+    gap: clamp(7px, 2vw, 10px);
+    padding: clamp(4px, 1.2vw, 7px);
+  }
+  .app .context-menu .context-preview img {
+    width: clamp(32px, 10vw, 44px);
+    height: clamp(32px, 10vw, 44px);
+    flex-basis: clamp(32px, 10vw, 44px);
+    border-radius: clamp(9px, 2.5vw, 13px);
+  }
+  .app .context-menu .context-preview strong { font-size: clamp(11px, 3.2vw, 13px); }
+  .app .context-menu .context-preview small { font-size: clamp(9px, 2.6vw, 10px); }
+  .app .context-menu button {
+    min-height: clamp(34px, 5.8vh, 42px);
+    gap: clamp(6px, 1.8vw, 9px);
+    padding: 4px clamp(6px, 1.8vw, 9px);
+    border-radius: 12px !important;
+    font-size: clamp(10px, 3vw, 12px) !important;
+    line-height: 1.2;
+  }
+  .app .context-menu button > .miru-symbol {
+    flex-basis: clamp(23px, 7vw, 29px);
+    width: clamp(23px, 7vw, 29px);
+    height: clamp(23px, 7vw, 29px);
+    font-size: clamp(14px, 4vw, 17px);
+    border-radius: 9px;
+  }
+  .app .context-menu button small { font-size: 9px; }
+  .app .context-menu .context-divider { margin: 3px 5px 5px; }
+  .app .context-menu .context-page-action {
+    min-height: 32px;
+    font-size: clamp(9px, 2.7vw, 10px) !important;
+  }
+  .app .context-menu .context-page-action > .miru-symbol {
+    flex-basis: 23px;
+    width: 23px;
+    height: 23px;
+  }
+}
+
+@media (max-height: 520px) {
+  .app .context-menu { max-height: calc(100dvh - 12px) !important; }
+  .app .context-menu .context-preview { padding-block: 3px 5px; }
+  .app .context-menu button { min-height: 32px; }
+}

@@ -1,0 +1,29 @@
+/* Make each recent-search row occupy the full panel width, with the
+   query stretching and its remove control pinned consistently at the end. */
+@media (max-width: 600px) {
+  .app .search-history-chips {
+    display: flex !important;
+    align-items: stretch !important;
+    width: 100% !important;
+  }
+  .app .search-history .recent-search-item {
+    display: flex !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .app .search-history .recent-search-chip {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .app .search-history .recent-search-remove {
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+  }
+}

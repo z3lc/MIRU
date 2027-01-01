@@ -45,6 +45,7 @@ const MEDIA_PROXY_HOSTS = new Set([
   "w.wallhaven.cc",
   "th.wallhaven.cc",
   "wallhaven.cc",
+  "tse1.mm.bing.net",
   "images.steamusercontent.com",
   "steamuserimages-a.akamaihd.net",
   "wimg.rule34.xxx",

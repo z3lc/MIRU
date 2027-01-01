@@ -1,0 +1,41 @@
+/* Settings buttons: remove outlines and use a subtly lifted solid surface. */
+.settings-page .settings-sidebar > button:not(.selected),
+.settings-page .theme-options button:not(.chosen),
+.settings-page .quality-options button:not(.chosen),
+.settings-page .cache-size-options button:not(.chosen),
+.settings-page .settings-card button[aria-pressed="false"],
+.settings-page .settings-card button[aria-selected="false"],
+.settings-page .settings-card button[aria-checked="false"],
+.settings-page .settings-card .choice-button:not(.selected),
+.settings-page .settings-card .segmented-control button:not([aria-pressed="true"]) {
+  border-color: transparent !important;
+  background: var(--surface-high) !important;
+  color: var(--md-primary, var(--accent)) !important;
+  box-shadow: none !important;
+}
+.settings-page .settings-sidebar > button.selected,
+.settings-page .theme-options button.chosen,
+.settings-page .quality-options button.chosen,
+.settings-page .cache-size-options button.chosen,
+.settings-page .settings-card button[aria-pressed="true"],
+.settings-page .settings-card button[aria-selected="true"],
+.settings-page .settings-card button[aria-checked="true"],
+.settings-page .settings-card .choice-button.selected {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.settings-page .settings-sidebar > button:not(.selected):hover,
+.settings-page .theme-options button:not(.chosen):hover,
+.settings-page .quality-options button:not(.chosen):hover,
+.settings-page .cache-size-options button:not(.chosen):hover,
+.settings-page .settings-card button[aria-pressed="false"]:hover,
+.settings-page .settings-card button[aria-selected="false"]:hover,
+.settings-page .settings-card button[aria-checked="false"]:hover,
+.settings-page .settings-card .choice-button:not(.selected):hover {
+  border-color: transparent !important;
+  background: var(--surface-high) !important;
+  color: var(--md-primary, var(--accent)) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+}

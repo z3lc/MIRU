@@ -1,0 +1,14 @@
+/* Previous/Next are functional navigation controls without animated press styling. */
+.app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button),
+.app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button):hover,
+.app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button):active,
+.app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button):focus {
+  border-color:transparent !important;
+  border-radius:999px !important;
+  background:transparent !important;
+  color:var(--md-on-surface-variant,var(--muted)) !important;
+  box-shadow:none !important;
+  transform:none !important;
+  transition:none !important;
+  animation:none !important;
+}

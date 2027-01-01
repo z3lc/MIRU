@@ -1,0 +1,152 @@
+/* Phone search hierarchy: a single compact composer row with a viewport-wide
+   suggestion surface beneath it. Keep selected tags on one horizontal track. */
+@media (max-width: 600px) {
+  .app .topbar {
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .app .search.tag-search {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    min-width: 0;
+    min-height: 48px;
+    height: 48px;
+    padding: 5px 6px 5px 10px;
+    border-radius: 16px;
+  }
+
+  .app .search.tag-search > .search-icon {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 20px;
+  }
+
+  .app .search.tag-search .search-tag-container {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+    height: 34px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .app .search.tag-search .search-tag-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app .search.tag-search .search-tag {
+    flex: 0 0 auto;
+    max-width: 145px;
+    min-height: 28px;
+    padding: 4px 7px;
+    border-radius: 9px;
+    font-size: 11px;
+  }
+
+  .app .search.tag-search .search-tag-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app .search.tag-search .search-tag-container input {
+    flex: 1 0 64px;
+    width: 64px;
+    min-width: 64px;
+    padding: 4px 0;
+    font-size: 13px;
+  }
+
+  .app .search.tag-search > .search-submit {
+    grid-column: 3;
+    grid-row: 1;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    border-radius: 12px;
+  }
+
+  .app .search.tag-search > .clear-search {
+    position: absolute;
+    right: 44px;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    transform: translateY(-50%);
+    background: var(--md-surface-container-high, var(--surface-high));
+    border-radius: 50%;
+  }
+
+  .app .search.tag-search .autocomplete-section {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 112px);
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+    max-height: min(54vh, 460px);
+    overflow: hidden;
+    padding: 10px;
+    border-radius: 18px;
+    box-sizing: border-box;
+  }
+
+  .app .search.tag-search .autocomplete-section .search-panel-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 5px 8px 9px;
+    background: var(--md-surface-container, var(--surface-raised));
+  }
+
+  .app .search.tag-search .autocomplete-section .tag-autocomplete {
+    max-height: calc(min(54vh, 460px) - 42px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .app .search.tag-search .tag-suggestion {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 10px;
+    min-height: 52px;
+    padding: 8px 9px;
+  }
+
+  .app .search.tag-search .tag-suggestion-name {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 13px;
+  }
+
+  .app .search.tag-search .tag-suggestion-count {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 11px;
+  }
+
+  .app .search.tag-search .tag-suggestion-category {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-left: 40px;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

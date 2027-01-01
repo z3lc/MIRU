@@ -1,5 +1,3 @@
-import { useId } from "react";
-
 type WavyProgressProps = {
   value: number;
   className?: string;
@@ -20,55 +18,83 @@ type WavySliderProps = {
   onChangeEnd?: (value: number) => void;
 };
 
-/**
- * Shared Material-inspired wavy indicator.
- * Wave motion is a compositor-friendly SVG transform; React only updates when
- * the actual value changes, never on animation frames.
- */
-function WavyRail({ value, className = "", status = "active", interactive = false }: WavyProgressProps & { interactive?: boolean }) {
-  const clipId = `miru-wavy-${useId().replace(/:/g, "")}`;
-  const progress = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
-  const marker = 1000 * progress / 100;
-  const clipWidth = Math.max(0, marker - 7);
-  return (
-    <div className={`miru-wavy-rail ${interactive ? "is-interactive" : "is-progress"} ${status} ${className}`.trim()}>
-      <svg className="miru-wavy-svg" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <clipPath id={clipId}>
-            <rect x="0" y="0" width={clipWidth} height="40" />
-          </clipPath>
-        </defs>
-        <path className="miru-wavy-inactive" d={`M${Math.min(990, marker + 8)} 20 H989`} />
-        <g className="miru-wavy-active-clip" clipPath={`url(#${clipId})`}>
-          <g className="miru-wavy-motion">
-            <path className="miru-wavy-active" d={`M-72 20 ${Array.from({ length: 16 }, (_, i) => {
-              const x = i * 72 - 72;
-              return `C${x + 12} 13 ${x + 24} 13 ${x + 36} 20 C${x + 48} 27 ${x + 60} 27 ${x + 72} 20`;
-            }).join(" ")}`} />
-          </g>
-        </g>
-        <path className="miru-wavy-marker" d="M0 5 V35" transform={`translate(${marker} 0)`} />
-      </svg>
-    </div>
-  );
+function clampProgress(value: number) {
+  return Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
 }
 
-export function WavyProgress({ value, className, status = "active", ariaLabel = "Progress" }: WavyProgressProps) {
+/**
+ * MICL's Material 3 Expressive wavy progress geometry, adapted to use an
+ * explicit CSS fraction so it works in WebViews without typed attr() support.
+ */
+function WavyRail({
+  value,
+  className = "",
+  status = "active",
+  interactive = false,
+  ariaLabel,
+}: WavyProgressProps & { interactive?: boolean }) {
+  const progress = clampProgress(value) / 100;
+  const style = {
+    "--miru-progress-fraction": progress,
+    ...(interactive ? { "--miru-slider-value": `${progress * 100}%` } : {}),
+  } as React.CSSProperties;
+
   return (
     <div
-      role="progressbar"
-      aria-label={ariaLabel}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(Math.max(0, Math.min(100, value)))}
+      className={`miru-wavy-rail micl-linear-progress ${interactive ? "is-interactive" : "is-progress"} ${status} ${className}`.trim()}
+      role={interactive ? undefined : "progressbar"}
+      aria-label={interactive ? undefined : ariaLabel}
+      aria-valuemin={interactive ? undefined : 0}
+      aria-valuemax={interactive ? undefined : 100}
+      aria-valuenow={progress * 100}
+      style={style}
     >
-      <WavyRail value={value} className={className} status={status} />
+      <div className="micl-linear-progress__wave" aria-hidden="true" />
+      {interactive && <span className="miru-wavy-slider-thumb" aria-hidden="true" />}
     </div>
   );
 }
 
-export function WavySlider({ value, min, max, step = 1, ariaLabel, className, disabled, onChange, onChangeStart, onChangeEnd }: WavySliderProps) {
+export function WavyProgress({
+  value,
+  className,
+  status = "active",
+  ariaLabel = "Progress",
+}: WavyProgressProps) {
+  return (
+    <WavyRail
+      value={clampProgress(value)}
+      className={className}
+      status={status}
+      ariaLabel={ariaLabel}
+    />
+  );
+}
+
+export function WavySlider({
+  value,
+  min,
+  max,
+  step = 1,
+  ariaLabel,
+  className,
+  disabled,
+  onChange,
+  onChangeStart,
+  onChangeEnd,
+}: WavySliderProps) {
   const progress = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  const finish = (nextValue: number) => onChangeEnd?.(nextValue);
+  const updateSliderVisual = (input: HTMLInputElement) => {
+    const range = max - min;
+    const fraction = range > 0 ? Math.max(0, Math.min(1, (Number(input.value) - min) / range)) : 0;
+    const rail = input.parentElement?.querySelector<HTMLElement>(".miru-wavy-rail");
+    // Update the visual directly in the native input event, before React state
+    // updates or heavier appearance-preview work can complete.
+    rail?.style.setProperty("--miru-slider-value", `${fraction * 100}%`);
+    rail?.style.setProperty("--miru-progress-fraction", String(fraction));
+  };
+
   return (
     <div className={`miru-wavy-slider ${className ?? ""}`.trim()}>
       <WavyRail value={progress} interactive />
@@ -80,16 +106,17 @@ export function WavySlider({ value, min, max, step = 1, ariaLabel, className, di
         value={value}
         aria-label={ariaLabel}
         disabled={disabled}
-        onPointerDown={onChangeStart}
+        onPointerDown={() => onChangeStart?.()}
+        onPointerUp={event => finish(Number(event.currentTarget.value))}
+        onPointerCancel={event => finish(Number(event.currentTarget.value))}
+        onInput={event => updateSliderVisual(event.currentTarget)}
         onChange={event => onChange(Number(event.currentTarget.value))}
-        onPointerUp={event => onChangeEnd?.(Number(event.currentTarget.value))}
-        onPointerCancel={event => onChangeEnd?.(Number(event.currentTarget.value))}
         onKeyUp={event => {
           if (event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End") {
-            onChangeEnd?.(Number(event.currentTarget.value));
+            finish(Number(event.currentTarget.value));
           }
         }}
-        onBlur={event => onChangeEnd?.(Number(event.currentTarget.value))}
+        onBlur={event => finish(Number(event.currentTarget.value))}
       />
     </div>
   );

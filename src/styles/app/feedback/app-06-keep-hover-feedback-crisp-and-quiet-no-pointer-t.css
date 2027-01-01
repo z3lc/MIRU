@@ -1,0 +1,21 @@
+/* Keep hover feedback crisp and quiet. No pointer-triggered glow or lift. */
+.app button:hover:not(:disabled),
+.app a:hover,
+.app [role="button"]:hover,
+.app .post:hover,
+.app .source:hover,
+.app .navigation-item:hover,
+.app .settings-sidebar > button:hover {
+  box-shadow: none !important;
+  filter: none;
+}
+.app .post:hover {
+  transform: none;
+}
+.app .primary-button:hover:not(:disabled),
+.app .search-submit:hover,
+.app .settings-card .blacklist-input button:hover:not(:disabled) {
+  box-shadow: none !important;
+  filter: none;
+  transform: none;
+}

@@ -1,0 +1,10 @@
+/* Keep the fullscreen favourite action still, including hover and saved states. */
+.app .viewer-quick-actions .viewer-action-favourite,
+.app .viewer-quick-actions .viewer-action-favourite:hover,
+.app .viewer-quick-actions .viewer-action-favourite:active,
+.app .viewer-quick-actions .viewer-action-favourite.saved {
+  animation: none !important;
+  transform: none !important;
+  transition: none !important;
+  filter: none !important;
+}

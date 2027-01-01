@@ -1,0 +1,71 @@
+/* Navigation drawer: a true edge-docked rail with a clearer information rhythm. */
+.navigation-drawer {
+  width: min(292px, calc(100vw - 24px));
+  padding: max(26px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+  border: 0;
+  border-right: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 0 18px 18px 0;
+  box-shadow: 10px 0 32px rgba(0,0,0,.18);
+}
+.navigation-heading {
+  min-height: 54px;
+  padding: 0 8px 20px;
+  margin-bottom: 8px;
+  font-size: 27px;
+  font-weight: 740;
+  letter-spacing: -.065em;
+}
+.navigation-heading > button {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+.navigation-label,
+.navigation-tabs-heading .navigation-label {
+  padding: 18px 10px 9px;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .075em;
+}
+.navigation-item {
+  min-height: 46px;
+  margin: 2px 0;
+  padding: 10px 12px;
+  border-radius: 13px;
+  gap: 13px;
+  font-size: 14px;
+  font-weight: 560;
+}
+.navigation-item .miru-symbol { font-size: 21px; }
+.navigation-item.active { font-weight: 650; }
+.navigation-tabs-heading { margin-top: 8px; }
+.navigation-tabs-heading .navigation-label { padding-top: 17px; }
+.navigation-add-tab {
+  width: 30px;
+  height: 30px;
+  margin: 8px 4px 0 0;
+  border-radius: 10px;
+}
+.navigation-tabs {
+  gap: 5px;
+  max-height: 220px;
+  padding: 3px 0 8px;
+}
+.navigation-tab {
+  min-height: 48px;
+  padding: 2px 3px;
+  border-radius: 13px;
+}
+.navigation-tab-select { gap: 11px; padding: 9px 8px; }
+.navigation-tab-select .miru-symbol { font-size: 19px; }
+.navigation-tab-copy { gap: 3px; }
+.navigation-tab-copy strong { font-size: 12px; font-weight: 650; }
+.navigation-tab-copy small { font-size: 11px; }
+.navigation-tab-close { width: 30px; height: 30px; }
+.navigation-settings-label { margin-top: auto; padding-top: 20px; }
+.navigation-footer { margin-top: 8px; padding: 14px 10px 2px; font-size: 11px; }
+.navigation-footer-logo { font-size: 17px; }
+@media (max-width: 520px) {
+  .navigation-drawer { width: min(292px, calc(100vw - 24px)); border-radius: 0 16px 16px 0; }
+}

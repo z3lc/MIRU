@@ -1,0 +1,21 @@
+/* Keep the mounted navigation overlay inert while the drawer is closed.
+   The backdrop must not sit above the app and swallow pointer input. */
+.navigation-backdrop {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  animation: none;
+  transition: opacity 180ms ease, visibility 0s linear 180ms;
+}
+.navigation-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 180ms ease, visibility 0s;
+}
+.navigation-backdrop.is-closed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 180ms ease, visibility 0s linear 180ms;
+}

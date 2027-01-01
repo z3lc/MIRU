@@ -1,0 +1,15 @@
+/* Small controls get a clean polished rim, without turning every button into glass. */
+.menu-toggle, .post-heart, .post-badge, .post-source {
+  border-color: var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-rim), 0 4px 14px rgba(0,0,0,.12);
+}
+.menu-toggle {
+  background:
+    linear-gradient(145deg, var(--glass-sheen), transparent 62%),
+    rgb(24 21 32 / var(--glass-alpha));
+}
+.app[data-theme="light"] .menu-toggle {
+  background:
+    linear-gradient(145deg, var(--glass-sheen), transparent 62%),
+    rgb(250 247 253 / var(--glass-alpha));
+}

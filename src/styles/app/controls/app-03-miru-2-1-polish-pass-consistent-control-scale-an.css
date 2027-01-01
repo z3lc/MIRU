@@ -1,0 +1,23 @@
+/* MIRU 2.1 polish pass: consistent control scale and readable action surfaces */
+.settings-card-heading { align-items: center; gap: 16px; }
+.settings-card-heading > div { flex: 1 1 auto; }
+.integration-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.integration-heading svg {
+  display: block;
+  width: 23px !important;
+  height: 23px !important;
+  flex: 0 0 23px;
+  stroke-width: 1.8;
+  color: var(--accent);
+}
+.settings-card-heading p { font-size: 12px; line-height: 1.55; }
+.photoprism-status { flex: 0 0 auto; font-size: 11px; padding: 6px 10px; }

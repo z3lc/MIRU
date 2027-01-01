@@ -1,0 +1,21 @@
+/* Keep every gallery metadata/action chip on one neutral Material surface. */
+.app .post-badge-cookie > svg path {
+  fill: var(--md-surface-container-highest, var(--surface-high));
+}
+.app .post-badge-cookie > .post-badge-shelf {
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .post-heart {
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .post-heart::before,
+.app .post-heart.saved::before {
+  background: var(--md-surface-container-highest, var(--surface-high));
+}
+.app .post-heart.saved {
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .post-source {
+  background: var(--md-surface-container-highest, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--muted));
+}

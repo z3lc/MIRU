@@ -1,0 +1,13 @@
+/* Settings navigation has one moving surface. Keep the selected button itself transparent,
+   and animate only the indicator position, not its height as it travels. */
+.app .settings-page .settings-sidebar > button,
+.app .settings-page .settings-sidebar > button.selected,
+.app .settings-page .settings-sidebar > button.selected:hover {
+  background:transparent !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+  transition:color 180ms ease !important;
+}
+.app .settings-page .settings-nav-indicator {
+  transition:transform 260ms cubic-bezier(.2,0,0,1), opacity 100ms ease !important;
+}

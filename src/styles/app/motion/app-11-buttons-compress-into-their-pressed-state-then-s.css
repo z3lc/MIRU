@@ -1,0 +1,13 @@
+/* Buttons compress into their pressed state, then spring back on release. */
+.app button:not(:disabled) {
+  transition:
+    transform 436ms var(--md-motion-spring-default-spatial),
+    border-radius 436ms var(--md-motion-spring-default-spatial),
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    opacity 180ms ease !important;
+}
+.app button:active:not(:disabled) {
+  transform: scale(0.96) !important;
+}

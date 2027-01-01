@@ -1,0 +1,9 @@
+/* Collection removal keeps the favourite SoftBurst shape, but uses danger colours. */
+.app .context-menu .context-remove-collection > .miru-symbol {
+  color: var(--md-on-error-container, var(--md-error, var(--danger))) !important;
+}
+.app .context-menu .context-remove-collection > .miru-symbol::before,
+.app .context-menu .context-remove-collection:hover > .miru-symbol::before,
+.app .context-menu .context-remove-collection:active > .miru-symbol::before {
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 18%, var(--md-surface-container-highest, var(--surface-high)))) !important;
+}

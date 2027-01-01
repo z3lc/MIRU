@@ -1,0 +1,13 @@
+/* Source selection matches the Home navigation item's solid M3 primary treatment. */
+.app .gallery-toolbar .source.active,
+.app .gallery-toolbar .source.active:hover,
+.app .gallery-toolbar .source.active:focus-visible {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .gallery-toolbar .source.active:active {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}

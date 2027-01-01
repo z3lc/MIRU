@@ -1,0 +1,111 @@
+/* Reverse image search: clearer upload surface, legible guidance and results hierarchy. */
+.app .reverse-search-page { max-width: 1320px; margin-top: 34px; }
+.app .reverse-search-dropzone {
+  min-height: 270px;
+  padding: 34px 24px;
+  border: 1px dashed var(--md-outline-variant, var(--line));
+  border-radius: 22px;
+  background: var(--md-surface-container, var(--surface-raised));
+  box-shadow: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.app .reverse-search-dropzone.dragging {
+  border-color: var(--md-primary, var(--accent));
+  background: var(--md-secondary-container, var(--accent-wash));
+  box-shadow: none;
+}
+.app .reverse-search-dropzone.has-results { min-height: 154px; }
+.app .reverse-search-prompt { gap: 13px; color: var(--md-on-surface, var(--ink)); }
+.app .reverse-search-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--md-secondary-container, var(--accent-wash));
+  color: var(--md-on-secondary-container, var(--accent-strong));
+}
+.app .reverse-search-icon .miru-symbol { font-size: 30px; }
+.app .reverse-search-prompt h1 {
+  margin: 0;
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: clamp(21px, 2.4vw, 25px);
+  font-weight: 680;
+  letter-spacing: -.04em;
+  line-height: 1.2;
+}
+.app .reverse-search-upload-hint { color: var(--md-on-surface-variant, var(--muted)); font-size: 14px; }
+.app .reverse-search-inline-upload {
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--md-primary, var(--accent-strong));
+  font-size: inherit;
+  font-weight: 650;
+}
+.app .reverse-search-inline-upload:hover { background: var(--md-surface-container-highest, var(--surface-high)); color: var(--md-primary, var(--accent-strong)); }
+.app .reverse-search-prompt > small,
+.app .reverse-search-prompt > span:not(.reverse-search-icon) {
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.45;
+}
+.app .reverse-search-upload-button {
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 10px 17px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--md-primary, var(--accent));
+  color: var(--md-on-primary, #fff);
+  font-size: 14px;
+  font-weight: 650;
+  transition: background-color 150ms ease;
+}
+.app .reverse-search-upload-button:hover,
+.app .reverse-search-upload-button:active { transform: none; box-shadow: none; filter: none; background: var(--md-primary, var(--accent)); color: var(--md-on-primary, #fff); }
+.app .reverse-search-disclosure {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 900px;
+  margin: 14px 2px 0;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 12px;
+  line-height: 1.6;
+}
+.app .reverse-search-disclosure > .miru-symbol { flex: 0 0 auto; margin-top: 1px; color: var(--md-on-surface-variant, var(--muted)); font-size: 18px !important; }
+.app .reverse-search-errors,
+.app .reverse-search-empty {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--md-surface-container, var(--surface-raised));
+  font-size: 13px;
+  line-height: 1.5;
+}
+.app .reverse-search-errors { color: var(--danger); }
+.app .reverse-search-errors p { margin: 0; }
+.app .reverse-search-empty { color: var(--md-on-surface-variant, var(--muted)); }
+.app .reverse-search-results-heading {
+  align-items: center;
+  margin: 28px 0 15px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--md-outline-variant, var(--line));
+}
+.app .reverse-search-results-heading h2 {
+  color: var(--md-on-surface, var(--ink));
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.app .reverse-search-results-heading span { color: var(--md-on-surface-variant, var(--muted)); font-size: 12px; }
+@media (max-width: 620px) {
+  .app .reverse-search-page { margin-top: 20px; }
+  .app .reverse-search-dropzone { min-height: 245px; padding: 24px 16px; }
+  .app .reverse-search-dropzone.has-results { min-height: 140px; }
+  .app .reverse-search-disclosure { font-size: 11px; }
+  .app .reverse-search-results-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+}

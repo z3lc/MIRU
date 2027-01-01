@@ -1,0 +1,8 @@
+/* Settings density pass: the selected sidebar item already names the page. */
+.settings-page-heading { display: none !important; }
+.setting-row small { display: none !important; }
+.provider-group-heading { align-items: center; margin-bottom: 12px; padding-bottom: 7px; }
+.provider-group-heading h2 { margin: 0; }
+.source-manager-card > .source-actions { justify-content: flex-end; margin-bottom: 4px; }
+.source-manager-card .provider-group { margin-top: 17px; }
+.settings-card-heading p { display: none; }

@@ -1,0 +1,42 @@
+/* Downloads empty-state cookie mark */
+.app .downloads-empty > .downloads-empty-cookie {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 0 12px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--md-on-secondary-container, var(--ink));
+  font-size: inherit;
+  vertical-align: middle;
+}
+.app .downloads-empty-cookie > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: none;
+  transform-origin: center;
+}
+.app .downloads-empty-cookie > svg path {
+  fill: var(--md-secondary-container, var(--surface-high));
+}
+.app .downloads-empty-cookie > .miru-symbol {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  font-size: 26px;
+  line-height: 1;
+}
+@keyframes downloads-cookie-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .downloads-empty-cookie > svg { animation: none; }
+}

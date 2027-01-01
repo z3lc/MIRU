@@ -1,0 +1,152 @@
+/* Integrations: quieter hierarchy, fewer competing labels and helper lines. */
+.integration-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 24px;
+  background: var(--md-surface-container, var(--surface-raised));
+}
+.integration-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.integration-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.integration-title > .miru-symbol {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 14px;
+  background: var(--md-secondary-container, var(--surface-high));
+  color: var(--md-on-secondary-container, var(--accent-strong));
+  font-size: 21px;
+}
+.integration-title h2 {
+  margin: 0;
+  color: var(--md-on-surface, var(--ink));
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+.integration-card .photoprism-status {
+  flex: 0 0 auto;
+  padding: 6px 11px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 999px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--ink-soft));
+  font-size: 12px;
+  font-weight: 600;
+}
+.integration-card .photoprism-status.connected { color: var(--md-primary, #9bd8b1); }
+.photoprism-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.photoprism-url-field { grid-column: 1 / -1; }
+.integration-card .wallpaper-label {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  color: var(--md-on-surface-variant, var(--ink-soft));
+  font-size: 13px;
+  font-weight: 550;
+}
+.integration-card .wallpaper-url-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 14px;
+  background: var(--md-surface-container-low, var(--surface-glass));
+  color: var(--md-on-surface, var(--ink));
+  font: 14px "Roboto Flex", system-ui, sans-serif;
+}
+.integration-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+.integration-actions button {
+  min-height: 42px;
+  padding: 0 17px;
+  border: 1px solid var(--md-outline, var(--line-strong));
+  border-radius: 14px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface, var(--ink));
+  font-size: 13px;
+  font-weight: 600;
+}
+.integration-actions button.primary-button {
+  border-color: var(--md-primary, var(--accent));
+  background: var(--md-primary, var(--accent));
+  color: var(--md-on-primary, #fff);
+}
+.integration-secondary, .integration-unavailable {
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 12px;
+}
+.integration-card .setting-row {
+  padding: 5px 0;
+  border: 0;
+}
+.integration-card .setting-row strong {
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+}
+.integration-card .setting-row small {
+  margin-top: 5px;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 13px;
+}
+.integration-card .photoprism-message {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.integration-advanced { margin-top: 0; }
+.integration-card .wg-heading-copy h2 { font-size: 20px; font-weight: 650; }
+.integration-card .wg-heading-copy p { font-size: 13px; }
+.integration-card .wg-connection-panel {
+  margin-top: 0;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--md-surface-container-high, var(--surface-high));
+}
+.integration-card .wg-connection-title { font-size: 15px; font-weight: 620; }
+.integration-card .wg-connection-copy > p { font-size: 13px; }
+.integration-card .wg-status-pill { font-size: 12px; }
+.integration-card .wg-button { min-height: 42px; padding: 0 16px; border-radius: 14px; font-size: 13px; }
+.integration-card .wg-button.primary { background: var(--md-primary, var(--accent)); color: var(--md-on-primary, #fff); }
+.integration-card .wg-tools-row { margin-top: -5px; }
+.integration-card .wg-details { margin-top: 0; border: 1px solid var(--md-outline-variant, var(--line)); border-radius: 16px; background: transparent; }
+.integration-card .wg-details summary { padding: 13px 15px; color: var(--md-on-surface-variant, var(--muted)); font-size: 13px; }
+.integration-card .wg-details-content { padding: 0 15px 15px; }
+.integration-card .wg-details-content > p { font-size: 13px; }
+.integration-card .wg-details-content dl > div { font-size: 12px; }
+.integration-card .wg-danger-zone { margin-top: 0; padding-top: 14px; }
+.integration-card .wg-danger-zone strong { font-size: 13px; }
+.integration-card .wg-danger-zone span { display: none; }
+@media (max-width: 680px) {
+  .integration-card { padding: 18px; gap: 16px; }
+  .photoprism-fields { grid-template-columns: minmax(0, 1fr); }
+  .photoprism-url-field { grid-column: auto; }
+  .integration-card-heading { align-items: flex-start; }
+}

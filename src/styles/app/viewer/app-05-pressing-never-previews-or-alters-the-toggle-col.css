@@ -1,0 +1,15 @@
+/* Pressing never previews or alters the toggle colour. */
+.app .source:not(.active):active {
+  background: var(--surface-hover, var(--md-surface-container-high)) !important;
+  color: var(--ink, var(--md-on-surface)) !important;
+}
+.app .source.active:active {
+  background: var(--surface-hover, var(--md-surface-container-high)) !important;
+  color: var(--ink, var(--md-on-surface)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .source,
+  .app .source:active {
+    transition: none !important;
+  }
+}

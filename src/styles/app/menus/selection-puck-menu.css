@@ -1,0 +1,31 @@
+/* Selection puck context menu: positioning only.
+   Surface, rows, icons, typography and interaction states come from .context-menu. */
+.app .selection-stack-actions.context-menu {
+  z-index: 2 !important;
+  pointer-events: auto !important;
+  border: 0 !important;
+}
+
+/* Keep only the stack-specific nested collection layout.
+   Nested action buttons inherit the shared context-menu button treatment. */
+.app .selection-stack-actions.context-menu .selection-stack-collection-options,
+.app .selection-stack-actions.context-menu .selection-stack-new-collection {
+  margin: 2px 8px 7px 28px !important;
+  padding: 0 0 0 8px !important;
+  border-left: 1px solid var(--md-outline-variant, var(--line)) !important;
+}
+
+.app .selection-stack-actions.context-menu .selection-stack-collection-options {
+  display: grid !important;
+  gap: 2px !important;
+}
+
+.app .selection-stack-actions.context-menu .selection-stack-collection-options button {
+  justify-content: space-between !important;
+}
+
+.app .selection-stack-actions.context-menu .selection-stack-collection-options button small {
+  margin-left: auto !important;
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  font-size: 10px !important;
+}

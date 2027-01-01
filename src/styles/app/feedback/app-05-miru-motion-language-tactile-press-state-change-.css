@@ -1,0 +1,23 @@
+/* MIRU Motion Language — tactile press + state-change warble.
+   Transform-only feedback keeps the interaction on the compositor; no layout work. */
+:root {
+  --motion-press: cubic-bezier(.2,.8,.2,1);
+  --motion-settle: cubic-bezier(.2,1.18,.35,1);
+  --motion-state: 340ms;
+}
+.app button:not(:disabled):not(.post-image):not(.logo) {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 220ms var(--motion-settle),
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 180ms ease,
+    opacity 150ms ease;
+  transform-origin: center;
+}
+.app button:not(:disabled):not(.post-image):not(.logo):active {
+  transform: scale(.965);
+  transition-duration: 85ms, 150ms, 150ms, 150ms, 180ms, 150ms;
+  transition-timing-function: var(--motion-press), ease, ease, ease, ease, ease;
+}

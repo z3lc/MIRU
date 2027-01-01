@@ -1,0 +1,6 @@
+/* Keep the booru/source label visible on every gallery card without an entrance animation. */
+.app .post .post-source {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}

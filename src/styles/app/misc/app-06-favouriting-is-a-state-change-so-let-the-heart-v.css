@@ -1,0 +1,12 @@
+/* Favouriting is a state change, so let the heart visibly reform. */
+.post-heart.saved,
+.viewer-action-favourite.saved,
+.favourite-toggle.active {
+  animation: miru-favourite-warp 380ms var(--motion-settle) both;
+}
+@keyframes miru-favourite-warp {
+  0% { transform: scale(.78) rotate(-10deg); }
+  42% { transform: scale(1.2) rotate(6deg); }
+  68% { transform: scale(.96) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0); }
+}

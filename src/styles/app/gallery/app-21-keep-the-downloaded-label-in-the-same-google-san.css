@@ -1,0 +1,9 @@
+/* Keep the Downloaded label in the same Google Sans Flex treatment as the gallery metadata. */
+.app .post-badges > .saved-badge {
+  font-family: "Google Sans Flex", system-ui, sans-serif !important;
+  font-size: 10px;
+  font-weight: 650;
+  font-variation-settings: "wght" 650, "wdth" 92;
+  letter-spacing: .015em;
+  line-height: 1.1;
+}

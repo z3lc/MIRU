@@ -1,0 +1,39 @@
+/* Every context-menu icon sits inside its own Very Sunny cookie. */
+.app .context-menu button > .miru-symbol {
+  border-radius: 0 !important;
+  clip-path: polygon(50% 0%, 60% 8%, 74% 3%, 82% 16%, 96% 20%, 92% 35%, 100% 50%, 92% 62%, 96% 78%, 81% 83%, 75% 97%, 60% 92%, 50% 100%, 38% 92%, 23% 97%, 17% 82%, 3% 77%, 8% 62%, 0 50%, 8% 37%, 3% 22%, 18% 17%, 24% 3%, 39% 8%);
+  background: var(--md-primary-container, var(--surface-hover));
+  color: var(--md-on-primary-container, var(--md-primary, var(--accent)));
+  transform: rotate(0deg) scale(1);
+  transition:
+    transform 650ms cubic-bezier(.2,.8,.2,1),
+    background-color 160ms ease,
+    color 160ms ease !important;
+}
+.app .context-menu button:hover > .miru-symbol {
+  transform: rotate(180deg) scale(1.08) !important;
+}
+.app .context-menu button:active > .miru-symbol {
+  transform: rotate(360deg) scale(1.08) !important;
+}
+.app .context-menu button:focus-visible > .miru-symbol {
+  transform: rotate(90deg) scale(1.06);
+}
+.app .context-menu .context-danger > .miru-symbol {
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, var(--md-surface-container-highest, var(--surface-high))));
+  color: var(--md-on-error-container, var(--md-error, var(--danger)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .context-menu .miru-symbol {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .context-menu,
+  .app .context-menu button,
+  .app .context-menu button > .miru-symbol {
+    animation: none !important;
+    transition-duration: .01ms !important;
+  }
+}

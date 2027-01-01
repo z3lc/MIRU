@@ -1,0 +1,48 @@
+/* Compact controls: keep the hit area, lose the inflated visual weight. */
+.settings-card button,
+.source-config-actions button,
+.source-actions button {
+  min-height: 31px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  font-size: 10px;
+}
+.settings-card .icon-button,
+.pin-setup-panel .icon-button {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 10px;
+}
+.primary-button,
+.secondary-button {
+  min-height: 33px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.settings-card .primary-button,
+.settings-card .secondary-button {
+  min-height: 32px;
+  padding: 6px 11px;
+}
+.primary-button {
+  box-shadow: 0 3px 10px rgba(119, 78, 173, .18), inset 0 1px rgba(255,255,255,.16);
+  transition: transform var(--motion-fast) var(--ease-spring), filter var(--motion-fast) ease, box-shadow var(--motion-fast) ease !important;
+}
+.primary-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(119, 78, 173, .25), inset 0 1px rgba(255,255,255,.2);
+}
+.primary-button:active:not(:disabled) { transform: translateY(0) scale(.975); }
+.secondary-button:hover:not(:disabled) { transform: translateY(-1px); }
+.settings-card button:focus-visible,
+.source-config-actions button:focus-visible,
+.source-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

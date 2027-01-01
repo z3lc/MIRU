@@ -1,0 +1,15 @@
+/* Keep the spring system respectful of the user's motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .app button:not(:disabled),
+  .app .source-bar .source,
+  .app .navigation-drawer.is-open,
+  .app .navigation-drawer.is-closed,
+  .app .settings-page .settings-nav-indicator {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .app button:active:not(:disabled),
+  .app .source-bar .source:active {
+    transform: none !important;
+  }
+}

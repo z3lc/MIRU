@@ -1,0 +1,28 @@
+/* Wallpaper controls, blacklist and content tools */
+.blacklist-card { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-content); }
+.blacklist-heading { color: var(--ink); font-size: 12px; font-weight: 700; }
+.blacklist-tags, .tag-blacklist-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.blacklisted-tag, .blacklist-tag { padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-hover); color: var(--ink-soft); font-size: 10px; }
+.blacklist-empty, .tag-blacklist-empty { color: var(--muted); font-size: 10px; }
+.blacklist-input { min-width: 0; }
+.content-warning { padding: 11px; border: 1px solid rgba(229,177,98,.22); border-radius: 12px; background: rgba(229,177,98,.07); color: var(--amber); font-size: 10px; line-height: 1.5; }
+.theme-options, .quality-options, .cache-size-options { align-items: stretch; }
+.developer-settings { display: grid; gap: 12px; }
+.developer-settings-heading { color: var(--ink); font-size: 13px; font-weight: 700; }
+.developer-import-sources { display: grid; gap: 7px; }
+.developer-import-source { display: flex; align-items: center; gap: 9px; padding: 9px; border: 1px solid var(--line); border-radius: 10px; }
+.developer-import-source-copy { display: grid; gap: 3px; }
+.developer-import-source-copy strong { color: var(--ink); font-size: 10px; }
+.developer-import-source-copy small, .developer-import-source-count, .developer-import-status { color: var(--muted); font-size: 9px; }
+.developer-import-selected { border-color: var(--line-strong); background: var(--accent-wash); }
+.developer-import-preview { max-height: 240px; overflow: auto; padding: 10px; border-radius: 10px; background: rgba(0,0,0,.16); color: var(--ink-soft); font-size: 10px; }
+.developer-import-button { margin-top: 8px; }
+.reverse-search-page { width: calc(100% - var(--page-gutter) * 2); max-width: 1200px; margin: 30px auto; }
+.reverse-search-dropzone { display: grid; min-height: 220px; place-items: center; padding: 25px; border: 1px dashed var(--line-strong); border-radius: 20px; background: var(--surface-glass); text-align: center; }
+.reverse-search-icon { color: var(--accent); }
+.reverse-search-prompt { color: var(--ink); font-size: 15px; font-weight: 700; }
+.reverse-search-upload-button, .reverse-search-inline-upload { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 37px; padding: 8px 13px; border: 1px solid var(--line-strong); border-radius: 11px; background: var(--accent-wash); color: var(--accent-strong); font-size: 11px; font-weight: 700; }
+.reverse-search-empty { color: var(--muted); font-size: 11px; }
+.reverse-search-errors { color: var(--danger); font-size: 11px; }
+.reverse-search-results-heading { margin: 20px 0 12px; color: var(--ink); font-size: 14px; font-weight: 700; }
+.reverse-search-disclosure { color: var(--muted); font-size: 10px; }

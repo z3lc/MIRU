@@ -1,0 +1,42 @@
+/* Theme tokens */
+.app[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eeeaf3;
+  --surface: #f8f5fb;
+  --surface-raised: #fff;
+  --surface-high: #eee8f5;
+  --surface-glass: rgba(250, 247, 253, .76);
+  --surface-glass-strong: rgba(250, 247, 253, .94);
+  --surface-content: rgba(248, 245, 251, .91);
+  --surface-hover: rgba(57, 39, 77, .065);
+  --surface-pressed: rgba(57, 39, 77, .1);
+  --line: rgba(58, 42, 76, .13);
+  --line-strong: rgba(116, 77, 160, .3);
+  --line-soft: rgba(58, 42, 76, .075);
+  --ink: #282230;
+  --ink-soft: #51495c;
+  --muted: #756c80;
+  --quiet: #968da0;
+  --accent: #7650ad;
+  --accent-strong: #58358e;
+  --accent-wash: rgba(132, 91, 184, .12);
+  --accent-glow: rgba(132, 91, 184, .16);
+  --pink: #c64b82;
+  --mint: #287b5a;
+  --amber: #94611d;
+  --danger: #bd4254;
+  --shadow-soft: 0 8px 28px rgba(48, 34, 64, .08);
+  --shadow-float: 0 18px 55px rgba(48, 34, 64, .16), 0 2px 8px rgba(48, 34, 64, .08);
+}
+.app[data-theme="oled"] {
+  color-scheme: dark;
+  --bg: #000;
+  --surface: #08080b;
+  --surface-raised: #101014;
+  --surface-high: #18171e;
+  --surface-glass: rgba(8, 8, 12, .78);
+  --surface-glass-strong: rgba(4, 4, 7, .94);
+  --surface-content: rgba(5, 5, 8, .88);
+  --line: rgba(230, 220, 255, .13);
+  --line-soft: rgba(255, 255, 255, .07);
+}

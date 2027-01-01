@@ -229,13 +229,6 @@ export function ImageViewer({
           </div>
 
           <aside className="viewer-info-card">
-            <div className="viewer-info-heading">
-              <span className="viewer-source-icon miru-symbol" aria-hidden="true">{isWallpaperEngine ? "wallpaper" : selected.mediaKind === "video" ? "movie" : "image"}</span>
-              <div className="viewer-post-identity">
-                {selected.title && <strong>{selected.title}</strong>}
-                <span>{selected.source} · #{selected.id}</span>
-              </div>
-            </div>
             <div className="viewer-info-section">
               <span className="viewer-info-label">POST DETAILS</span>
               <div className="viewer-info-detail"><span>Source</span><strong>{selected.source}</strong></div>
@@ -281,10 +274,10 @@ export function ImageViewer({
                     Save to PhotoPrism
                   </button>
                 )}
-                <a className="viewer-source-link" href={selected.postUrl} target="_blank" rel="noreferrer">
+                <button type="button" className="viewer-source-link" onClick={() => { if (selected.postUrl) window.open(selected.postUrl, "_blank", "noopener,noreferrer"); }}>
                   <span className="miru-symbol" aria-hidden="true">open_in_new</span>
                   View source
-                </a>
+                </button>
               </div>
             </div>
           </aside>

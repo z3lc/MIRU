@@ -1,0 +1,54 @@
+/* Automatic wallpaper context menu */
+.automatic-wallpaper-menu {
+  z-index: 100;
+  display: grid;
+  gap: 3px;
+  width: 264px;
+  min-width: 264px;
+  padding: 6px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 16px;
+  background: var(--md-surface-container, var(--surface-raised));
+  color: var(--md-on-surface, var(--ink));
+  box-shadow: 0 8px 28px rgba(0,0,0,.28);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.automatic-wallpaper-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0 !important;
+  border-radius: 11px;
+  background: transparent !important;
+  color: var(--md-on-surface, var(--ink));
+  font-family: "Roboto Flex", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 560;
+  text-align: left;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.automatic-wallpaper-menu button:hover {
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-on-surface, var(--ink));
+  transform: none !important;
+}
+.automatic-wallpaper-menu button .miru-symbol {
+  display: inline-flex;
+  flex: 0 0 20px;
+  width: 20px;
+  justify-content: center;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 20px;
+}
+.automatic-wallpaper-menu .automatic-wallpaper-menu-keep .miru-symbol {
+  color: var(--md-primary, var(--accent));
+}
+.automatic-wallpaper-menu-dismiss { z-index: 99; }
+@media (prefers-reduced-motion: reduce) {
+  .automatic-wallpaper-menu button { transition: none; }
+}

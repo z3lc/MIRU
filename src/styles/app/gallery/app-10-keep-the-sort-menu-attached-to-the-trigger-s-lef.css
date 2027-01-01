@@ -1,0 +1,11 @@
+/* Keep the sort menu attached to the trigger's left edge when the mobile
+   toolbar makes the control full-width and left-aligns its button. */
+@media (max-width: 460px) {
+  .app .gallery-sort-menu {
+    right: auto;
+    left: 0;
+    width: min(224px, calc(100vw - 28px));
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}

@@ -1,0 +1,24 @@
+/* Material 3 informational note for mixed source rating systems. */
+.settings-card .content-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 16px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--ink-soft));
+  font-family: "Roboto Flex", "Google Sans Flex", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+.content-warning-icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 19px;
+  line-height: 1.35;
+}

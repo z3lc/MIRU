@@ -1,0 +1,93 @@
+/* MIRU Material 3 expressive tag language.
+   Use one shared pill silhouette and tonal container treatment everywhere. */
+.app .search-tag,
+.app .blacklist-tag,
+.app .blacklisted-tag,
+.app .recommendation-tag,
+.app .viewer-tags button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background: var(--md-secondary-container, var(--surface-high)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+  font-family: "Roboto Flex", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  box-shadow: none !important;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.app .search-tag:hover,
+.app .blacklist-tag:hover,
+.app .blacklisted-tag:hover,
+.app .recommendation-tag:hover,
+.app .viewer-tags button:hover {
+  border-color: color-mix(in srgb, var(--md-on-secondary-container, var(--ink)) 16%, transparent) !important;
+  background: var(--md-secondary-container, var(--surface-high)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.app .search-tag-name,
+.app .search-tag > .miru-symbol,
+.app .recommendation-tag > .miru-symbol {
+  color: inherit;
+}
+
+.app .search-tag-remove,
+.app .blacklist-tag .search-tag-remove {
+  display: inline-grid;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin: 0 -5px 0 1px;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: color-mix(in srgb, var(--md-on-secondary-container, var(--ink)) 10%, transparent) !important;
+  color: inherit !important;
+  font-size: 14px;
+  line-height: 1;
+  opacity: .82;
+}
+
+.app .search-tag-remove:hover,
+.app .blacklist-tag .search-tag-remove:hover {
+  background: color-mix(in srgb, var(--md-on-secondary-container, var(--ink)) 20%, transparent) !important;
+  opacity: 1;
+}
+
+.app .viewer-tags button {
+  min-height: 30px;
+  padding: 5px 11px;
+  cursor: pointer;
+}
+
+.app .recommendation-tag {
+  min-height: 30px;
+  font-size: 11px;
+}
+
+.app .search-history .recent-search-chip {
+  min-height: 36px;
+  border-radius: 14px !important;
+  text-align: left;
+}
+
+.app .search-history .recent-search-remove {
+  border-radius: 50% !important;
+}
+
+.app .search.tag-search .tag-suggestion {
+  border-radius: 18px;
+}

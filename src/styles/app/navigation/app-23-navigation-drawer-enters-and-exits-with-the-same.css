@@ -1,0 +1,7 @@
+/* Navigation drawer enters and exits with the same spatial spring. */
+.app .navigation-drawer.is-open {
+  animation: navigation-slide-in 436ms var(--md-motion-spring-default-spatial) both !important;
+}
+.app .navigation-drawer.is-closed {
+  animation: navigation-slide-out 436ms var(--md-motion-spring-default-spatial) both !important;
+}

@@ -1,0 +1,31 @@
+/* Provider capability summary */
+.app .source-capabilities {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 12px 0 14px;
+}
+.app .source-capabilities-label {
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.app .source-capability-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.app .source-capability {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--md-surface-container-high, var(--surface));
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 10px;
+  font-weight: 550;
+  line-height: 1.2;
+}

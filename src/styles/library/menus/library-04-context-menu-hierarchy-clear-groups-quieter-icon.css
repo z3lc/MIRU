@@ -1,0 +1,57 @@
+/* Context menu hierarchy: clear groups, quieter icons, and restrained utility areas. */
+.app .context-menu-section {
+  display: grid;
+  gap: 2px;
+  padding: 7px 0;
+}
+.app .context-menu-section + .context-menu-section {
+  border-top: 1px solid var(--md-outline-variant, var(--line));
+}
+.app .context-menu .context-section-label {
+  padding: 2px 8px 5px;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 560;
+  font-variation-settings: "wght" 560, "wdth" 102, "opsz" 11;
+  letter-spacing: .005em;
+  line-height: 1.35;
+}
+.app .context-menu-section button {
+  min-height: 35px;
+}
+.app .context-menu-section button > .miru-symbol {
+  background: transparent !important;
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  border-radius: 8px !important;
+}
+.app .context-menu-section button:hover > .miru-symbol {
+  background: var(--md-secondary-container, var(--surface-hover)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+}
+.app .context-menu .context-page-tools {
+  margin: 4px 2px;
+  padding: 8px 5px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--md-surface-container-high, var(--surface-high)) 55%, transparent);
+}
+.app .context-menu .context-page-tools .context-section-label {
+  padding-left: 7px;
+}
+.app .context-menu .context-page-action {
+  min-height: 33px;
+  font-size: 10px !important;
+}
+.app .context-menu .context-danger-section button > .miru-symbol {
+  color: var(--md-error, var(--danger)) !important;
+}
+.app .context-menu .context-danger-section button {
+  color: var(--md-error, var(--danger)) !important;
+}
+.app .context-menu .context-selection-section {
+  background: color-mix(in srgb, var(--md-secondary-container, var(--surface-hover)) 35%, transparent);
+  border-radius: 12px;
+  padding: 7px 3px;
+  margin: 2px 0 5px;
+}

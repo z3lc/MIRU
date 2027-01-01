@@ -1,0 +1,80 @@
+/* Settings selection language: quiet idle controls, full Material-generated selected pills. */
+.settings-page .settings-sidebar > button,
+.settings-page .theme-options button,
+.settings-page .quality-options button,
+.settings-page .cache-size-options button,
+.settings-page .settings-card button[aria-pressed],
+.settings-page .settings-card button[aria-selected],
+.settings-page .settings-card button[aria-checked],
+.settings-page .settings-card .choice-button,
+.settings-page .settings-card .segmented-control button {
+  border: 1px solid var(--md-outline-variant, var(--line)) !important;
+  border-radius: 999px !important;
+  background: var(--md-background, var(--bg)) !important;
+  color: var(--md-primary, var(--accent)) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease !important;
+}
+.settings-page .settings-sidebar > button:hover:not(.selected),
+.settings-page .theme-options button:hover:not(.chosen),
+.settings-page .quality-options button:hover:not(.chosen),
+.settings-page .cache-size-options button:hover:not(.chosen),
+.settings-page .settings-card button[aria-pressed="false"]:hover,
+.settings-page .settings-card button[aria-selected="false"]:hover,
+.settings-page .settings-card button[aria-checked="false"]:hover {
+  border-color: var(--md-outline-variant, var(--line)) !important;
+  background: var(--md-background, var(--bg)) !important;
+  color: var(--md-primary, var(--accent)) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.settings-page .settings-sidebar > button.selected,
+.settings-page .theme-options button.chosen,
+.settings-page .quality-options button.chosen,
+.settings-page .cache-size-options button.chosen,
+.settings-page .settings-card button[aria-pressed="true"],
+.settings-page .settings-card button[aria-selected="true"],
+.settings-page .settings-card button[aria-checked="true"],
+.settings-page .settings-card .choice-button.selected,
+.settings-page .settings-card .segmented-control button[aria-pressed="true"] {
+  border-color: var(--md-primary, var(--accent)) !important;
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  box-shadow: none !important;
+}
+.settings-page .settings-sidebar > button.selected .settings-nav-icon,
+.settings-page .theme-options button.chosen *,
+.settings-page .quality-options button.chosen *,
+.settings-page .cache-size-options button.chosen *,
+.settings-page .settings-card button[aria-pressed="true"] *,
+.settings-page .settings-card button[aria-selected="true"] *,
+.settings-page .settings-card button[aria-checked="true"] * {
+  color: inherit !important;
+}
+.settings-page .settings-nav-indicator {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--md-primary, var(--accent)) !important;
+}
+.settings-page .settings-card button:not(.primary-button):not(.secondary-button):hover,
+.settings-page .source-config-actions button:hover,
+.settings-page .source-actions button:hover {
+  border-color: var(--md-outline-variant, var(--line)) !important;
+  background: var(--md-background, var(--bg)) !important;
+  color: var(--md-primary, var(--accent)) !important;
+  transform: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.settings-page .settings-card button.primary-button:hover,
+.settings-page .settings-card button.secondary-button:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.settings-page button:focus-visible {
+  outline: 2px solid var(--md-primary, var(--accent)) !important;
+  outline-offset: 3px !important;
+  box-shadow: none !important;
+}

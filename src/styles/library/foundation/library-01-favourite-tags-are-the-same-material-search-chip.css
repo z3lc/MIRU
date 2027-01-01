@@ -1,0 +1,32 @@
+/* Favourite tags are the same Material search chips used throughout MIRU. */
+.search-favourite-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.search-favourite-tags > span {
+  display: inline-flex; align-items: center; overflow: hidden;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 999px; background: var(--md-surface-container, var(--surface));
+}
+.search-favourite-tags > span > button:first-child {
+  min-height: 30px; padding: 5px 10px; border: 0;
+  background: transparent; color: var(--md-on-surface, var(--ink));
+  font: inherit; font-size: 11px; font-weight: 600;
+}
+.search-favourite-tags > span > button:last-child {
+  align-self: stretch; padding: 0 9px; border: 0;
+  border-left: 1px solid var(--md-outline-variant, var(--line));
+  background: transparent; color: var(--md-on-surface-variant, var(--muted));
+}
+.search-favourite-tags > span > button:hover { background: var(--md-secondary-container, var(--surface-hover)); }
+.search-favourite-tag-add input {
+  min-height: 44px; padding: 12px 14px;
+  border: 1px solid var(--md-outline, var(--line)); border-radius: 12px;
+  background: var(--md-surface-container-highest, var(--surface));
+  color: var(--md-on-surface, var(--ink));
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 13px; outline: 0;
+}
+.search-favourite-tag-add input:focus { border: 2px solid var(--md-primary, var(--accent)); padding: 11px 13px; }
+.search-favourite-tag-add button {
+  width: 40px; border: 0; border-radius: 12px;
+  background: var(--md-secondary-container, var(--surface-high));
+  color: var(--md-on-secondary-container, var(--ink)); font-size: 18px;
+}

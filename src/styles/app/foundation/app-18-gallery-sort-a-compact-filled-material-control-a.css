@@ -1,0 +1,55 @@
+/* Gallery sort: a compact filled Material control and a matching menu surface. */
+.app .gallery-sort-trigger {
+  min-height: 42px;
+  gap: 9px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--md-surface-container-high, var(--surface-raised));
+  color: var(--md-on-surface, var(--ink));
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.app .gallery-sort-trigger:hover,
+.app .gallery-sort-trigger[aria-expanded="true"] {
+  border-color: transparent;
+  background: var(--md-surface-container-highest, var(--surface-high));
+  color: var(--md-on-surface, var(--ink));
+  box-shadow: none;
+  transform: none;
+}
+.app .gallery-sort-trigger > .miru-symbol { font-size: 20px; color: var(--md-on-surface-variant, var(--muted)); }
+.app .gallery-sort-trigger-label { font-size: 13px; }
+.app .gallery-sort-menu {
+  min-width: 224px;
+  padding: 7px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 18px;
+  background: var(--md-surface-container, var(--surface-raised));
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+}
+.app .gallery-sort-menu button {
+  min-height: 44px;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--md-on-surface, var(--ink));
+  font-size: 13px;
+  font-weight: 520;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.app .gallery-sort-menu button:hover,
+.app .gallery-sort-menu button.selected {
+  background: var(--md-secondary-container, var(--accent-wash));
+  color: var(--md-on-secondary-container, var(--accent-strong));
+  transform: none;
+  box-shadow: none;
+}
+.app .gallery-sort-menu button > .miru-symbol { font-size: 20px; color: var(--md-on-surface-variant, var(--muted)); }
+.app .gallery-sort-menu button.selected > .miru-symbol:first-child,
+.app .gallery-sort-menu .gallery-sort-check { color: var(--md-on-secondary-container, var(--accent-strong)); }

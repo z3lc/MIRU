@@ -1,0 +1,23 @@
+/* Keep the favourite glyph crisp and clearly visible on its neutral SoftBurst. */
+.app .post-card-actions .post-heart {
+  color: var(--md-on-surface, var(--ink)) !important;
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+.app .post-card-actions .post-heart > .miru-symbol {
+  color: var(--md-on-surface, var(--ink)) !important;
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  text-shadow: none !important;
+  font-variation-settings: "FILL" 1, "wght" 700, "GRAD" 0, "opsz" 20 !important;
+}
+.app .post-card-actions .post-heart::before {
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  content: "" !important;
+  display: block !important;
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+}

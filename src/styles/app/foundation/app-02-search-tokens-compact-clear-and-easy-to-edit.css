@@ -1,0 +1,25 @@
+/* Search tokens: compact, clear and easy to edit */
+.search-tag {
+  min-height: 28px;
+  gap: 7px;
+  padding: 5px 8px 5px 9px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms var(--ease);
+}
+.search-tag:hover { border-color: var(--line-strong); background: var(--accent-glow); }
+.search-tag-name { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.search-tag-name svg { width: 13px; height: 13px; flex: 0 0 auto; }
+.search-tag-remove {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  border-radius: 5px;
+  font-size: 15px;
+  line-height: 1;
+}
+.search-tag-remove:hover { background: rgba(255,255,255,.1); }

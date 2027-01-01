@@ -1,0 +1,34 @@
+/* Mobile settings tabs: restore the selected pill and prevent generic button
+   hover/active accent styles from leaking into navigation labels. This sits
+   after the shared navigation overrides intentionally. */
+@media (max-width: 760px) {
+  .app .settings-page .settings-sidebar > button,
+  .app .settings-page .settings-sidebar > button:not(.selected),
+  .app .settings-page .settings-sidebar > button:not(.selected):hover,
+  .app .settings-page .settings-sidebar > button:not(.selected):active {
+    background: transparent !important;
+    color: #aaa5b2 !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  .app .settings-page .settings-sidebar > button:not(.selected) *,
+  .app .settings-page .settings-sidebar > button:not(.selected):hover *,
+  .app .settings-page .settings-sidebar > button:not(.selected):active * {
+    color: #aaa5b2 !important;
+  }
+  .app .settings-page .settings-sidebar > button.selected,
+  .app .settings-page .settings-sidebar > button.selected:hover,
+  .app .settings-page .settings-sidebar > button.selected:active {
+    background: var(--md-primary, var(--accent)) !important;
+    color: var(--md-on-primary, #fff) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  .app .settings-page .settings-sidebar > button.selected *,
+  .app .settings-page .settings-sidebar > button.selected:hover *,
+  .app .settings-page .settings-sidebar > button.selected:active * {
+    color: var(--md-on-primary, #fff) !important;
+  }
+}

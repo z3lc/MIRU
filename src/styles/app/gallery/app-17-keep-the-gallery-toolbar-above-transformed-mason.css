@@ -1,0 +1,5 @@
+/* Keep the gallery toolbar above transformed masonry cards while its sort menu is open. */
+.app .gallery-toolbar:has(.gallery-sort-menu) {
+  position: relative;
+  z-index: 50;
+}

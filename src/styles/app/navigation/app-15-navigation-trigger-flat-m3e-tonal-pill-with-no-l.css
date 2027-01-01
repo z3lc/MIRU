@@ -1,0 +1,88 @@
+/* Navigation trigger: flat M3E tonal pill, with no legacy glow or lift. */
+.app .topbar > .menu-toggle,
+.app .topbar > .menu-toggle:visited {
+  position: relative !important;
+  isolation: isolate !important;
+  box-sizing: border-box !important;
+  display: inline-grid !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  place-items: center !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 15px !important;
+  background: transparent !important;
+  color: var(--md-on-primary-container, var(--md-on-surface-variant, #aaa5b2)) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  animation: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+.app .topbar > .menu-toggle::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background: var(--md-primary-container, var(--surface-high)) !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%209.81C50.48%209.44%2050.97%209.07%2051.45%208.7C62.76%200%2078.77%201.04%2088.87%2011.13C98.96%2021.23%20100%2037.24%2091.3%2048.55C90.93%2049.03%2090.56%2049.52%2090.19%2050C90.56%2050.48%2090.93%2050.97%2091.3%2051.45C100%2062.76%2098.96%2078.77%2088.87%2088.87C78.77%2098.96%2062.76%20100%2051.45%2091.3C50.97%2090.93%2050.48%2090.56%2050%2090.19C49.52%2090.56%2049.03%2090.93%2048.55%2091.3C37.24%20100%2021.23%2098.96%2011.13%2088.87C1.04%2078.77%200%2062.76%208.7%2051.45C9.07%2050.97%209.44%2050.48%209.81%2050C9.44%2049.52%209.07%2049.03%208.7%2048.55C0%2037.24%201.04%2021.23%2011.13%2011.13C21.23%201.04%2037.24%200%2048.55%208.7C49.03%209.07%2049.52%209.44%2050%209.81Z%22%2F%3E%3C%2Fsvg%3E") center / 100% 100% no-repeat !important;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%209.81C50.48%209.44%2050.97%209.07%2051.45%208.7C62.76%200%2078.77%201.04%2088.87%2011.13C98.96%2021.23%20100%2037.24%2091.3%2048.55C90.93%2049.03%2090.56%2049.52%2090.19%2050C90.56%2050.48%2090.93%2050.97%2091.3%2051.45C100%2062.76%2098.96%2078.77%2088.87%2088.87C78.77%2098.96%2062.76%20100%2051.45%2091.3C50.97%2090.93%2050.48%2090.56%2050%2090.19C49.52%2090.56%2049.03%2090.93%2048.55%2091.3C37.24%20100%2021.23%2098.96%2011.13%2088.87C1.04%2078.77%200%2062.76%208.7%2051.45C9.07%2050.97%209.44%2050.48%209.81%2050C9.44%2049.52%209.07%2049.03%208.7%2048.55C0%2037.24%201.04%2021.23%2011.13%2011.13C21.23%201.04%2037.24%200%2048.55%208.7C49.03%209.07%2049.52%209.44%2050%209.81Z%22%2F%3E%3C%2Fsvg%3E") center / 100% 100% no-repeat !important;
+  transition: background-color 140ms ease !important;
+}
+.app .topbar > .menu-toggle:hover::before,
+.app .topbar > .menu-toggle:focus-visible::before,
+.app .topbar > .menu-toggle:active::before {
+  background: var(--md-primary, var(--accent)) !important;
+}
+.app .topbar > .menu-toggle:hover,
+.app .topbar > .menu-toggle:focus-visible {
+  background: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  animation: none !important;
+  outline: none !important;
+}
+.app .topbar > .menu-toggle:active {
+  background: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.app .topbar > .menu-toggle > .miru-symbol {
+  position: relative !important;
+  z-index: 1 !important;
+  color: inherit !important;
+  font-size: 21px !important;
+  line-height: 1 !important;
+}
+@media (max-width: 760px) {
+  .app .topbar > .menu-toggle {
+    flex-basis: 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    border-radius: 14px !important;
+  }
+}
+@media (max-width: 460px) {
+  .app .topbar > .menu-toggle {
+    flex-basis: 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 13px !important;
+  }
+  .app .topbar > .menu-toggle > .miru-symbol {
+    font-size: 19px !important;
+  }
+}

@@ -1,0 +1,101 @@
+/* MIRU Server: give connection state, endpoint and pairing distinct hierarchy. */
+.miru-server-card {
+  display: grid;
+  gap: 0;
+  padding: clamp(18px, 2.2vw, 24px);
+}
+.miru-server-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 23px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--surface-hover);
+}
+.miru-server-status strong {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+.miru-server-pair-state {
+  margin-left: 3px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+}
+.miru-server-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.miru-server-section-heading {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.miru-server-section-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 740;
+  letter-spacing: -.025em;
+}
+.miru-server-section-heading p {
+  max-width: 560px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.miru-server-section .miru-server-label {
+  gap: 5px;
+  margin-top: 3px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 680;
+}
+.miru-server-section .miru-server-input {
+  margin-top: -4px;
+}
+.miru-server-actions {
+  gap: 8px;
+  margin-top: 3px;
+}
+.miru-server-divider {
+  margin: 21px 0;
+}
+.miru-server-pairing-section .miru-server-code-row {
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.miru-server-pairing-section .miru-server-code-row button {
+  flex: 0 0 auto;
+  min-width: 104px;
+}
+.miru-server-pairing-section .miru-server-primary {
+  justify-self: start;
+  min-width: 128px;
+  margin-top: 5px;
+}
+.miru-server-paired-section .miru-server-muted {
+  margin: 2px 0 4px;
+}
+.miru-server-paired-section .miru-server-danger {
+  justify-self: start;
+}
+.miru-server-footnote {
+  margin: 0 2px;
+}
+@media (max-width: 560px) {
+  .miru-server-status { margin-bottom: 19px; }
+  .miru-server-pairing-section .miru-server-code-row { align-items: stretch; }
+  .miru-server-pairing-section .miru-server-code-row button { min-width: 94px; }
+}

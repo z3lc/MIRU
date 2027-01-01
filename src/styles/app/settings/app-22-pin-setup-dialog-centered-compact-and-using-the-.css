@@ -1,0 +1,117 @@
+/* PIN setup dialog: centered, compact, and using the same expressive glyph entry as the lock screen. */
+.app .pin-setup-backdrop {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+.app .pin-setup-backdrop .pin-setup-panel {
+  position: relative;
+  inset: auto;
+  width: min(100%, 400px);
+  max-height: calc(100% - 24px);
+  margin: 0;
+  padding: 26px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  border: 1px solid var(--md-outline-variant, var(--line)) !important;
+  border-radius: 28px !important;
+  background: var(--md-surface-container, var(--surface-content)) !important;
+  color: var(--md-on-surface, var(--ink));
+  box-shadow: 0 24px 72px rgba(0,0,0,.3) !important;
+  text-align: left;
+  animation: pin-setup-arrive 240ms var(--md-motion-spring-default-spatial, var(--ease-out)) both !important;
+}
+@keyframes pin-setup-arrive {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.app .pin-setup-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.app .pin-setup-heading-icon {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--md-primary-container, var(--accent-wash));
+  color: var(--md-on-primary-container, var(--accent));
+  font-size: 23px;
+}
+.app .pin-setup-heading > div:nth-child(2) { min-width: 0; flex: 1; }
+.app .pin-setup-heading h2 {
+  margin: 0;
+  color: var(--md-on-surface, var(--ink));
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+.app .pin-setup-heading p {
+  margin: 5px 0 0;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 12px;
+  line-height: 1.45;
+}
+.app .pin-setup-heading .icon-button {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  margin-left: auto;
+  border-radius: 50%;
+}
+.app .pin-setup-fields {
+  display: grid;
+  gap: 17px;
+  margin-top: 20px;
+}
+.app .pin-setup-glyph-field { display: grid; gap: 8px; min-width: 0; }
+.app .pin-setup-glyph-field .pin-field-label {
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+}
+.app .pin-setup-glyph-field .pin-gate-entry {
+  position: relative;
+  width: 100%;
+}
+.app .pin-setup-glyph-field .pin-gate-input { cursor: text; }
+.app .pin-setup-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 24px;
+}
+.app .pin-setup-actions button {
+  min-width: 92px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+}
+.app .pin-setup-actions .pin-setup-cancel {
+  border: 0;
+  background: transparent;
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .pin-setup-actions .confirm {
+  border: 0;
+  background: var(--md-primary, var(--accent));
+  color: var(--md-on-primary, white);
+  box-shadow: none;
+}
+.app .pin-setup-actions button:disabled { opacity: .45; }
+.app .pin-setup-error { margin: 14px 0 0; }
+@media (max-width: 480px) {
+  .app .pin-setup-backdrop { padding: 16px; }
+  .app .pin-setup-backdrop .pin-setup-panel { padding: 21px !important; border-radius: 24px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .pin-setup-backdrop .pin-setup-panel { animation: none !important; }
+}

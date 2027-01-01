@@ -1,0 +1,12 @@
+/* Restore useful supporting copy removed by the earlier cleanup. */
+.settings-sidebar-heading, .settings-sidebar-footer,
+.settings-eyebrow, .settings-page-heading p, .settings-card-heading p,
+.settings-card > p:not(.content-warning):not(.photoprism-message),
+.setting-row small, .source-description, .provider-group-heading p {
+  display: initial !important;
+}
+.settings-sidebar-heading, .settings-sidebar-footer { color: var(--muted); }
+.settings-eyebrow { display: block !important; color: var(--md-primary); }
+.settings-card > p:not(.content-warning):not(.photoprism-message):not(.security-error):not(.security-note):not(.miru-server-error):not(.miru-server-muted):not(.miru-server-footnote):not(.steam-workshop-message) {
+  display: block !important;
+}

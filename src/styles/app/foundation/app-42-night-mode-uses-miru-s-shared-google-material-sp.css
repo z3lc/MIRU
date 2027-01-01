@@ -1,0 +1,43 @@
+/* Night mode uses MIRU's shared Google Material spatial spring, not a separate easing curve. */
+.app .night-mode-extension {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-12px) scaleY(.82);
+  transform-origin: top center;
+  pointer-events: none;
+  transition:
+    grid-template-rows 436ms var(--md-motion-spring-default-spatial),
+    opacity 180ms ease,
+    transform 436ms var(--md-motion-spring-default-spatial);
+  will-change: grid-template-rows, transform;
+}
+
+.app .night-mode-extension.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0) scaleY(1);
+  pointer-events: auto;
+}
+
+.app .night-mode-extension-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 15px;
+}
+
+.app .night-mode-extension .range-setting {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .night-mode-extension {
+    transition: none;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: none;
+  }
+  .app .night-mode-extension:not(.is-open) {
+    display: none;
+  }
+}

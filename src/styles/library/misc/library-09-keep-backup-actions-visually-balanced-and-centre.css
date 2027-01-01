@@ -1,0 +1,5 @@
+/* Keep backup actions visually balanced and centre their labels. */
+.app .library-backup-card > button {
+  justify-content: center !important;
+  text-align: center !important;
+}

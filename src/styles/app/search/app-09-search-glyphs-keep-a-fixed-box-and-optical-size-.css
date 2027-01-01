@@ -1,0 +1,61 @@
+/* Search glyphs keep a fixed box and optical size at every breakpoint. */
+.app .search.tag-search > .search-icon {
+  display: inline-grid !important;
+  flex: 0 0 24px !important;
+  width: 24px !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  place-items: center !important;
+  font-size: 22px !important;
+  line-height: 24px !important;
+  overflow: hidden;
+  transform: none !important;
+}
+
+.app .search.tag-search > .search-submit {
+  display: inline-grid !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  place-items: center !important;
+}
+
+.app .search.tag-search > .search-submit > .miru-symbol {
+  display: inline-grid !important;
+  flex: 0 0 22px !important;
+  width: 22px !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  place-items: center !important;
+  font-size: 22px !important;
+  line-height: 22px !important;
+  overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  .app .search.tag-search > .search-icon {
+    flex-basis: 24px !important;
+    width: 24px !important;
+    min-width: 24px !important;
+    height: 24px !important;
+    font-size: 22px !important;
+  }
+
+  .app .search.tag-search > .search-submit {
+    flex-basis: 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+  }
+
+  .app .search.tag-search > .search-submit > .miru-symbol {
+    flex-basis: 22px !important;
+    width: 22px !important;
+    min-width: 22px !important;
+    height: 22px !important;
+    font-size: 22px !important;
+  }
+}

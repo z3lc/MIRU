@@ -244,7 +244,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
           /> : null
         ) : (
           <>
-            {inViewport && <img className="gallery-image" src={preview} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />}
+            {inViewport && <img draggable={false} className="gallery-image" src={preview} referrerPolicy={imageReferrerPolicy(preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, preview, event)} onError={event => logDirectImageEvent("onError", post.id, preview, event)} />}
             {hovered && inViewport && !videoFailed && (
               <video
                 key={post.imageUrl}
@@ -259,7 +259,7 @@ export function GalleryMedia({ post, src }: { post: BooruPost; src: string; alt?
           </>
         )
       ) : isGif ? (
-        inViewport ? <img className="gallery-image" src={hovered ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered ? fullImage : preview, event)} /> : null
+        inViewport ? <img draggable={false} className="gallery-image" src={hovered ? fullImage : preview} referrerPolicy={imageReferrerPolicy(hovered ? fullImage : preview)} loading="lazy" decoding="async" alt="" onLoad={event => logDirectImageEvent("onLoad", post.id, hovered ? fullImage : preview, event)} onError={event => logDirectImageEvent("onError", post.id, hovered ? fullImage : preview, event)} /> : null
       ) : (
         <GalleryImage key={src} src={src} fallbackSources={[post.sampleUrl, post.imageUrl]} alt="" width={post.width} height={post.height} postId={post.id} />
       )}
@@ -396,7 +396,7 @@ function GalleryImage({ src, fallbackSources, alt, width, height, postId }: { sr
 
   return (
     <div ref={frameRef} className={`gallery-image-frame ${failed ? "image-failed" : ""}`} style={{ aspectRatio: width > 0 && height > 0 ? `${width} / ${height}` : undefined }}>
-      {!failed && inViewport && <img ref={imageRef} className="gallery-image" src={activeSrc} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
+      {!failed && inViewport && <img ref={imageRef} draggable={false} className="gallery-image" src={activeSrc} referrerPolicy={imageReferrerPolicy(activeSrc)} alt={alt} loading="lazy" decoding="async" onLoad={markLoaded} onError={markFailed} />}
       {failed && <span className="image-error">Image unavailable</span>}
     </div>
   );

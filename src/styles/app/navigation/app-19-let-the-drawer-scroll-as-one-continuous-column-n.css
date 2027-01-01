@@ -1,0 +1,7 @@
+/* Let the drawer scroll as one continuous column; never crop a tab row between sections. */
+.app .navigation-drawer .navigation-tabs {
+  flex: 0 0 auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding-bottom: 8px;
+}

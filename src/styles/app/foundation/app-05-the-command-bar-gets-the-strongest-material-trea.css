@@ -1,0 +1,22 @@
+/* The command bar gets the strongest material treatment. */
+.topbar {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.055), transparent 72%),
+    linear-gradient(180deg,
+      rgb(17 14 24 / var(--glass-alpha)),
+      rgb(17 14 24 / calc(var(--glass-alpha) - .12)));
+  border-bottom-color: var(--glass-rim);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 22px)) saturate(165%) contrast(1.04);
+  backdrop-filter: blur(var(--glass-blur, 22px)) saturate(165%) contrast(1.04);
+  box-shadow: 0 1px 0 rgba(255,255,255,.025), 0 12px 34px rgba(0,0,0,.08);
+}
+.app[data-theme="light"] .topbar {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.42), transparent 76%),
+    rgb(247 243 251 / var(--glass-alpha));
+}
+.app[data-theme="oled"] .topbar {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.045), transparent 76%),
+    rgb(5 5 8 / var(--glass-alpha));
+}

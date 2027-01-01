@@ -1,0 +1,10 @@
+/* A solid fallback protects contrast and avoids blur cost when transparency is reduced. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root { --glass-transparency: 0; }
+  .topbar, .search, .search-panel-section, .search-history, .tag-autocomplete,
+  .context-menu, .downloads-panel, .settings-sidebar, .settings-card,
+  .navigation-drawer, .menu-toggle {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -1,0 +1,21 @@
+/* Source pills get the expressive Material press treatment used on Home. */
+.app .source-bar .source {
+  transform: scale(1);
+  border-radius: 999px;
+  transition:
+    transform 436ms var(--md-motion-spring-default-spatial),
+    border-radius 436ms var(--md-motion-spring-default-spatial),
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease !important;
+}
+.app .source-bar .source:active {
+  transform: scale(1.075) !important;
+  border-radius: 13px !important;
+  border-color: var(--md-primary, var(--accent)) !important;
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .source-bar .source:active * {
+  color: var(--md-on-primary, #fff) !important;
+}

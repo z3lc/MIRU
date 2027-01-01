@@ -1,0 +1,163 @@
+/* Sources settings: replace the legacy compact provider treatment with M3 hierarchy. */
+.source-manager-card {
+  padding: clamp(18px, 2.2vw, 26px);
+}
+.source-manager-card .provider-group {
+  margin-top: 26px;
+}
+.source-manager-card .provider-group-heading {
+  margin-bottom: 14px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--md-outline-variant, var(--line));
+}
+.source-manager-card .provider-group-heading h2 {
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -.035em;
+  color: var(--md-on-surface, var(--ink));
+}
+.provider-grid {
+  gap: 12px;
+}
+.source-provider-card {
+  padding: 16px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 20px;
+  background: var(--md-surface-container, var(--surface-raised));
+  box-shadow: none;
+}
+.source-provider-card.is-enabled {
+  border-color: color-mix(in srgb, var(--md-primary, var(--accent)) 42%, var(--md-outline-variant, var(--line)));
+  background: color-mix(in srgb, var(--md-secondary-container, var(--surface-high)) 28%, var(--md-surface-container, var(--surface-raised)));
+}
+.source-provider-top {
+  min-height: 34px;
+  gap: 14px;
+}
+.source-provider-heading {
+  gap: 9px;
+}
+.source-provider-heading h3 {
+  color: var(--md-on-surface, var(--ink));
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  line-height: 1.3;
+}
+.provider-status {
+  gap: 5px;
+  min-height: 25px;
+  padding: 3px 9px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 999px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--ink-soft));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.provider-status svg { width: 13px; height: 13px; }
+.provider-status-symbol { font-size: 13px; }
+.source-limitation {
+  margin: 10px 0 0;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 13px;
+  line-height: 1.5;
+}
+.source-config {
+  padding-top: 15px;
+  border-top: 1px solid var(--md-outline-variant, var(--line));
+  margin-top: 14px;
+}
+.source-config-ready {
+  padding: 13px 0 1px;
+  color: var(--md-on-surface-variant, var(--ink-soft));
+  font-size: 13px;
+  line-height: 1.5;
+}
+.source-config-fields {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.source-config-fields label {
+  gap: 7px;
+  color: var(--md-on-surface-variant, var(--ink-soft));
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.source-config-fields label small {
+  font-size: 12px;
+}
+.source-config input, .source-config select {
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.source-secret-input { gap: 8px; }
+.source-secret-input button {
+  min-width: 58px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 14px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface, var(--ink));
+  font-size: 13px;
+}
+.source-config-actions {
+  gap: 8px;
+  margin-top: 14px;
+}
+.source-config-actions button,
+.source-actions button {
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 14px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface, var(--ink));
+  font-size: 13px;
+  font-weight: 600;
+}
+.source-config-actions small {
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 12px;
+}
+.source-actions {
+  margin-bottom: 8px;
+}
+.source-actions > div { gap: 9px; }
+.source-toggle-wrap .miru-switch {
+  width: 48px;
+  height: 28px;
+}
+.source-toggle-wrap .miru-switch span {
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+}
+.source-toggle-wrap .miru-switch span::after {
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+}
+.source-toggle-wrap .miru-switch input:checked + span::after {
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  transform: translateX(20px);
+}
+.source-toggle-wrap .miru-switch input:checked + span {
+  background: var(--md-primary, var(--accent));
+  border-color: var(--md-primary, var(--accent));
+}
+@media (max-width: 720px) {
+  .provider-grid { grid-template-columns: minmax(0, 1fr); }
+}

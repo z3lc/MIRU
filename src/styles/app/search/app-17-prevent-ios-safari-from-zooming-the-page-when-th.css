@@ -1,0 +1,6 @@
+/* Prevent iOS Safari from zooming the page when the search field receives focus. */
+.app .search-tag-container input,
+.app .search-tag-container input:focus,
+.app .search-tag-container input:focus-visible {
+  font-size: 16px !important;
+}

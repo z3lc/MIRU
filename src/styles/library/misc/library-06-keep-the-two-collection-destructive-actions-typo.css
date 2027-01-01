@@ -1,0 +1,6 @@
+/* Keep the two collection/destructive actions typographically consistent with page tools. */
+.app .context-menu .context-remove-collection,
+.app .context-menu button.context-danger {
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif !important;
+  font-variation-settings: "wght" 540, "wdth" 96;
+}

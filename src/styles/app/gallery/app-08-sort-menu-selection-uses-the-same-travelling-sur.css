@@ -1,0 +1,36 @@
+/* Sort menu selection uses the same travelling surface indicator as Settings. */
+.app .gallery-sort-menu {
+  position: absolute;
+  display: grid;
+  gap: 0;
+  padding: 7px;
+}
+.app .gallery-sort-indicator {
+  position: absolute;
+  z-index: 0;
+  top: 7px;
+  right: 7px;
+  left: 7px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--md-secondary-container, var(--accent-wash));
+  pointer-events: none;
+  transition: transform 260ms cubic-bezier(.2, 0, 0, 1);
+  will-change: transform;
+}
+.app .gallery-sort-menu button {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  transition: color 150ms ease;
+}
+.app .gallery-sort-menu button:hover,
+.app .gallery-sort-menu button.selected {
+  background: transparent !important;
+  color: var(--md-on-secondary-container, var(--accent-strong));
+}
+.app .gallery-sort-menu button.selected > .miru-symbol:first-child,
+.app .gallery-sort-menu .gallery-sort-check { color: var(--md-on-secondary-container, var(--accent-strong)); }
+@media (prefers-reduced-motion: reduce) {
+  .app .gallery-sort-indicator { transition: none; }
+}

@@ -1,0 +1,25 @@
+/* Keep viewer navigation and post actions inside one continuous information surface. */
+.app .viewer-info-card .viewer-controls {
+  display:flex;
+  justify-content:flex-start;
+  width:100%;
+  max-width:none;
+  padding:9px 0 0;
+  border:0;
+  border-top:1px solid var(--md-outline-variant,var(--line));
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.app .viewer-info-card .viewer-quick-actions {
+  justify-content:flex-start;
+  width:100%;
+  gap:6px;
+}
+.app .viewer-info-card .viewer-info-navigation {
+  margin-top:auto;
+}
+@media (max-width:680px) {
+  .app .viewer-info-card .viewer-controls { padding-top:8px; }
+  .app .viewer-info-card .viewer-quick-actions { justify-content:flex-start; }
+}

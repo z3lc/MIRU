@@ -1,0 +1,21 @@
+/* Keep the rosette itself as the fixed anchor; panels float above it. */
+.app .selection-stack {
+  position: fixed !important;
+  display: block !important;
+  width: 58px !important;
+  height: 58px !important;
+  min-width: 58px !important;
+  min-height: 58px !important;
+  max-width: 58px !important;
+  max-height: 58px !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  will-change: transform, left, top;
+}
+.app .selection-stack-trigger {
+  touch-action: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  cursor: grab !important;
+}
+.app .selection-stack-trigger:active { cursor: grabbing !important; }

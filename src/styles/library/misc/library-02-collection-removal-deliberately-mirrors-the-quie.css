@@ -1,0 +1,15 @@
+/* Collection removal deliberately mirrors the quiet Hide this post action. */
+.app .context-menu .context-remove-collection {
+  background: transparent !important;
+  color: var(--md-error, var(--danger)) !important;
+}
+.app .context-menu .context-remove-collection:hover {
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, var(--md-surface-container-high, var(--surface-high)))) !important;
+  color: var(--md-on-error-container, var(--danger)) !important;
+}
+.app .context-menu .context-remove-collection > .miru-symbol {
+  color: var(--md-on-error-container, var(--md-error, var(--danger))) !important;
+}
+.app .context-menu .context-remove-collection > .miru-symbol::before {
+  animation: none !important;
+}

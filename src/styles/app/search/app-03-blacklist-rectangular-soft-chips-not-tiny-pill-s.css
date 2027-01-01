@@ -1,0 +1,34 @@
+/* Blacklist: rectangular-soft chips, not tiny pill/squircle confetti */
+.blacklist-tags { gap: 8px; margin-top: 13px; }
+.blacklist-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 31px;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255,255,255,.045);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+.blacklist-tag:hover { border-color: var(--line-strong); background: var(--accent-wash); color: var(--ink); }
+.blacklist-tag button {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  transition: background 130ms ease, color 130ms ease;
+}
+.blacklist-tag button:hover { background: rgba(255,255,255,.1); color: var(--danger); }
+.blacklist-empty { display: block; margin-top: 11px; font-size: 11px; }

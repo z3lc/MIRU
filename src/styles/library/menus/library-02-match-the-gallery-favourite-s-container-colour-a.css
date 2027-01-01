@@ -1,0 +1,17 @@
+/* Match the gallery favourite's container colour and the context menu's icon scale. */
+.app .context-menu .context-remove-collection > .context-remove-cookie {
+  flex-basis: 18px;
+  width: 18px;
+  height: 18px;
+}
+.app .context-menu .context-remove-collection .context-remove-cookie > svg {
+  fill: var(--md-primary-container, var(--accent-wash));
+  animation-duration: 30s;
+}
+.app .context-menu .context-remove-collection .context-remove-cookie > .miru-symbol {
+  color: var(--md-on-primary-container, var(--ink));
+  font-size: 12px;
+}
+.app .context-menu .context-remove-collection:hover .context-remove-cookie > svg {
+  animation-duration: 30s;
+}

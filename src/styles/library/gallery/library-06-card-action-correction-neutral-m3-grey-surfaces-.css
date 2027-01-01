@@ -1,0 +1,25 @@
+/* Card action correction: neutral M3 grey surfaces, no expressive bounce on select. */
+.app .post-card-actions .post-heart::before,
+.app .post-card-actions .post-select::before {
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  transform: none !important;
+  transition: none !important;
+}
+.app .post-card-actions .post-heart:hover::before,
+.app .post-card-actions .post-select:hover::before,
+.app .post-card-actions .post-heart.saved::before,
+.app .post-card-actions .post-select.selected::before {
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  transform: none !important;
+}
+.app .post-card-actions .post-select,
+.app .post-card-actions .post-select:hover,
+.app .post-card-actions .post-select.selected {
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  background: transparent !important;
+  animation: none !important;
+  transition: none !important;
+}
+.app .post-card-actions .post-select::before {
+  animation: none !important;
+}

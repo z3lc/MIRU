@@ -18,8 +18,7 @@ import { useGalleryController } from "./hooks/useGalleryController";
 import { useWallpaper } from "./hooks/useWallpaper";
 import { getImageForPost, imageReferrerPolicy, localFavouriteMediaUrl, postKey } from "./lib/media";
 import type { SettingsSection } from "./types/settings";
-import "./style.css";
-import "./phase-library.css";
+import "./styles/index.css";
 import { useWarp } from "./features/warp/useWarp";
 import { useWireGuard } from "./features/wireguard/useWireGuard";
 import { GalleryPage } from "./components/GalleryPage";
@@ -64,6 +63,7 @@ function AppContent() {
   const [selected, setSelected] = useState<BooruPost | null>(null);
   const [bulkSelectedPosts, setBulkSelectedPosts] = useState<BooruPost[]>([]);
   const [selectionStackPosts, setSelectionStackPosts] = useState<BooruPost[]>([]);
+  const [collectionViewerPosts, setCollectionViewerPosts] = useState<BooruPost[] | null>(null);
   const addToSelectionStack = useCallback((post: BooruPost) => setSelectionStackPosts(current => current.some(item => postKey(item) === postKey(post)) ? current : [...current, post]), []);
   const bulkSelectedKeys = bulkSelectedPosts.map(postKey);
   const toggleBulkSelect = useCallback((post: BooruPost) => setBulkSelectedPosts(current => current.some(item => postKey(item) === postKey(post)) ? current.filter(item => postKey(item) !== postKey(post)) : [...current, post]), []);
@@ -178,7 +178,9 @@ const { wallpaperLayers, activeWallpaperLayer, currentAutomaticWallpaper, reject
 const { galleryPosts: visiblePosts, sortMode, setSortMode } = useGalleryPosts({ posts, favouritePosts, favourites, showFavourites, showForYou, settings });
   const activeGalleryPosts = showReverseImageSearch ? reversePosts : visiblePosts;
   const setActiveGalleryPosts = showReverseImageSearch ? setReversePosts : setPosts;
-  const { contextMenu, setContextMenu, openContextMenu, openContextMenuAt, hidePost, closeViewer, moveViewer } = useGalleryController(activeGalleryPosts, setActiveGalleryPosts, selected, setSelected);
+  const { contextMenu, setContextMenu, openContextMenu, openContextMenuAt, hidePost, closeViewer: closeGalleryViewer, moveViewer } = useGalleryController(showCollections && collectionViewerPosts ? collectionViewerPosts : activeGalleryPosts, setActiveGalleryPosts, selected, setSelected);
+  const closeViewer = useCallback(() => { setCollectionViewerPosts(null); closeGalleryViewer(); }, [closeGalleryViewer]);
+  const openCollectionPost = useCallback((post: BooruPost, collectionPosts: BooruPost[]) => { setCollectionViewerPosts(collectionPosts); setSelected(post); }, []);
   const { addToPhotoPrism, saveImage, saveSelectedToFile, addSelectedToPhotoPrism, scrapePageToZip } = useMediaActions(settings, setDownloads, () => { setSelected(null); clearBulkSelection(); }, markSuccessfulMedia);
   const { addBlacklistedTag, removeBlacklistedTag, toggleSource } = useSettingsActions(settings, updateSettings, setSettings, tagInput, setTagInput);
 
@@ -368,7 +370,7 @@ const warpUiMessage =
         <ReverseImageSearchPage settings={settings} posts={reversePosts} setPosts={setReversePosts} favourites={favourites} saved={saved} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} onStackPost={addToSelectionStack} stackKeys={selectionStackPosts.map(postKey)} />
       ) : (
         <>
-          {showCollections ? <CollectionsPage collections={library.collections} imageFor={imageFor} onOpenPost={setSelected} onRemoveCollection={library.removeCollection} onRemovePost={library.removeFromCollection} settings={settings} favourites={favourites} saved={saved} toggleFavourite={toggleFavourite} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} selectedKeys={bulkSelectedKeys} toggleSelect={toggleBulkSelect} onStackPost={addToSelectionStack} stackKeys={selectionStackPosts.map(postKey)} /> : <GalleryPage libraryTools={null} selectedKeys={bulkSelectedKeys} toggleSelect={toggleBulkSelect} onStackPost={addToSelectionStack} stackKeys={selectionStackPosts.map(postKey)} availableSources={availableSources} validationMessage={validationMessage} source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} showFollowing={showFollowing} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} /> }
+          {showCollections ? <CollectionsPage collections={library.collections} imageFor={imageFor} onOpenPost={openCollectionPost} onRemoveCollection={library.removeCollection} onRemovePost={library.removeFromCollection} settings={settings} favourites={favourites} saved={saved} toggleFavourite={toggleFavourite} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} selectedKeys={bulkSelectedKeys} toggleSelect={toggleBulkSelect} onStackPost={addToSelectionStack} stackKeys={selectionStackPosts.map(postKey)} /> : <GalleryPage libraryTools={null} selectedKeys={bulkSelectedKeys} toggleSelect={toggleBulkSelect} onStackPost={addToSelectionStack} stackKeys={selectionStackPosts.map(postKey)} availableSources={availableSources} validationMessage={validationMessage} source={source} settings={settings} errors={errors} loading={loading} posts={posts} visiblePosts={visiblePosts} showFavourites={showFavourites} showForYou={showForYou} showFollowing={showFollowing} recommendationQueries={recommendationQueries} query={query} page={page} changeSource={changeSource} imageFor={imageFor} openContextMenu={openContextMenu} openContextMenuAt={openContextMenuAt} setSelected={setSelected} toggleFavourite={toggleFavourite} favourites={favourites} saved={saved} sortMode={sortMode} setSortMode={setSortMode} pagination={search.pagination} knownPages={search.knownPages} navigateToPage={search.navigateToPage} /> }
         </>
       )}
 
@@ -398,6 +400,7 @@ const warpUiMessage =
         imageFor={imageFor}
         collections={library.collections}
         onClear={() => setSelectionStackPosts([])}
+        onOpenPost={setSelected}
         onSaveToFile={async items => { await saveSelectedToFile(items); setSelectionStackPosts([]); }}
         onSaveToPhotoPrism={async items => { await addSelectedToPhotoPrism(items); setSelectionStackPosts([]); }}
         onAddToCollection={(items, collectionId) => { addPostsToCollection(items, collectionId); setSelectionStackPosts([]); }}

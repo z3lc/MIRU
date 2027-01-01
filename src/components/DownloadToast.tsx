@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Download } from "../types/download";
+import { WavyProgress } from "./WavyProgress";
 export type { Download } from "../types/download";
 
 export function DownloadToast({ downloads, onOpen, onDismiss }: { downloads: Download[]; onOpen: () => void; onDismiss: (path: string) => void }) {
@@ -50,7 +51,12 @@ function DownloadToastItem({ download, onOpen, onDismiss }: { download: Download
       <div className="download-toast-info">
         <strong>{download.name}</strong>
         <span>{uploaded ? "Added to PhotoPrism" : complete ? "Download complete" : failed ? download.destination === "PhotoPrism" ? "PhotoPrism upload failed" : "Download failed" : uploading ? "Uploading to PhotoPrism..." : download.totalBytes ? `${Math.round(progress)}% downloaded` : "Downloading..."}</span>
-        <div className="download-toast-progress"><div className={complete ? "complete" : failed ? "failed" : ""} style={{ width: complete ? "100%" : `${progress}%` }} /></div>
+        <WavyProgress
+          value={complete ? 100 : failed ? progress : download.totalBytes ? progress : 42}
+          ariaLabel={`${download.name} progress`}
+          status={complete ? "complete" : failed ? "failed" : "active"}
+          className="download-toast-progress"
+        />
       </div>
       <button className="download-toast-action" onClick={event => { event.stopPropagation(); onDismiss(download.path); }} title="Dismiss notification" aria-label="Dismiss notification">
         <span className="miru-symbol" aria-hidden="true">close</span>

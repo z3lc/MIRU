@@ -73,8 +73,9 @@ export function useFavourites() {
       for (const [key, post] of stored) if (activeKeys.has(key)) merged.set(key, post);
       setFavouritePosts(current => {
         const order = current.map(post => postKey(post));
+        const orderedKeys = new Set(order);
         const ordered = order.map(key => merged.get(key)).filter((post): post is BooruPost => Boolean(post));
-        for (const [key, post] of merged) if (!order.includes(key)) ordered.push(post);
+        for (const [key, post] of merged) if (!orderedKeys.has(key)) ordered.push(post);
         return ordered;
       });
       setOfflineFavourites(records.filter(record => record.offlineAvailable).map(record => postKey(record.post)));
@@ -88,9 +89,12 @@ export function useFavourites() {
 
   useEffect(() => {
     if (!storageReady || syncing.current) return;
+    // Build indexes once per sync pass instead of scanning both arrays for every post.
+    const favouriteKeys = new Set(favourites);
+    const offlineKeys = new Set(offlineFavourites);
     const missing = favouritePosts.filter(post => {
       const key = postKey(post);
-      return favourites.includes(key) && !offlineFavourites.includes(key) && !attemptedSync.current.has(key);
+      return favouriteKeys.has(key) && !offlineKeys.has(key) && !attemptedSync.current.has(key);
     });
     if (!missing.length) return;
 

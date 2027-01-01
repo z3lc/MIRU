@@ -1,0 +1,6 @@
+/* One typographic voice, including transient notifications. */
+.app .download-toast,
+.app .system-toast,
+.app .download-toast-info {
+  font-family: "Google Sans Flex", system-ui, sans-serif !important;
+}

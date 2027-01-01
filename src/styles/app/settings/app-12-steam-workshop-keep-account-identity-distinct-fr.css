@@ -1,0 +1,25 @@
+/* Steam Workshop: keep account identity distinct from connection status and actions. */
+.steam-workshop-settings .settings-card-heading { align-items: center; margin-bottom: 10px; }
+.steam-workshop-settings .integration-heading { margin: 0; }
+.steam-workshop-settings .steam-workshop-explainer { margin: 0 0 14px; color: var(--md-on-surface-variant, var(--muted)); font-size: 13px; line-height: 1.5; }
+.steam-workshop-connected {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 46px;
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 14px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 13px;
+}
+.steam-workshop-connected > .miru-symbol { flex: 0 0 auto; color: var(--md-primary, var(--accent)); font-size: 20px; }
+.steam-workshop-account-label { margin-left: 2px; }
+.steam-workshop-connected strong { min-width: 0; overflow-wrap: anywhere; color: var(--md-on-surface, var(--ink)); font-size: 14px; font-weight: 650; }
+.steam-workshop-actions { justify-content: flex-end; margin-top: 12px; padding-top: 0; }
+.steam-workshop-actions > div { margin-left: auto; }
+.steam-workshop-actions button { min-height: 40px; padding: 8px 14px; border-radius: 13px; font-size: 13px; }
+.steam-workshop-settings .photoprism-status { font-size: 11px; }

@@ -1,0 +1,7 @@
+/* Let the drawer finish sliding out before hiding it from rendering. */
+.navigation-drawer.is-open {
+  transition: visibility 0s;
+}
+.navigation-drawer.is-closed {
+  transition: visibility 0s linear 180ms;
+}

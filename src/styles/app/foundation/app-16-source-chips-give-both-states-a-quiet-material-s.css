@@ -1,0 +1,12 @@
+/* Source chips: give both states a quiet Material surface so the shape morph reads clearly. */
+.app .source {
+  background: var(--md-surface-container, var(--surface-raised)) !important;
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .source:hover:not(.active) {
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+}
+.app .source.active {
+  background: var(--md-secondary-container, var(--accent-wash)) !important;
+  color: var(--md-on-secondary-container, var(--accent-strong));
+}

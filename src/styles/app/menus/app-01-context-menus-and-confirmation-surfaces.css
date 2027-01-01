@@ -1,0 +1,42 @@
+/* Context menus and confirmation surfaces */
+.context-menu {
+  position: fixed;
+  z-index: 110;
+  min-width: 190px;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface-glass-strong);
+  box-shadow: var(--shadow-float);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+  animation: context-in 130ms var(--ease-out) both;
+}
+@keyframes context-in { from { opacity: 0; transform: translateY(4px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.context-menu button { display: flex; align-items: center; width: 100%; min-height: 34px; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-soft); font-size: 10px; text-align: left; }
+.context-menu button:hover { background: var(--surface-hover); color: var(--ink); }
+.context-menu .context-danger { color: var(--danger); }
+.context-divider { height: 1px; margin: 5px 4px; background: var(--line-soft); }
+.context-preview { padding: 7px 9px; color: var(--muted); font-size: 9px; }
+.warning-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface-glass-strong);
+  box-shadow: var(--shadow-float);
+  transform: translate(-50%, -50%);
+  -webkit-backdrop-filter: blur(28px);
+  backdrop-filter: blur(28px);
+}
+.warning-panel h2 { margin: 0 0 10px; color: var(--ink); font-size: 18px; }
+.warning-panel p { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.warning-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17px; }
+.automatic-wallpaper-menu { position: fixed; z-index: 100; min-width: 190px; padding: 7px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-glass-strong); box-shadow: var(--shadow-float); -webkit-backdrop-filter: blur(25px); backdrop-filter: blur(25px); }
+.automatic-wallpaper-menu button { display: flex; width: 100%; padding: 9px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-soft); font-size: 10px; text-align: left; }
+.automatic-wallpaper-menu button:hover { background: var(--surface-hover); color: var(--ink); }
+.automatic-wallpaper-menu-dismiss { position: fixed; inset: 0; z-index: 99; }

@@ -1,0 +1,21 @@
+/* Never animate a user's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .app button:not(:disabled):not(.post-image):not(.logo),
+  .navigation-item .miru-symbol,
+  .navigation-add-tab .miru-symbol,
+  .navigation-tab .miru-symbol,
+  .source .miru-symbol {
+    transition: none !important;
+  }
+  .navigation-item.active .miru-symbol,
+  .navigation-tab.active .miru-symbol,
+  .settings-sidebar > button.selected .miru-symbol,
+  .source.active .miru-symbol,
+  .post-heart.saved,
+  .viewer-action-favourite.saved,
+  .favourite-toggle.active,
+  .context-menu, .search-history, .search-panel-section,
+  .tag-autocomplete, .downloads-panel {
+    animation: none !important;
+  }
+}

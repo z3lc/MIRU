@@ -1,0 +1,132 @@
+/* Collections reuse the exact gallery cards and page controls. */
+.collections-page { padding-top: 20px; }
+.collections-page .gallery { margin-top: 4px; }
+.collection-post-remove {
+  position: absolute; top: 10px; left: 10px; z-index: 5;
+  display: grid; width: 30px; height: 30px; place-items: center;
+  border: 0; border-radius: 50%; background: rgba(18,16,24,.82);
+  color: white; font-size: 20px; line-height: 1; opacity: 0;
+  transition: opacity 140ms ease;
+}
+.post:hover .collection-post-remove, .post:focus-within .collection-post-remove { opacity: 1; }
+@media (hover: none) { .collection-post-remove { opacity: 1; } }
+.collection-card, .collection-card:hover, .collection-card:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+.collection-card:hover { border-color: var(--line); }
+.collection-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+
+
+/* Collection tiles: tonal Material 3 surfaces with a quiet, image-first hierarchy. */
+.collections-page .collections-card-grid {
+  gap: 18px;
+}
+.collections-page .collection-card,
+.collections-page .collection-card:hover,
+.collections-page .collection-card:focus-visible {
+  min-height: 0;
+  padding: 9px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--md-outline-variant, var(--line)) 72%, transparent);
+  border-radius: 22px;
+  background: var(--md-surface-container, var(--surface));
+  color: var(--md-on-surface, var(--ink));
+  box-shadow: none;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms cubic-bezier(.2,.8,.2,1);
+}
+.collections-page .collection-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--md-primary, var(--accent)) 30%, var(--line));
+  background: var(--md-surface-container-high, var(--surface-high));
+}
+.collections-page .collection-card:active {
+  transform: scale(.985);
+}
+.collections-page .collection-card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--md-primary, var(--accent)) 55%, transparent);
+  outline-offset: 3px;
+}
+.collections-page .collection-card-preview {
+  aspect-ratio: 1.55;
+  gap: 2px;
+  border-radius: 15px;
+  background: var(--md-surface-container-highest, var(--surface-high));
+}
+.collections-page .collection-card-preview img {
+  transition: transform 260ms cubic-bezier(.2,.8,.2,1), filter 180ms ease;
+}
+.collections-page .collection-card:hover .collection-card-preview img {
+  transform: scale(1.025);
+}
+.collections-page .collection-card-preview > .miru-symbol {
+  color: var(--md-on-surface-variant, var(--muted));
+  opacity: .8;
+}
+.collections-page .collection-card-overflow {
+  right: 9px;
+  bottom: 9px;
+  padding: 5px 9px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 999px;
+  background: rgba(20,20,24,.76);
+  backdrop-filter: blur(14px);
+  font-size: 11px;
+  font-weight: 650;
+}
+.collections-page .collection-card-info {
+  min-height: 43px;
+  padding: 11px 5px 2px;
+  gap: 10px;
+}
+.collections-page .collection-card-info strong {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+.collections-page .collection-card-info span {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--md-surface-container-highest, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.collections-page .collection-card-delete {
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(25,24,29,.72);
+  color: white;
+  font-size: 21px;
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  transform: scale(.92);
+  transition: opacity 150ms ease, transform 150ms ease, background 150ms ease;
+}
+.collections-page .collection-card:hover .collection-card-delete,
+.collections-page .collection-card:focus-visible .collection-card-delete {
+  opacity: 1;
+  transform: scale(1);
+}
+.collections-page .collection-card-delete:hover {
+  background: var(--md-error-container, var(--danger));
+  color: var(--md-on-error-container, white);
+}
+@media (hover: none) {
+  .collections-page .collection-card-delete {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collections-page .collection-card,
+  .collections-page .collection-card-preview img,
+  .collections-page .collection-card-delete {
+    transition: none;
+  }
+}

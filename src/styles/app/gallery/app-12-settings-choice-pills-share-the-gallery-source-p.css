@@ -1,0 +1,60 @@
+/* Settings choice pills share the Gallery source-pill press/release motion. */
+.app .settings-page .theme-options button,
+.app .settings-page .quality-options button,
+.app .settings-page .cache-size-options button {
+  transform: scale(1) !important;
+  transform-origin: center;
+  border-radius: 999px !important;
+  transition: transform 420ms cubic-bezier(.2, 1.55, .35, 1),
+              border-radius 300ms cubic-bezier(.2, 1.35, .35, 1) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .settings-page .theme-options button:hover,
+.app .settings-page .quality-options button:hover,
+.app .settings-page .cache-size-options button:hover {
+  transform: scale(1) !important;
+}
+.app .settings-page .theme-options button.chosen:active,
+.app .settings-page .theme-options button:not(.chosen):active,
+.app .settings-page .quality-options button.chosen:active,
+.app .settings-page .quality-options button:not(.chosen):active,
+.app .settings-page .cache-size-options button.chosen:active,
+.app .settings-page .cache-size-options button:not(.chosen):active {
+  transform: scale(1.055) !important;
+  border-radius: 13px !important;
+  transition: transform 85ms ease-out, border-radius 100ms ease-out !important;
+}
+.app .settings-page .theme-options button.chosen,
+.app .settings-page .theme-options button.chosen:hover,
+.app .settings-page .quality-options button.chosen,
+.app .settings-page .quality-options button.chosen:hover,
+.app .settings-page .cache-size-options button.chosen,
+.app .settings-page .cache-size-options button.chosen:hover {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .settings-page .theme-options button:not(.chosen),
+.app .settings-page .theme-options button:not(.chosen):hover,
+.app .settings-page .quality-options button:not(.chosen),
+.app .settings-page .quality-options button:not(.chosen):hover,
+.app .settings-page .cache-size-options button:not(.chosen),
+.app .settings-page .cache-size-options button:not(.chosen):hover {
+  background: var(--md-surface-container, var(--surface-high)) !important;
+  color: #aaa5b2 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .settings-page .theme-options button.chosen:active *,
+.app .settings-page .quality-options button.chosen:active *,
+.app .settings-page .cache-size-options button.chosen:active * {
+  color: var(--md-on-primary, #fff) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .settings-page .theme-options button,
+  .app .settings-page .quality-options button,
+  .app .settings-page .cache-size-options button {
+    transition: none !important;
+  }
+}

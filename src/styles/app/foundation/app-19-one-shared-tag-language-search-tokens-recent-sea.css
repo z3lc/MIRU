@@ -1,0 +1,71 @@
+/* One shared tag language: search tokens, recent searches and blacklist entries. */
+.app .search-tag,
+.app .recent-search-chip,
+.app .blacklist-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 0 !important;
+  border-radius: 12px;
+  background: var(--md-secondary-container, var(--surface-high)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+  font-family: "Roboto Flex", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  box-shadow: none !important;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.app .search-tag:hover,
+.app .recent-search-chip:hover,
+.app .blacklist-tag:hover {
+  background: var(--md-secondary-container, var(--surface-high)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+  border: 0 !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.app .search-tag-name,
+.app .search-tag-remove,
+.app .blacklist-tag button,
+.app .recent-search-remove {
+  color: inherit;
+}
+.app .search-tag-name { font-size: inherit; font-weight: inherit; }
+.app .search-tag-name .miru-symbol { font-size: 13px !important; }
+.app .search-tag-remove,
+.app .blacklist-tag .search-tag-remove {
+  display: grid;
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  min-height: 17px;
+  place-items: center;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 5px;
+  background: transparent !important;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  opacity: .72;
+}
+.app .search-tag-remove:hover,
+.app .blacklist-tag .search-tag-remove:hover { background: color-mix(in srgb, currentColor 12%, transparent) !important; opacity: 1; transform: none !important; }
+.app .blacklist-tags { gap: 7px; margin-top: 14px; }
+.app .blacklist-tag { width: fit-content; overflow-wrap: anywhere; }
+.app .recent-search-item { gap: 4px; }
+.app .recent-search-chip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  text-align: left;
+}
+.app .recent-search-chip > span { opacity: .7; font-size: 13px; }
+.app .recent-search-remove { width: 20px; height: 20px; padding: 0; border-radius: 6px; }

@@ -1,0 +1,18 @@
+/* MIRU Liquid Glass — native compositor material.
+   Transparency is deliberately capped: even at maximum it keeps a readable tint.
+   Tune --glass-transparency from 0 (denser) to .48 (more transparent).
+*/
+:root {
+  --glass-transparency: .26;
+  --glass-alpha: calc(.94 - var(--glass-transparency));
+  --glass-rim: rgba(255,255,255,.16);
+  --glass-sheen: rgba(255,255,255,.075);
+}
+.app[data-theme="light"] {
+  --glass-rim: rgba(255,255,255,.72);
+  --glass-sheen: rgba(255,255,255,.38);
+}
+.app[data-theme="oled"] {
+  --glass-rim: rgba(255,255,255,.13);
+  --glass-sheen: rgba(255,255,255,.055);
+}

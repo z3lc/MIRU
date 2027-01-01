@@ -1,0 +1,4 @@
+/* Make control taps respond cleanly without taking away browser pinch zoom. */
+.app :where(button, a, input, select, textarea, summary) {
+  touch-action: manipulation;
+}

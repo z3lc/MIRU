@@ -1,0 +1,25 @@
+/* Keep inactive navigation typography neutral regardless of wallpaper-derived accent colours. */
+.app .navigation-item:not(.active),
+.app .navigation-item:not(.active) svg,
+.app .navigation-item:not(.active) small,
+.app .navigation-tab:not(.active) .navigation-tab-select,
+.app .navigation-tab:not(.active) .navigation-tab-select > svg,
+.app .navigation-tab:not(.active) .navigation-tab-copy strong,
+.app .navigation-tab:not(.active) .navigation-tab-copy small,
+.app .navigation-tab:not(.active) .navigation-tab-close {
+  color: #aaa5b2 !important;
+}
+.app .navigation-item.active,
+.app .navigation-item.active svg,
+.app .navigation-item.active small,
+.app .navigation-tab.active .navigation-tab-select,
+.app .navigation-tab.active .navigation-tab-select > svg,
+.app .navigation-tab.active .navigation-tab-copy strong,
+.app .navigation-tab.active .navigation-tab-copy small,
+.app .navigation-tab.active .navigation-tab-close {
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .navigation-item:not(.active):hover,
+.app .navigation-tab:not(.active):hover {
+  color: #aaa5b2 !important;
+}

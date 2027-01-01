@@ -1,0 +1,15 @@
+/* Global typography: Google Sans Flex throughout the interface. Keep icon and code fonts specialised. */
+:root,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: "Google Sans Flex", system-ui, sans-serif !important;
+  font-optical-sizing: auto;
+}
+.app,
+.app :where(*):not(.miru-symbol):not(code):not(pre) {
+  font-family: "Google Sans Flex", system-ui, sans-serif !important;
+  font-optical-sizing: auto;
+}

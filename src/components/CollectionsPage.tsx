@@ -10,7 +10,7 @@ const COLLECTION_PAGE_SIZE = 60;
 type Props = {
   collections: FavouriteCollection[];
   imageFor: (post: BooruPost) => string;
-  onOpenPost: (post: BooruPost | null) => void;
+  onOpenPost: (post: BooruPost, collectionPosts: BooruPost[]) => void;
   onRemoveCollection: (id: string) => void;
   onRemovePost: (id: string, post: BooruPost) => void;
   settings: Settings;
@@ -61,7 +61,7 @@ export function CollectionsPage({ collections, imageFor, onOpenPost, onRemoveCol
         openContextMenu={(event, post) => openContextMenu(event, post, active.system ? undefined : active.id)}
         openContextMenuAt={(x, y, post) => openContextMenuAt(x, y, post, active.system ? undefined : active.id)}
         collectionId={active.system ? undefined : active.id}
-        setSelected={onOpenPost}
+        setSelected={post => { if (post) onOpenPost(post, posts); }}
         toggleFavourite={toggleFavourite}
         selectedKeys={selectedKeys}
         toggleSelect={toggleSelect}

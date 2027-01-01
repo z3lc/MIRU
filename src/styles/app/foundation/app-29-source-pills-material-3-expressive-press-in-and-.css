@@ -1,0 +1,36 @@
+/* Source pills: Material 3 Expressive press-in and spring release microinteraction. */
+.app .source {
+  transform: scale(1) !important;
+  border-radius: 999px !important;
+  transform-origin: center !important;
+  transition:
+    transform 420ms cubic-bezier(.2, 1.55, .35, 1),
+    border-radius 220ms cubic-bezier(.2, .8, .2, 1),
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .source:active {
+  transform: scale(.93) !important;
+  border-radius: 18px !important;
+  background: var(--md-primary, var(--accent)) !important;
+  border-color: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  box-shadow: none !important;
+  transition:
+    transform 90ms cubic-bezier(.2, .7, .2, 1),
+    border-radius 120ms ease,
+    background-color 90ms ease,
+    color 90ms ease !important;
+}
+.app .source.active:not(:active) {
+  background: var(--md-secondary-container, var(--accent-wash)) !important;
+  color: var(--md-on-secondary-container, var(--accent-strong)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .source,
+  .app .source:active {
+    transition: none !important;
+  }
+}

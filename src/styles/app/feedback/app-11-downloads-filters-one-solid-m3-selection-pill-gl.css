@@ -1,0 +1,62 @@
+/* Downloads filters: one solid M3 selection pill glides between options. */
+.app .downloads-filters {
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  width:min(100%,520px);
+  padding:4px;
+  gap:2px;
+  overflow:visible;
+  isolation:isolate;
+  background:var(--md-surface-container,var(--surface-raised));
+}
+.app .downloads-filter-indicator {
+  position:absolute;
+  z-index:0;
+  top:4px;
+  bottom:4px;
+  left:4px;
+  width:calc((100% - 8px - 6px) / 4);
+  border-radius:999px;
+  background:var(--md-primary,var(--accent));
+  transform:translateX(calc(var(--downloads-filter-index,0) * (100% + 2px)));
+  transition:transform 360ms cubic-bezier(.2,.8,.2,1);
+  pointer-events:none;
+}
+.app .downloads-filters[data-active-index="0"] { --downloads-filter-index:0; }
+.app .downloads-filters[data-active-index="1"] { --downloads-filter-index:1; }
+.app .downloads-filters[data-active-index="2"] { --downloads-filter-index:2; }
+.app .downloads-filters[data-active-index="3"] { --downloads-filter-index:3; }
+.app .downloads-filters button,
+.app .downloads-filters button.selected,
+.app .downloads-filters button:hover {
+  position:relative;
+  z-index:1;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-width:0;
+  min-height:36px;
+  padding:0 9px;
+  border:0 !important;
+  border-radius:999px !important;
+  background:transparent !important;
+  color:var(--md-on-surface-variant,var(--muted)) !important;
+  box-shadow:none !important;
+  transform:none !important;
+  transition:color 220ms ease !important;
+}
+.app .downloads-filters button.selected,
+.app .downloads-filters button.selected *,
+.app .downloads-filters button[aria-pressed="true"] {
+  color:var(--md-on-primary,#fff) !important;
+}
+.app .downloads-filters button span {
+  background:var(--md-surface-container-highest,var(--surface-high)) !important;
+  color:inherit !important;
+  transition:background-color 220ms ease,color 220ms ease;
+}
+.app .downloads-filters button.selected span {
+  background:color-mix(in srgb,var(--md-on-primary,#fff) 18%,var(--md-primary,var(--accent))) !important;
+  color:var(--md-on-primary,#fff) !important;
+}

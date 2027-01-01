@@ -1,0 +1,26 @@
+/* M3 Expressive source toggles: persistent selected colour + transient spring press. */
+.app .source {
+  transform: scale(1) !important;
+  transform-origin: center;
+  border-radius: 999px !important;
+  transition:
+    transform 460ms cubic-bezier(.2, 1.65, .35, 1),
+    border-radius 300ms cubic-bezier(.2, 1.4, .35, 1),
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .source:active {
+  transform: scale(.94) !important;
+  border-radius: 16px !important;
+  background: var(--md-primary, var(--accent)) !important;
+  border-color: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  box-shadow: none !important;
+  transition:
+    transform 85ms ease-out,
+    border-radius 110ms ease-out,
+    background-color 90ms ease,
+    color 90ms ease !important;
+}

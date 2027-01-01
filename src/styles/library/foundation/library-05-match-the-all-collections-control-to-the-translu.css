@@ -1,0 +1,5 @@
+/* Match the All collections control to the translucent Material topbar surface. */
+.app .collections-heading > button {
+  background: color-mix(in srgb, var(--md-surface-container) 84%, transparent) !important;
+  border-color: color-mix(in srgb, var(--md-outline-variant) 42%, transparent) !important;
+}

@@ -1,0 +1,6 @@
+Material-Inspired Component Library (MICL) v10.0.0
+Copyright (c) 2025 Hermana
+Source: https://github.com/henkpb/micl
+License: MIT, reproduced in micl-MIT.txt
+
+MIRU vendors only the base stylesheet and progressindicator stylesheet from the package. The progress stylesheet is adapted to read MIRU's explicit --miru-progress-fraction custom property instead of relying on typed attr() support, for compatibility with embedded WebViews.

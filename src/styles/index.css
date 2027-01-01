@@ -1,0 +1,8 @@
+/*
+ * MIRU global stylesheet entrypoint.
+ * MICL provides the M3 Expressive progress geometry; MIRU supplies its own tokens and layout.
+ */
+@import "./vendor/micl-base.css";
+@import "./vendor/micl-progressindicator.css";
+@import "./app/index.css";
+@import "./library/index.css";

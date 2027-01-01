@@ -1,0 +1,13 @@
+/* A favourited card must be visibly red; keep the glyph still and remove the old pop animation. */
+.app .post-heart.saved {
+  color: var(--md-on-error, #fff) !important;
+  animation: none !important;
+}
+.app .post-heart.saved::before {
+  background: var(--md-error, #ba1a1a) !important;
+}
+.app .post-heart.saved > .miru-symbol {
+  color: var(--md-on-error, #fff) !important;
+  animation: none !important;
+  transform: none !important;
+}

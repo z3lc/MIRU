@@ -1,0 +1,32 @@
+/* Correct M3 source toggle: selected uses the real generated hover container colour. */
+.app .gallery-toolbar .source {
+  transform: scale(1) !important;
+  border-radius: 14px !important;
+  transform-origin: center;
+  transition: transform 480ms cubic-bezier(.2, 1.65, .35, 1), border-radius 260ms cubic-bezier(.2, 1.3, .35, 1), background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .gallery-toolbar .source:hover,
+.app .gallery-toolbar .source.active,
+.app .gallery-toolbar .source.active:hover {
+  background: var(--md-secondary-container, var(--surface-high)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .gallery-toolbar .source:active {
+  transform: scale(1.055) !important;
+  border-radius: 9px !important;
+  transition: transform 90ms ease-out, border-radius 100ms ease-out !important;
+}
+.app .gallery-toolbar .source.active:active,
+.app .gallery-toolbar .source:not(.active):active {
+  background: var(--md-secondary-container, var(--surface-high)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .gallery-toolbar .source,
+  .app .gallery-toolbar .source:active {
+    transition: none !important;
+  }
+}

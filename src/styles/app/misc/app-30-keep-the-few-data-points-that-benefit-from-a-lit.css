@@ -1,0 +1,6 @@
+/* Keep the few data points that benefit from a little extra emphasis. */
+.app .downloads-overview strong,
+.app .about-detail-card strong,
+.app .update-version-card strong {
+  font-weight: 600 !important;
+}

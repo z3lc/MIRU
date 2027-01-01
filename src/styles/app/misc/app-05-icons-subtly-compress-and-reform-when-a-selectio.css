@@ -1,0 +1,21 @@
+/* Icons subtly compress and reform when a selection changes. */
+.navigation-item .miru-symbol,
+.navigation-add-tab .miru-symbol,
+.navigation-tab .miru-symbol,
+.settings-sidebar > button .miru-symbol,
+.source .miru-symbol,
+.gallery-sort-trigger .miru-symbol {
+  transform-origin: center;
+  transition: transform 280ms var(--motion-settle), color 160ms ease;
+}
+.navigation-item.active .miru-symbol,
+.navigation-tab.active .miru-symbol,
+.source.active .miru-symbol {
+  animation: miru-icon-warp var(--motion-state) var(--motion-settle) both;
+}
+@keyframes miru-icon-warp {
+  0% { transform: scale(.84) rotate(-7deg); }
+  48% { transform: scale(1.13) rotate(3deg); }
+  72% { transform: scale(.97) rotate(-1deg); }
+  100% { transform: scale(1) rotate(0); }
+}

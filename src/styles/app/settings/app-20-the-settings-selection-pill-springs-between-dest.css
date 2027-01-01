@@ -1,0 +1,17 @@
+/* The settings selection pill springs between destinations instead of easing linearly. */
+.app .settings-page .settings-nav-indicator {
+  transition:
+    transform 436ms var(--md-motion-spring-default-spatial),
+    width 436ms var(--md-motion-spring-default-spatial),
+    height 180ms ease,
+    opacity 100ms ease !important;
+}
+@media (max-width: 760px) {
+  .app .settings-page .settings-sidebar .settings-nav-indicator {
+    transition:
+      transform 436ms var(--md-motion-spring-default-spatial),
+      width 436ms var(--md-motion-spring-default-spatial),
+      height 180ms ease,
+      opacity 100ms ease !important;
+  }
+}

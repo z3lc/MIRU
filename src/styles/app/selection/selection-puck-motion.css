@@ -1,0 +1,71 @@
+/* Selection puck: quiet hover lift, tactile press-in, and a springy return. */
+.app .selection-stack-trigger .selection-stack-shape {
+  transform: scale(1);
+  transform-origin: center;
+  transition: transform 240ms var(--md-motion-spring-default-spatial, var(--ease-spring)), filter 180ms ease;
+  will-change: transform;
+}
+
+.app .selection-stack-trigger:hover .selection-stack-shape {
+  transform: scale(1.015);
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.22));
+}
+
+.app .selection-stack-trigger:active .selection-stack-shape {
+  transform: scale(.965);
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.2));
+  transition-duration: 130ms;
+}
+
+.app .selection-stack-trigger .selection-stack-count {
+  transition: transform 240ms var(--md-motion-spring-default-spatial, var(--ease-spring));
+}
+
+.app .selection-stack-trigger:active .selection-stack-count {
+  transform: scale(.985);
+}
+
+.app .selection-stack-trigger .selection-stack-count {
+  animation: selection-count-arrive 260ms var(--md-motion-spring-default-spatial, var(--ease-spring)) both;
+}
+
+@keyframes selection-count-arrive {
+  from { opacity: .9; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.app .selection-stack.stack-departing { pointer-events:none; }
+.app .selection-stack.stack-departing .selection-stack-trigger {
+  animation: selection-puck-depart 360ms cubic-bezier(.4,0,.8,.35) both;
+  transform-origin: center;
+}
+.app .selection-stack.stack-departing .selection-stack-count {
+  animation: selection-count-depart 210ms ease-in both;
+}
+@keyframes selection-puck-depart {
+  0% { opacity:1; transform:scale(1) rotate(0deg); filter:blur(0); }
+  28% { opacity:1; transform:scale(1.08,.92) rotate(-5deg); filter:blur(0); }
+  100% { opacity:0; transform:scale(.12) rotate(32deg); filter:blur(5px); }
+}
+@keyframes selection-count-depart {
+  to { opacity:0; transform:scale(.5); }
+}
+
+.app .selection-stack.stack-arriving .selection-stack-shape {
+  animation: selection-puck-receive 480ms cubic-bezier(.18,.72,.22,1) both;
+}
+@keyframes selection-puck-receive {
+  0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,210,130,0)); }
+  34% { transform: scale(1.13,.91); filter: drop-shadow(0 0 13px rgba(255,210,130,.85)); }
+  68% { transform: scale(.96,1.06); filter: drop-shadow(0 0 8px rgba(255,210,130,.55)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,210,130,0)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .selection-stack-trigger .selection-stack-shape,
+  .app .selection-stack-trigger .selection-stack-count,
+  .app .selection-stack.stack-departing .selection-stack-trigger {
+    animation: none !important;
+    transition: none !important;
+  }
+}

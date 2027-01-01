@@ -1,0 +1,19 @@
+/* A selected source keeps the exact colour it acquired during the press. */
+.app .source.active,
+.app .source.active:hover,
+.app .source.active:focus-visible {
+  background: var(--md-primary, var(--accent)) !important;
+  border-color: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  box-shadow: none !important;
+}
+.app .source.active:active {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .source,
+  .app .source:active {
+    transition: none !important;
+  }
+}

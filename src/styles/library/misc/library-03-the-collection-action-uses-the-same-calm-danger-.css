@@ -1,0 +1,41 @@
+/* The collection action uses the same calm danger-row treatment as Hide this post,
+   with the purple SoftBurst rotating behind its stationary remove glyph. */
+.app .context-menu .context-remove-collection,
+.app .context-menu .context-remove-collection:hover {
+  background: transparent !important;
+  color: inherit !important;
+}
+.app .context-menu .context-remove-collection > .context-remove-cookie {
+  position: relative;
+  display: grid;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  isolation: isolate;
+}
+.app .context-menu .context-remove-collection .context-remove-cookie > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--md-primary, #6750A4);
+  animation: miru-softburst-turn 26s linear infinite;
+  pointer-events: none;
+}
+.app .context-menu .context-remove-collection .context-remove-cookie > .miru-symbol {
+  position: relative;
+  z-index: 1;
+  color: var(--md-on-primary, #fff);
+  font-size: 15px;
+  line-height: 1;
+  font-variation-settings: "FILL" 1, "wght" 650, "opsz" 20;
+}
+.app .context-menu .context-remove-collection:hover .context-remove-cookie > svg {
+  animation-duration: 26s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .context-menu .context-remove-collection .context-remove-cookie > svg {
+    animation: none !important;
+  }
+}

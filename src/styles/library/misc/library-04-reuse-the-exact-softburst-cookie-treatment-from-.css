@@ -1,0 +1,25 @@
+/* Reuse the exact SoftBurst cookie treatment from Add to favourites. */
+.app .context-menu .context-remove-collection > .miru-symbol {
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  font-size: 16px;
+  color: var(--md-on-primary-container, var(--md-primary, var(--accent))) !important;
+}
+.app .context-menu .context-remove-collection > .miru-symbol::before {
+  background: var(--md-primary-container, var(--surface-hover)) !important;
+  animation: miru-cookie-turn 32s linear infinite !important;
+}
+.app .context-menu .context-remove-collection:hover > .miru-symbol,
+.app .context-menu .context-remove-collection:active > .miru-symbol {
+  color: var(--md-on-primary-container, var(--md-primary, var(--accent))) !important;
+}
+.app .context-menu .context-remove-collection:hover > .miru-symbol::before,
+.app .context-menu .context-remove-collection:active > .miru-symbol::before {
+  background: var(--md-primary-container, var(--surface-hover)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .context-menu .context-remove-collection > .miru-symbol::before {
+    animation: none !important;
+  }
+}

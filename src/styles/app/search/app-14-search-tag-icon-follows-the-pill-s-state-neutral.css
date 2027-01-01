@@ -1,0 +1,24 @@
+/* Search-tag icon follows the pill's state: neutral at rest, white on hover. */
+.app .search.tag-search .search-tag .search-tag-name > .miru-symbol {
+  color: var(--md-on-surface-variant, #c4bfca) !important;
+}
+.app .search.tag-search .search-tag:hover .search-tag-name > .miru-symbol,
+.app .search.tag-search .search-tag .search-tag-name:hover > .miru-symbol {
+  color: var(--md-on-primary, #fff) !important;
+}
+
+
+.developer-toast-test-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.developer-toast-test-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.developer-toast-test-actions .miru-symbol { font-size: 17px; }

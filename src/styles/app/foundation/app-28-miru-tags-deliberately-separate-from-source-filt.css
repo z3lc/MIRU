@@ -1,0 +1,110 @@
+/* MIRU tags: deliberately separate from source filters and generic Material chips.
+   Flat filled pills, restrained grey labels, and a hard generated-colour state. */
+.app .search-tag,
+.app .blacklisted-tag,
+.app .blacklist-tag,
+.app .recommendation-tag,
+.app .viewer-tags button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 6px 11px;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: #aaa5b2 !important;
+  font-family: "Google Sans Flex", "Roboto Flex", sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transform: none !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+.app .search-tag:hover,
+.app .blacklisted-tag:hover,
+.app .blacklist-tag:hover,
+.app .recommendation-tag:hover,
+.app .viewer-tags button:hover {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.app .search-tag *,
+.app .blacklisted-tag *,
+.app .blacklist-tag *,
+.app .recommendation-tag *,
+.app .viewer-tags button * {
+  color: inherit !important;
+  font-family: inherit !important;
+}
+
+.app .search-tag-remove,
+.app .blacklist-tag .search-tag-remove {
+  display: inline-grid;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0 -5px 0 1px;
+  padding: 0;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(0, 0, 0, .12) !important;
+  color: inherit !important;
+  font-family: "Google Sans Flex", "Roboto Flex", sans-serif !important;
+  font-size: 13px !important;
+  opacity: .9;
+}
+.app .search-tag-remove:hover,
+.app .blacklist-tag .search-tag-remove:hover {
+  background: rgba(0, 0, 0, .24) !important;
+  color: inherit !important;
+  opacity: 1;
+}
+
+.app .search-history .recent-search-chip {
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: #aaa5b2 !important;
+  font-family: "Google Sans Flex", "Roboto Flex", sans-serif !important;
+  font-weight: 550 !important;
+}
+.app .search-history .recent-search-chip:hover {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+
+.app .search.tag-search .tag-suggestion {
+  border-radius: 12px !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: #aaa5b2 !important;
+  font-family: "Google Sans Flex", "Roboto Flex", sans-serif !important;
+}
+.app .search.tag-search .tag-suggestion:hover,
+.app .search.tag-search .tag-suggestion.active {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .search.tag-search .tag-suggestion:hover *,
+.app .search.tag-search .tag-suggestion.active * {
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .search.tag-search .tag-suggestion-icon {
+  border-radius: 9px !important;
+  background: rgba(0, 0, 0, .12) !important;
+  color: inherit !important;
+}
+.app .search.tag-search .tag-suggestion-icon .miru-symbol {
+  color: inherit !important;
+}

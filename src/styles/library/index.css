@@ -1,0 +1,40 @@
+/*
+ * Ordered stylesheet sections. Import order is intentional.
+ * Later sections may refine earlier rules; do not alphabetise.
+ */
+@import "./gallery/library-01-library-tools-and-discreet-gallery-selection-con.css";
+@import "./misc/library-01-collections.css";
+@import "./gallery/library-02-collections-reuse-the-exact-gallery-cards-and-pa.css";
+@import "./menus/library-01-compact-context-menu-that-remains-usable-on-narr.css";
+@import "./foundation/library-01-favourite-tags-are-the-same-material-search-chip.css";
+@import "./viewer/library-01-keep-the-fullscreen-favourite-action-still-inclu.css";
+@import "./foundation/library-02-outlined-material-field-treatment-for-the-main-t.css";
+@import "./controls/library-01-softburst-selection-controls-and-the-matching-sl.css";
+@import "./misc/library-02-collection-removal-deliberately-mirrors-the-quie.css";
+@import "./misc/library-03-the-collection-action-uses-the-same-calm-danger-.css";
+@import "./menus/library-02-match-the-gallery-favourite-s-container-colour-a.css";
+@import "./misc/library-04-reuse-the-exact-softburst-cookie-treatment-from-.css";
+@import "./misc/library-05-collection-removal-keeps-the-favourite-softburst.css";
+@import "./misc/library-06-keep-the-two-collection-destructive-actions-typo.css";
+@import "./gallery/library-03-gallery-card-actions-matching-neutral-grey-cooki.css";
+@import "./gallery/library-04-a-favourited-card-must-be-visibly-red-keep-the-g.css";
+@import "./misc/library-07-favourite-state-colours-the-heart-glyph-only-nev.css";
+@import "./controls/library-02-restore-the-selection-control-to-its-original-cl.css";
+@import "./controls/library-03-match-the-favourite-control-s-softburst-silhouet.css";
+@import "./menus/library-03-context-menu-scales-with-compact-viewports-inste.css";
+@import "./menus/library-04-context-menu-hierarchy-clear-groups-quieter-icon.css";
+@import "./gallery/library-05-gallery-cards-one-calm-metadata-chip-and-a-singl.css";
+@import "./foundation/library-03-material-3-expressive-card-controls-restore-soft.css";
+@import "./gallery/library-06-card-action-correction-neutral-m3-grey-surfaces-.css";
+@import "./misc/library-08-keep-the-favourite-glyph-crisp-and-clearly-visib.css";
+@import "./gallery/library-07-simplified-gallery-cards-one-always-visible-favo.css";
+@import "./gallery/library-08-keep-the-booru-source-label-visible-on-every-gal.css";
+@import "./gallery/library-09-match-the-booru-source-chip-to-the-typography-an.css";
+@import "./foundation/library-04-favourite-state-use-the-wallpaper-derived-materi.css";
+@import "./foundation/library-05-match-the-all-collections-control-to-the-translu.css";
+@import "./foundation/library-06-favourite-tag-entry-uses-miru-s-shared-material-.css";
+@import "./navigation/library-01-keep-viewer-navigation-and-post-actions-inside-o.css";
+@import "./navigation/library-02-previous-next-are-functional-navigation-controls.css";
+@import "./responsive/library-01-keep-touch-device-text-fields-above-safari-s-aut.css";
+@import "./controls/library-04-make-control-taps-respond-cleanly-without-taking.css";
+@import "./misc/library-09-keep-backup-actions-visually-balanced-and-centre.css";

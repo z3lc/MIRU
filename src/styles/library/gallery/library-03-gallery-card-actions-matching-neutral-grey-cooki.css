@@ -1,0 +1,39 @@
+/* Gallery card actions: matching neutral-grey cookies, rotating burst only. */
+.app .post-heart,
+.app .post-select {
+  color: var(--md-on-surface-variant, #d0ccd4) !important;
+}
+.app .post-heart::before {
+  background: var(--md-surface-container-highest, #625e66) !important;
+  animation: miru-softburst-turn 30s linear infinite !important;
+}
+.app .post-heart.saved::before {
+  background: var(--md-surface-container-highest, #625e66) !important;
+}
+.app .post-heart > .miru-symbol {
+  color: var(--md-on-surface-variant, #d0ccd4) !important;
+  animation: none !important;
+  transform: none !important;
+}
+.app .post-select svg {
+  fill: var(--md-surface-container-highest, #625e66) !important;
+  animation: miru-softburst-turn 30s linear infinite !important;
+  transform-origin: center;
+}
+.app .post-select > .miru-symbol,
+.app .post-select:not(.selected) > .miru-symbol,
+.app .post-select.selected > .miru-symbol {
+  color: var(--md-on-surface-variant, #d0ccd4) !important;
+  animation: none !important;
+  transform: none !important;
+}
+.app .post-heart:hover,
+.app .post-select:hover {
+  color: var(--md-on-surface-variant, #d0ccd4) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .post-heart::before,
+  .app .post-select svg {
+    animation: none !important;
+  }
+}

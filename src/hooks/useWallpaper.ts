@@ -75,7 +75,10 @@ export function useWallpaper(settings: Settings, warpInitialised: boolean, warpC
   latestSettings.current = settings;
 
   const showWallpaper = useCallback((url: string, automaticPost: BooruPost | null = null) => {
-    const displayUrl = automaticPost ? displayMediaUrl(url, automaticPost.source) : url;
+    // Keep allowlisted remote backgrounds on MIRU's same-origin media proxy even
+    // after an automatic wallpaper is pinned as a manual background. The proxy
+    // supplies the CORS header required by Material You's canvas colour sampler.
+    const displayUrl = displayMediaUrl(url, automaticPost?.source);
     const sequence = ++showSequence.current;
     const layer = activeRef.current === "a" ? "b" : "a";
     const image = new Image();

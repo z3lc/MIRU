@@ -1,0 +1,9 @@
+/* Keep touch-device text fields above Safari's automatic focus-zoom threshold.
+   This is responsive input sizing, not an iOS-only viewport restriction. */
+@media (pointer: coarse) {
+  .app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not(.pin-gate-input):focus,
+  .app textarea:focus,
+  .app select:focus {
+    font-size: 16px !important;
+  }
+}

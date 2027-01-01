@@ -1,0 +1,17 @@
+/* Toasts are passive status surfaces: hover must not interrupt/restart their entrance animation. */
+.app .download-toast:hover,
+.app .system-toast:hover {
+  border-color: var(--line) !important;
+  background: var(--surface-glass-strong, var(--surface-raised)) !important;
+  transform: none !important;
+  filter: none !important;
+  box-shadow: var(--shadow-float) !important;
+}
+.app .system-toast,
+.app .system-toast:hover {
+  transition: none !important;
+}
+.app .system-toast .download-toast-action:hover {
+  background: transparent !important;
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+}

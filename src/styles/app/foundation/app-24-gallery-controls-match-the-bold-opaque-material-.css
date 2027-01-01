@@ -1,0 +1,60 @@
+/* Gallery controls: match the bold, opaque Material selection language used in Settings. */
+.app .source {
+  border: 0 !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-primary, var(--accent)) !important;
+  box-shadow: none !important;
+  transition: border-radius 220ms cubic-bezier(.2,.75,.25,1), background-color 180ms ease, color 180ms ease !important;
+}
+.app .source:hover:not(.active) {
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-primary, var(--accent)) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.app .source.active,
+.app .source.active:hover {
+  border-radius: 999px !important;
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.app .gallery-sort-trigger,
+.app .gallery-sort-trigger:hover,
+.app .gallery-sort-trigger[aria-expanded="true"] {
+  border: 0 !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-primary, var(--accent)) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.app .gallery-sort-trigger > .miru-symbol,
+.app .gallery-sort-chevron {
+  color: var(--md-primary, var(--accent)) !important;
+}
+.app .gallery-sort-menu {
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  box-shadow: none !important;
+}
+.app .gallery-sort-indicator {
+  border-radius: 999px !important;
+  background: var(--md-primary, var(--accent)) !important;
+}
+.app .gallery-sort-menu button,
+.app .gallery-sort-menu button:hover {
+  background: transparent !important;
+  color: var(--md-primary, var(--accent)) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.app .gallery-sort-menu button.selected,
+.app .gallery-sort-menu button.selected:hover {
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .gallery-sort-menu button.selected > .miru-symbol,
+.app .gallery-sort-menu .gallery-sort-check {
+  color: inherit !important;
+}

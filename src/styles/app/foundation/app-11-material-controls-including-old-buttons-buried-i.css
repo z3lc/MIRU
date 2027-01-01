@@ -1,0 +1,73 @@
+/* Material controls, including old buttons buried in settings. */
+.settings-card input:not([type="checkbox"]):not([type="range"]),
+.settings-card select, .settings-card textarea,
+.source-config input, .source-config select,
+.wallpaper-url-input, .miru-server-input, .blacklist-input, .pin-entry-input {
+  min-height: 46px;
+  padding: 11px 14px;
+  border: 1px solid var(--md-outline, var(--line-strong));
+  border-radius: 14px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface, var(--ink));
+  font-size: 14px;
+}
+.settings-card label, .source-config-fields label, .wallpaper-label {
+  color: var(--md-on-surface-variant, var(--ink-soft));
+}
+.settings-card button, .source-config-actions button, .source-actions button,
+.theme-options button, .quality-options button, .cache-size-options button {
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 14px;
+  background: var(--md-surface-container-high, var(--surface-high));
+  color: var(--md-on-surface, var(--ink));
+  font-size: 14px;
+  font-weight: 560;
+}
+.settings-card button:hover, .source-config-actions button:hover,
+.source-actions button:hover {
+  border-color: var(--md-primary, var(--accent));
+  background: var(--md-secondary-container, var(--surface-pressed));
+  color: var(--md-on-secondary-container, var(--ink));
+}
+.settings-card button.primary-button, .settings-card .primary-button,
+.primary-button {
+  border: 0 !important;
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+.settings-card button.secondary-button, .settings-card .secondary-button,
+.secondary-button {
+  border: 1px solid var(--md-outline, var(--line-strong)) !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-on-surface, var(--ink)) !important;
+}
+.theme-options button.chosen, .quality-options button.chosen,
+.cache-size-options button.chosen, .settings-sidebar > button.selected {
+  border-color: transparent;
+  background: var(--md-secondary-container, var(--accent-wash));
+  color: var(--md-on-secondary-container, var(--accent-strong));
+}
+.miru-switch { width: 52px; height: 32px; }
+.miru-switch span {
+  width: 52px; height: 32px;
+  border: 2px solid var(--md-outline, var(--line-strong));
+  border-radius: 999px;
+  background: var(--md-surface-container-highest, var(--surface-high));
+}
+.miru-switch span::after {
+  top: 5px; left: 5px; width: 18px; height: 18px;
+  background: var(--md-outline, var(--muted));
+}
+.miru-switch input:checked + span {
+  border-color: var(--md-primary, var(--accent));
+  background: var(--md-primary, var(--accent));
+}
+.miru-switch input:checked + span::after {
+  width: 24px; height: 24px; top: 2px; left: 2px;
+  transform: translateX(20px);
+  background: var(--md-on-primary, #fff);
+}
+.theme-swatch { border-radius: 50%; }
+.wallpaper-preview { border-color: var(--md-outline-variant, var(--line)); border-radius: 22px; }

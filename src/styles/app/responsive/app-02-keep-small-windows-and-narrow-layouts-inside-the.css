@@ -1,0 +1,21 @@
+/* Keep small windows and narrow layouts inside their bounds. */
+.settings-page,
+.settings-main,
+.settings-card,
+.pin-setup-panel,
+.warning-panel { min-width: 0; box-sizing: border-box; }
+.settings-card-heading > div { min-width: 0; }
+.settings-card-heading p,
+.security-note,
+.pin-setup-intro { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .settings-sidebar > button:hover { transform: translateY(-1px); }
+  .settings-page-heading { margin-bottom: 12px; }
+  .pin-setup-panel { padding: 19px; }
+}
+@media (max-width: 390px) {
+  .pin-dots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: min(100%, 210px); }
+  .pin-dot { width: 100%; height: 48px; }
+  .security-pin-actions { align-items: stretch; }
+  .security-pin-actions button { flex: 1 1 auto; }
+}

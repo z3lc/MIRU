@@ -1,0 +1,25 @@
+/* Gallery source chips: flat when idle, smoothly pill-shaped when selected. */
+.app .source,
+.app .source.active {
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 14px;
+  transition:
+    border-radius 260ms cubic-bezier(.2,.75,.25,1),
+    background-color 180ms ease,
+    color 180ms ease !important;
+}
+.app .source {
+  background: transparent;
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .source:hover:not(.active) {
+  background: var(--md-surface-container, var(--surface-high));
+  color: var(--md-on-surface, var(--ink));
+}
+.app .source.active {
+  border-radius: 999px;
+  background: var(--md-secondary-container, var(--accent-wash));
+  color: var(--md-on-secondary-container, var(--accent-strong));
+}
+.app .source:active { transform: none !important; }

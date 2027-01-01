@@ -1,0 +1,25 @@
+/* Mobile settings navigation has one animated selection surface: the travelling pill.
+   Keep the tab buttons transparent so their own selected-state transition cannot
+   animate underneath it. */
+@media (max-width: 760px) {
+  .app .settings-page .settings-sidebar .settings-nav-indicator {
+    z-index: 0 !important;
+    transition:
+      transform 436ms var(--md-motion-spring-default-spatial),
+      width 436ms var(--md-motion-spring-default-spatial) !important;
+  }
+  .app .settings-page .settings-sidebar > button,
+  .app .settings-page .settings-sidebar > button:hover,
+  .app .settings-page .settings-sidebar > button:active,
+  .app .settings-page .settings-sidebar > button.selected,
+  .app .settings-page .settings-sidebar > button.selected:hover,
+  .app .settings-page .settings-sidebar > button.selected:active {
+    position: relative !important;
+    z-index: 1 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: color 180ms ease !important;
+  }
+}

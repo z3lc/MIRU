@@ -1,0 +1,33 @@
+/* Gallery, menus and viewer inherit Material roles rather than old purple literals. */
+.source.active, .tag-suggestion.active, .tag-suggestion:hover {
+  background: var(--md-secondary-container, var(--accent-wash));
+  color: var(--md-on-secondary-container, var(--accent-strong));
+  border-color: var(--md-outline-variant, var(--line));
+}
+.post:hover { border-color: var(--md-outline, var(--line-strong)); }
+.post-heart, .post-badge, .post-source {
+  border-color: var(--md-outline-variant, var(--line));
+}
+.context-menu button, .automatic-wallpaper-menu button {
+  color: var(--md-on-surface, var(--ink));
+  font-size: 14px;
+}
+.viewer-heading h2, .viewer-section-heading h3,
+.viewer-metadata-grid strong { color: var(--md-on-surface, var(--ink)); }
+.viewer-description, .viewer-heading > div > span,
+.viewer-section-heading > span, .viewer-metadata-grid > div > span {
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.viewer-original-link, .viewer-metadata-link, .viewer-follow-artist {
+  color: var(--md-primary, var(--accent));
+}
+.download-toast-info, .download-toast-info strong, .download-toast-action {
+  color: var(--md-on-surface, var(--ink));
+}
+:focus-visible { outline-color: var(--md-primary, var(--accent)); }
+
+@media (max-width: 760px) {
+  .settings-page { gap: 16px; }
+  .settings-sidebar > button { min-height: 42px; font-size: 13px; }
+  .settings-card { padding: 18px; }
+}

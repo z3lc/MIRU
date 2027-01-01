@@ -1,0 +1,29 @@
+/* Search tokens: visible neutral pill at rest, generated primary pill on hover. */
+.app .search-tag {
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  color: var(--md-on-surface-variant, #c4bfca) !important;
+}
+.app .search-tag .search-tag-name {
+  background: transparent !important;
+  color: var(--md-on-surface-variant, #c4bfca) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+.app .search-tag .search-tag-remove {
+  background: color-mix(in srgb, var(--md-on-surface-variant, #c4bfca) 12%, transparent) !important;
+  color: var(--md-on-surface-variant, #c4bfca) !important;
+}
+.app .search-tag:hover {
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .search-tag:hover .search-tag-name,
+.app .search-tag:hover .search-tag-name *,
+.app .search-tag:hover .search-tag-remove {
+  background: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  opacity: 1 !important;
+  filter: none !important;
+}

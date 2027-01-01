@@ -1,0 +1,11 @@
+/* Match the booru source chip to the typography and neutral surface of the quality badge. */
+.app .post .post-source {
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  color: var(--md-on-surface-variant, var(--muted)) !important;
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  font-variation-settings: "wght" 650, "wdth" 92, "opsz" 10 !important;
+  line-height: 1 !important;
+  letter-spacing: .015em !important;
+}

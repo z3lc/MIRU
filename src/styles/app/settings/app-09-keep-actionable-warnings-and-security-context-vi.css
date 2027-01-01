@@ -1,0 +1,19 @@
+/* Keep actionable warnings and security context visible while trimming helper copy. */
+.settings-card > p:not(.content-warning):not(.photoprism-message):not(.security-error):not(.security-note):not(.miru-server-error):not(.miru-server-muted):not(.miru-server-footnote):not(.steam-workshop-message) {
+  display: none !important;
+}
+.settings-card > p.content-warning,
+.settings-card > p.photoprism-message,
+.settings-card > p.security-error,
+.settings-card > p.security-note,
+.settings-card > p.miru-server-error,
+.settings-card > p.miru-server-muted,
+.settings-card > p.miru-server-footnote,
+.settings-card > p.steam-workshop-message {
+  display: block !important;
+}
+.source-description,
+.provider-group-heading p,
+.developer-settings-heading p {
+  display: none !important;
+}

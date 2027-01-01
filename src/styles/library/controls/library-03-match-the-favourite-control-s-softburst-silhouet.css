@@ -1,0 +1,42 @@
+/* Match the favourite control's SoftBurst silhouette and 32px footprint, without backdrop blur. */
+.app .post-select {
+  width: 32px !important;
+  height: 32px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+}
+.app .post-select > svg {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  fill: var(--md-surface-container-highest, var(--surface-high)) !important;
+  animation: miru-softburst-turn 30s linear infinite !important;
+  transform-origin: center;
+  filter: none !important;
+}
+.app .post-select > .miru-symbol,
+.app .post-select:not(.selected) > .miru-symbol,
+.app .post-select.selected > .miru-symbol {
+  position: relative !important;
+  z-index: 1 !important;
+  font-size: 16px !important;
+  color: var(--md-on-surface-variant, #d0ccd4) !important;
+  font-variation-settings: 'FILL' 1, 'wght' 700, 'GRAD' 0, 'opsz' 20 !important;
+  filter: none !important;
+  text-shadow: none !important;
+  animation: none !important;
+  transform: none !important;
+}
+.app .post-select.selected {
+  background: transparent !important;
+  border: 0 !important;
+}
+.app .post-select.selected > svg {
+  fill: var(--md-surface-container-highest, var(--surface-high)) !important;
+}

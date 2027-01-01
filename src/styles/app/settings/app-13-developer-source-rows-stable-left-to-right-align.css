@@ -1,0 +1,29 @@
+/* Developer source rows: stable left-to-right alignment and readable type */
+.developer-import-source {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center !important;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 15px 16px;
+  text-align: left;
+}
+.developer-import-source input[type="checkbox"] {
+  position: static !important;
+  display: block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  align-self: center;
+  margin: 0 !important;
+  transform: none !important;
+}
+.developer-import-source-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+.developer-import-source-copy strong { font-size: 13px; line-height: 1.35; }
+.developer-import-source-copy small { font-size: 11px; line-height: 1.45; }
+.developer-import-source-copy code { display: block; margin-top: 2px; font-size: 10px; }
+.developer-import-source-count { flex: 0 0 auto; margin-left: auto; text-align: right; }

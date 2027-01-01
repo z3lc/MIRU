@@ -1,0 +1,17 @@
+/* Backspace lets the removed shape shrink and dissolve instead of vanishing. */
+.pin-gate-glyph.is-exiting {
+  flex-basis: 18px;
+  width: 18px;
+  animation: pin-glyph-backspace 160ms cubic-bezier(.4, 0, 1, 1) forwards;
+  pointer-events: none;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+@keyframes pin-glyph-backspace {
+  0% { opacity: 1; transform: scale(1) rotate(0); }
+  45% { opacity: .7; transform: scale(.82) rotate(-5deg); }
+  100% { opacity: 0; flex-basis: 0; width: 0; margin-right: -5px; transform: scale(.45) rotate(-14deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-gate-glyph.is-exiting { animation: none; opacity: 0; }
+}

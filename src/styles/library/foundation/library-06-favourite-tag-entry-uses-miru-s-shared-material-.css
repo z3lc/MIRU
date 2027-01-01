@@ -1,0 +1,41 @@
+/* Favourite-tag entry uses MIRU's shared Material filled field. */
+.app .search-favourite-tag-add {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.app .search-favourite-tag-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.app .search-favourite-tag-add > button[type="submit"] {
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 56px;
+  border-radius: 4px;
+  background: var(--md-secondary-container, var(--surface-high));
+  color: var(--md-on-secondary-container, var(--ink));
+}
+.app .search-favourite-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.app .search-favourite-tags > .search-tag {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.app .search-favourite-tags > .search-tag > .search-tag-name {
+  min-height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}

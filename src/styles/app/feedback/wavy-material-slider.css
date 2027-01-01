@@ -1,0 +1,119 @@
+/*
+ * MIRU integration for MICL's Material 3 Expressive progress indicator.
+ * The waveform itself is supplied by the MIT-licensed MICL stylesheet.
+ */
+.app .miru-wavy-rail {
+  --md-comp-progress-indicator-active-indicator-color: var(--md-primary, var(--accent));
+  --md-comp-progress-indicator-stop-indicator-color: var(--md-primary, var(--accent));
+  --md-comp-progress-indicator-track-color: color-mix(in srgb, var(--md-on-surface-variant, var(--muted)) 22%, transparent);
+  --md-comp-progress-indicator-linear-track-thickness: 4px;
+  --md-comp-progress-indicator-linear-active-indicator-thickness: 4px;
+  --md-comp-progress-indicator-linear-active-indicator-wave-amplitude: 3px;
+  --md-comp-progress-indicator-linear-active-indicator-wave-wavelength: 40px;
+  --md-comp-progress-indicator-linear-track-active-indicator-space: 4px;
+  --md-comp-progress-indicator-linear-stop-indicator-size: 4px;
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 48px;
+  block-size: 10px;
+  overflow: visible;
+  color: var(--md-primary, var(--accent));
+}
+
+.app .miru-wavy-rail.complete {
+  --md-comp-progress-indicator-active-indicator-color: var(--md-tertiary, var(--mint));
+  --md-comp-progress-indicator-stop-indicator-color: var(--md-tertiary, var(--mint));
+}
+
+.app .miru-wavy-rail.failed {
+  --md-comp-progress-indicator-active-indicator-color: var(--md-error, var(--danger));
+  --md-comp-progress-indicator-stop-indicator-color: var(--md-error, var(--danger));
+}
+
+.app .miru-wavy-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  block-size: 40px;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app .miru-wavy-slider .miru-wavy-rail {
+  block-size: 24px;
+  overflow: visible;
+  /* Interactive controls must follow the pointer immediately. */
+  transition: none !important;
+}
+
+.app .miru-wavy-slider-thumb {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 50%;
+  inset-inline-start: var(--miru-slider-value, 0%);
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid var(--md-surface, var(--surface));
+  border-radius: 50%;
+  background: var(--md-primary, var(--accent));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 22%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.app .miru-wavy-slider > input[type="range"] {
+  position: absolute !important;
+  z-index: 2;
+  inset: 0;
+  inline-size: 100% !important;
+  block-size: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.app .miru-wavy-slider:focus-within .miru-wavy-slider-thumb {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--md-primary, var(--accent)) 18%, transparent);
+}
+
+.app .miru-wavy-slider > input[type="range"]:disabled {
+  cursor: not-allowed;
+}
+
+.app .miru-wavy-slider:has(> input[type="range"]:disabled) .miru-wavy-rail {
+  opacity: .45;
+}
+
+.app .downloads-progress.miru-wavy-rail {
+  block-size: 10px;
+  min-block-size: 10px;
+  margin: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .miru-wavy-rail,
+  .app .miru-wavy-rail * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Download notification bars use the same M3E wave as the Downloads page. */
+.app .download-toast-progress.miru-wavy-rail {
+  block-size: 10px !important;
+  min-block-size: 10px;
+  margin: 2px 0 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent !important;
+}

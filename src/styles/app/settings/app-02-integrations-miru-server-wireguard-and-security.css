@@ -1,0 +1,46 @@
+/* Integrations, MIRU Server, WireGuard and security */
+.integration-heading { margin-bottom: 12px; }
+.miru-server-settings { display: grid; gap: 12px; }
+.miru-server-card, .wg-card, .security-pin-card, .pin-setup-panel {
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-glass);
+}
+.miru-server-label, .wallpaper-label { color: var(--ink-soft); }
+.miru-server-input { margin-top: 6px; }
+.miru-server-actions, .wg-primary-actions, .wg-tools-row, .wg-verify-row, .security-pin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.miru-server-primary, .wg-button.primary { background: linear-gradient(135deg, #8965c0, #68469d); color: #fff; }
+.miru-server-danger, .wg-button.danger { color: var(--danger); }
+.miru-server-muted, .miru-server-footnote, .wg-connection-meta { color: var(--muted); font-size: 10px; line-height: 1.5; }
+.miru-server-status, .wg-status-pill { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-soft); font-size: 10px; }
+.status-dot, .wg-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--quiet); }
+.status-dot.online, .wg-status-dot.connected { background: #75d6a1; box-shadow: 0 0 0 3px rgba(117,214,161,.12); }
+.miru-server-code-row, .wg-config-summary { padding: 10px; border: 1px solid var(--line-soft); border-radius: 10px; background: rgba(0,0,0,.15); }
+.miru-server-divider, .wg-details { border-top: 1px solid var(--line-soft); }
+.miru-server-error, .security-error { color: var(--danger); font-size: 11px; }
+.wg-heading { display: flex; align-items: center; gap: 12px; }
+.wg-heading-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: var(--accent-wash); color: var(--accent); }
+.wg-heading-copy h2 { margin: 0; color: var(--ink); font-size: 14px; }
+.wg-heading-copy p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+.wg-status-pill { padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius-pill); }
+.wg-connection-panel { margin-top: 12px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.035); }
+.wg-connection-title { color: var(--ink); font-size: 11px; font-weight: 700; }
+.wg-connection-copy { color: var(--muted); font-size: 10px; }
+.wg-notice { padding: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink-soft); font-size: 10px; line-height: 1.5; }
+.wg-danger-zone { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.wg-details-content { padding: 12px 0; }
+.wg-chevron { transition: transform var(--motion-ui) ease; }
+.wg-spinning { animation: spin 1s linear infinite; }
+.security-note { color: var(--muted); font-size: 10px; line-height: 1.5; }
+.security-status { color: var(--mint); font-size: 10px; }
+.pin-dots { display: flex; justify-content: center; gap: 10px; margin: 15px 0; }
+.pin-dot { width: 10px; height: 10px; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; }
+.pin-dot.filled { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+.pin-entry { display: flex; justify-content: center; gap: 8px; }
+.pin-entry-input { width: 46px !important; text-align: center; font-size: 18px !important; }
+.pin-field-label { color: var(--muted); font-size: 10px; }
+.pin-setup-intro { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.pin-setup-field { display: grid; gap: 7px; margin: 12px 0; }
+.pin-setup-hint { color: var(--muted); font-size: 9px; }
+.security-pin-actions { justify-content: flex-end; }

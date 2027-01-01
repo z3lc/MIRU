@@ -1,0 +1,7 @@
+/* The native input keeps the real digits, while the SVG layer is their visible representation. */
+.pin-gate-input {
+  text-indent: -9999px !important;
+  font-size: 0 !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: transparent !important;
+}

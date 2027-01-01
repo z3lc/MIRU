@@ -1,0 +1,12 @@
+/* A selected pill stays filled even while the pointer happens to rest over it. */
+.settings-page .theme-options button.chosen:hover,
+.settings-page .quality-options button.chosen:hover,
+.settings-page .cache-size-options button.chosen:hover,
+.settings-page .settings-card button[aria-pressed="true"]:hover,
+.settings-page .settings-card button[aria-selected="true"]:hover,
+.settings-page .settings-card button[aria-checked="true"]:hover,
+.settings-page .settings-card .choice-button.selected:hover {
+  border-color: var(--md-primary, var(--accent)) !important;
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+}

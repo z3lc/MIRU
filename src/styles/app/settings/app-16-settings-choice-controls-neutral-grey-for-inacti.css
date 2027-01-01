@@ -1,0 +1,34 @@
+/* Settings choice controls: neutral grey for inactive labels, white for selected pills. */
+.app .settings-page .theme-options button:not(.chosen),
+.app .settings-page .quality-options button:not(.chosen),
+.app .settings-page .cache-size-options button:not(.chosen),
+.app .settings-page .settings-card .choice-button:not(.selected),
+.app .settings-page .settings-card .segmented-control button:not([aria-pressed="true"]),
+.app .settings-page .theme-options button:not(.chosen) *,
+.app .settings-page .quality-options button:not(.chosen) *,
+.app .settings-page .cache-size-options button:not(.chosen) *,
+.app .settings-page .settings-card .choice-button:not(.selected) *,
+.app .settings-page .settings-card .segmented-control button:not([aria-pressed="true"]) * {
+  color: #aaa5b2 !important;
+}
+.app .settings-page .theme-options button.chosen,
+.app .settings-page .quality-options button.chosen,
+.app .settings-page .cache-size-options button.chosen,
+.app .settings-page .settings-card .choice-button.selected,
+.app .settings-page .settings-card .segmented-control button[aria-pressed="true"],
+.app .settings-page .theme-options button.chosen *,
+.app .settings-page .quality-options button.chosen *,
+.app .settings-page .cache-size-options button.chosen *,
+.app .settings-page .settings-card .choice-button.selected *,
+.app .settings-page .settings-card .segmented-control button[aria-pressed="true"] * {
+  color: var(--md-on-primary, #fff) !important;
+}
+.app .settings-page .theme-options button:not(.chosen):hover,
+.app .settings-page .quality-options button:not(.chosen):hover,
+.app .settings-page .cache-size-options button:not(.chosen):hover {
+  color: #aaa5b2 !important;
+  background: var(--surface-high) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}

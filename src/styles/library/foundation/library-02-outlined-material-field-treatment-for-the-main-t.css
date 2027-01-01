@@ -1,0 +1,24 @@
+/* Outlined Material field treatment for the main tag-search composer. */
+.app .search.tag-search {
+  border: 1px solid var(--md-outline, var(--line));
+  border-radius: 18px;
+  background: var(--md-surface, var(--surface));
+  box-shadow: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.app .search.tag-search:focus-within {
+  border-color: var(--md-primary, var(--accent));
+  box-shadow: inset 0 0 0 1px var(--md-primary, var(--accent));
+}
+.app .search.tag-search .search-tag-container > input {
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 14px;
+  letter-spacing: .01em;
+}
+.search-favourite-tags {
+  min-height: 38px;
+  padding: 8px;
+  border: 1px solid var(--md-outline-variant, var(--line));
+  border-radius: 12px;
+  background: var(--md-surface-container-low, var(--surface));
+}

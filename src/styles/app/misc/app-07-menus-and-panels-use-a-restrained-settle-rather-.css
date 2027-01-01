@@ -1,0 +1,14 @@
+/* Menus and panels use a restrained settle rather than a generic fade-pop. */
+.context-menu, .search-history, .search-panel-section, .tag-autocomplete,
+.downloads-panel, .gallery-sort-menu {
+  transform-origin: top center;
+}
+.context-menu, .search-history, .search-panel-section, .tag-autocomplete,
+.downloads-panel {
+  animation: miru-surface-arrive 230ms var(--motion-settle) both;
+}
+@keyframes miru-surface-arrive {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  68% { opacity: 1; transform: translateY(0) scale(1.006); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

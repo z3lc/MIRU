@@ -1,0 +1,53 @@
+/* Downloads and transient feedback */
+.downloads-page { width: calc(100% - var(--page-gutter) * 2); max-width: 1250px; margin: 28px auto 60px; }
+.downloads-page-heading { margin-bottom: 20px; color: var(--ink); font-size: 27px; font-weight: 760; letter-spacing: -.045em; }
+.downloads-main { min-width: 0; }
+.downloads-list { display: grid; gap: 9px; }
+.downloads-card, .download-entry {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-glass);
+  box-shadow: 0 4px 16px rgba(0,0,0,.07);
+}
+.downloads-thumbnail { flex: 0 0 65px; width: 65px; height: 65px; overflow: hidden; border-radius: 10px; background: var(--surface-raised); object-fit: cover; }
+.downloads-details, .download-info { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 5px; }
+.downloads-file-heading { overflow: hidden; color: var(--ink); font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.downloads-location, .downloads-status { color: var(--muted); font-size: 9px; }
+.downloads-progress, .download-toast-progress { height: 4px; overflow: hidden; border-radius: var(--radius-pill); background: rgba(255,255,255,.12); }
+.downloads-progress-fill, .download-toast-progress > div { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9870d4, #d4b4ff); }
+.downloads-actions { display: flex; align-items: center; gap: 6px; }
+.downloads-remove { color: var(--danger); }
+.downloads-empty, .downloads-error { padding: 25px; color: var(--muted); text-align: center; font-size: 11px; }
+.downloads-panel { position: fixed; right: 18px; bottom: 18px; z-index: 90; width: min(360px, calc(100vw - 36px)); padding: 14px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface-glass-strong); box-shadow: var(--shadow-float); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+.downloads-heading { margin: 0 0 10px; color: var(--ink); font-size: 12px; font-weight: 750; }
+.download-toasts { position: fixed; right: 18px; bottom: 18px; z-index: 120; display: flex; flex-direction: column; gap: 8px; width: min(360px, calc(100vw - 36px)); pointer-events: none; }
+.download-toast, .system-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 15px;
+  background: rgba(25,22,34,.9);
+  color: #f4effb;
+  box-shadow: var(--shadow-float);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  pointer-events: auto;
+  animation: toast-in 200ms var(--ease-out) both;
+}
+.download-toast.exiting { animation: toast-out 150ms ease both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(5px) scale(.985); } }
+.download-toast-info { display: grid; flex: 1; gap: 3px; min-width: 0; color: #c6bdcf; font-size: 10px; }
+.download-toast-info strong { color: #fff; font-size: 11px; }
+.download-toast-action { border: 0; background: transparent; color: #cdb6f4; font-size: 10px; }
+.download-toast-progress { position: absolute; right: 12px; bottom: 0; left: 12px; height: 2px; }
+.system-toast-container { position: fixed; right: 18px; bottom: 18px; z-index: 130; display: grid; gap: 8px; }
+.system-toast-icon { color: var(--accent); }
+.download-check { color: var(--mint); }

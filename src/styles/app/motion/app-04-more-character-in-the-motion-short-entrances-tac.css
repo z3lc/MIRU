@@ -1,0 +1,52 @@
+/* More character in the motion: short entrances, tactile response, no layout thrash. */
+@keyframes surface-arrive {
+  from { opacity: 0; transform: translateY(9px) scale(.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pin-slot-fill {
+  0% { transform: scale(.88); }
+  65% { transform: scale(1.055); }
+  100% { transform: scale(1); }
+}
+@keyframes tile-arrive {
+  from { opacity: 0; transform: translateY(7px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.settings-card { animation: surface-arrive 340ms var(--ease-out) both; }
+.settings-card:nth-of-type(2) { animation-delay: 35ms; }
+.settings-card:nth-of-type(3) { animation-delay: 65ms; }
+.settings-card:nth-of-type(4) { animation-delay: 95ms; }
+.settings-sidebar > button {
+  transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+}
+.settings-sidebar > button:hover,
+.settings-sidebar > button:active {
+  transform: none !important;
+}
+.source { transition: color 150ms ease, background 150ms ease, border-color 150ms ease, transform 180ms var(--ease-spring); }
+.source.active { box-shadow: inset 0 1px rgba(255,255,255,.1), 0 3px 12px rgba(125,88,180,.08); }
+.gallery-toolbar { animation: surface-arrive 320ms var(--ease-out) both; }
+.post { animation: tile-arrive 360ms var(--ease-out) both; }
+.post:nth-child(2) { animation-delay: 18ms; }
+.post:nth-child(3) { animation-delay: 32ms; }
+.post:nth-child(4) { animation-delay: 46ms; }
+.post:nth-child(5) { animation-delay: 60ms; }
+.post:nth-child(6) { animation-delay: 74ms; }
+.post:nth-child(7) { animation-delay: 88ms; }
+.post:nth-child(8) { animation-delay: 102ms; }
+.post:nth-child(n+9) { animation: none; }
+.post-heart { transition: opacity 150ms ease, transform 190ms var(--ease-spring), background 150ms ease, color 150ms ease; }
+.context-menu, .search-history, .search-panel-section, .tag-autocomplete, .downloads-panel {
+  animation: surface-arrive 180ms var(--ease-out) both;
+}
+.settings-backdrop .warning-panel {
+  animation: modal-arrive 220ms var(--ease-out) both;
+}
+@keyframes modal-arrive {
+  from { opacity: 0; transform: translate(-50%, -47%) scale(.975); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.post:hover { transition-duration: 150ms; }
+.post-image:active { transform: scale(.992); }
+.search:focus-within { box-shadow: 0 0 0 3px var(--accent-wash), 0 10px 28px rgba(0,0,0,.14); }
+.wallpaper-layer { will-change: opacity; }

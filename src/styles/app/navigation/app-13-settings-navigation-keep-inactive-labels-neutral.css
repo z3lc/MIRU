@@ -1,0 +1,16 @@
+/* Settings navigation: keep inactive labels neutral instead of inheriting wallpaper accent. */
+.app .settings-page .settings-sidebar > button:not(.selected),
+.app .settings-page .settings-sidebar > button:not(.selected) svg {
+  color: #aaa5b2 !important;
+}
+.app .settings-page .settings-sidebar > button:not(.selected):hover {
+  color: #aaa5b2 !important;
+  background: var(--surface-high) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.app .settings-page .settings-sidebar > button.selected,
+.app .settings-page .settings-sidebar > button.selected svg {
+  color: var(--md-on-primary, #fff) !important;
+}

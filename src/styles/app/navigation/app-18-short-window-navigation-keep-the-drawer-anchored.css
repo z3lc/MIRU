@@ -1,0 +1,67 @@
+/* Short-window navigation: keep the drawer anchored, scroll its contents instead of clipping tabs. */
+.app .navigation-drawer {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--md-on-surface-variant, #aaa) 38%, transparent) transparent;
+  scroll-padding-block: 18px;
+}
+
+.app .navigation-drawer > * {
+  flex-shrink: 0;
+}
+
+.app .navigation-drawer .navigation-tabs {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(220px, 28dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.app .navigation-drawer::-webkit-scrollbar,
+.app .navigation-drawer .navigation-tabs::-webkit-scrollbar {
+  width: 5px;
+}
+
+.app .navigation-drawer::-webkit-scrollbar-track,
+.app .navigation-drawer .navigation-tabs::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app .navigation-drawer::-webkit-scrollbar-thumb,
+.app .navigation-drawer .navigation-tabs::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--md-on-surface-variant, #aaa) 34%, transparent);
+}
+
+@media (max-height: 760px) {
+  .app .navigation-drawer {
+    padding-top: 16px;
+    padding-bottom: 12px;
+    gap: 0;
+  }
+
+  .app .navigation-heading {
+    padding-bottom: 10px;
+  }
+
+  .app .navigation-label,
+  .app .navigation-tabs-heading .navigation-label {
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+
+  .app .navigation-item {
+    min-height: 40px;
+  }
+
+  .app .navigation-tabs {
+    max-height: 24dvh;
+  }
+
+  .app .navigation-settings-label {
+    margin-top: 12px;
+  }
+}

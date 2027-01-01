@@ -1,0 +1,70 @@
+/* Hard reset the shared puck against legacy gallery/button rules. */
+.app .selection-stack {
+  position: fixed !important;
+  will-change: transform;
+  z-index: 1200 !important;
+  width: 68px !important;
+  height: 68px !important;
+  min-width: 68px !important;
+  min-height: 68px !important;
+  max-width: none !important;
+  display: block !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
+.app .selection-stack-trigger {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+  width: 68px !important;
+  min-width: 68px !important;
+  max-width: 68px !important;
+  height: 68px !important;
+  min-height: 68px !important;
+  max-height: 68px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex: none !important;
+  overflow: hidden !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 50% !important;
+  background: var(--surface-high) !important;
+  color: var(--ink) !important;
+  font-size: 25px !important;
+  line-height: 1 !important;
+  box-shadow: 0 5px 22px rgba(0,0,0,.3) !important;
+  pointer-events: auto !important;
+  transform-origin: center !important;
+}
+.app .selection-stack-trigger > .selection-stack-count {
+  position: absolute !important;
+  inset: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--ink) !important;
+  font-size: 25px !important;
+  font-weight: 750 !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  transform: none !important;
+}
+.app .selection-stack-trigger:hover,
+.app .selection-stack-trigger:active {
+  background: var(--surface-high) !important;
+  color: var(--ink) !important;
+  transform: none !important;
+}
+@media (max-width: 600px) {
+  .app .selection-stack, .app .selection-stack-trigger {
+    width: 64px !important;
+    min-width: 64px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+  }
+  .app .selection-stack-trigger { max-width: 64px !important; max-height: 64px !important; }
+}

@@ -1,0 +1,49 @@
+/* SoftBurst selection controls and the matching slow-turning favourite. */
+.app .post-select {
+  width: 36px; height: 36px; border: 0; border-radius: 0;
+  background: transparent !important; color: #fff;
+  overflow: visible; isolation: isolate;
+}
+.app .post-select svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  fill: var(--md-primary, #6750A4);
+  animation: miru-softburst-turn 26s linear infinite;
+  pointer-events: none;
+}
+.app .post-select > .miru-symbol {
+  position: relative; z-index: 1; font-size: 16px;
+  color: #fff; font-variation-settings: "FILL" 1, "wght" 700, "opsz" 20;
+}
+.app .post-select:not(.selected) > .miru-symbol {
+  font-size: 17px; color: var(--md-on-primary, #fff);
+}
+.app .post-select.selected { background: transparent !important; border: 0; }
+.app .post-select:hover { background: transparent !important; transform: scale(1.06); }
+.app .post-heart::before { animation: miru-softburst-turn 30s linear infinite !important; }
+.app .post-heart > .miru-symbol { animation: miru-heart-turn 24s linear infinite; }
+@keyframes miru-softburst-turn { to { transform: rotate(360deg); } }
+@keyframes miru-heart-turn { to { transform: rotate(360deg); } }
+
+.app .context-menu .context-remove-collection {
+  color: var(--md-error, #ba1a1a) !important;
+  background: var(--md-error-container, rgba(186,26,26,.10)) !important;
+  font-weight: 650;
+}
+.app .context-menu .context-remove-collection:hover {
+  color: var(--md-on-error-container, #410002) !important;
+  background: var(--md-error-container, rgba(186,26,26,.18)) !important;
+}
+.app .context-menu .context-remove-collection > svg {
+  width: 27px; height: 27px; flex: 0 0 27px;
+  fill: var(--md-error, #ba1a1a);
+  animation: miru-softburst-turn 26s linear infinite;
+}
+.app .context-menu .context-remove-collection > svg .remove-cookie-check {
+  fill: none; stroke: var(--md-on-error, #fff); stroke-width: 9;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .post-select svg, .app .post-heart::before,
+  .app .post-heart > .miru-symbol,
+  .app .context-menu .context-remove-collection > svg { animation: none !important; }
+}

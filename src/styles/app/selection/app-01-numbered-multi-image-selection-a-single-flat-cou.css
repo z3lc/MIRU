@@ -1,0 +1,56 @@
+/* Numbered multi-image selection: a single flat counter on each selected image. */
+.post-image { position: relative; }
+.selection-number {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 1px solid rgba(255,255,255,.72);
+  border-radius: 50%;
+  background: var(--accent, #8b72d8);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgba(0,0,0,.28);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.selection-stack-list { position: fixed; inset: 0; z-index: 1200; pointer-events: none; }
+.selection-stack-list-menu {
+  position: fixed;
+  width: min(280px, calc(100vw - 24px));
+  max-height: min(420px, calc(100dvh - 24px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border, rgba(255,255,255,.12));
+  border-radius: 13px;
+  background: var(--surface, #202020);
+  color: var(--text, #fff);
+  box-shadow: 0 12px 36px rgba(0,0,0,.34);
+  pointer-events: auto;
+}
+.selection-stack-list-menu header, .selection-stack-list-menu footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.selection-stack-list-menu header { border-bottom: 1px solid var(--border, rgba(255,255,255,.1)); }
+.selection-stack-list-menu header button { border: 0; background: transparent; color: var(--text-secondary, inherit); cursor: pointer; }
+.selection-stack-list-items { overflow-y: auto; padding: 4px 0; }
+.selection-stack-list-item { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 5px 12px; font-size: 13px; }
+.selection-stack-list-item img { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 6px; object-fit: cover; }
+.selection-stack-list-item span { flex: 1; }
+.selection-stack-list-item small { color: var(--text-secondary, #aaa); font-variant-numeric: tabular-nums; }
+.selection-stack-list-menu footer { justify-content: center; border-top: 1px solid var(--border, rgba(255,255,255,.1)); color: var(--text-secondary, #aaa); font-size: 11px; }
+@media (max-width: 600px) {
+  .selection-number { width: 30px; height: 30px; right: 7px; bottom: 7px; }
+  .selection-stack-list-menu { width: min(300px, calc(100vw - 20px)); }
+}

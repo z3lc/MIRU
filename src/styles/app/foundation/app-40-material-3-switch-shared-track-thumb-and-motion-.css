@@ -1,0 +1,89 @@
+/* Material 3 switch: shared track, thumb and motion across every MIRU toggle. */
+.app .miru-switch {
+  position: relative !important;
+  display: inline-flex !important;
+  flex: 0 0 52px !important;
+  width: 52px !important;
+  height: 32px !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.app .miru-switch > input {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer;
+}
+.app .miru-switch > span {
+  position: relative !important;
+  display: block !important;
+  flex: none !important;
+  width: 52px !important;
+  height: 32px !important;
+  border: 2px solid var(--md-outline, var(--line-strong)) !important;
+  border-radius: 16px !important;
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  transition: background-color 200ms ease, border-color 200ms ease !important;
+}
+.app .miru-switch > span::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 6px !important;
+  width: 16px !important;
+  height: 16px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--md-outline, var(--muted)) !important;
+  box-shadow: none !important;
+  transform: translateY(-50%) !important;
+  transition: left 250ms cubic-bezier(.2,0,0,1), width 250ms ease, height 250ms ease, background-color 200ms ease !important;
+}
+.app .miru-switch > input:checked + span {
+  border-color: var(--md-primary, var(--accent)) !important;
+  background: var(--md-primary, var(--accent)) !important;
+}
+.app .miru-switch > input:checked + span::after {
+  top: 50% !important;
+  left: 22px !important;
+  width: 24px !important;
+  height: 24px !important;
+  background: var(--md-on-primary, #fff) !important;
+  transform: translateY(-50%) !important;
+}
+.app .miru-switch > input:focus-visible + span {
+  outline: 2px solid var(--md-secondary, var(--accent-strong)) !important;
+  outline-offset: 3px !important;
+}
+.app .miru-switch > input:disabled,
+.app .miru-switch:has(> input:disabled) {
+  cursor: not-allowed;
+  opacity: .48;
+}
+.app .developer-slow-download-toggle > .miru-switch {
+  display: inline-flex !important;
+  flex: 0 0 52px !important;
+  width: 52px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.app .developer-slow-download-toggle > .miru-switch > span {
+  display: block !important;
+  width: 52px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .miru-switch > span,
+  .app .miru-switch > span::after {
+    transition: none !important;
+  }
+}

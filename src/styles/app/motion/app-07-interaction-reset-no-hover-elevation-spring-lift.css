@@ -1,0 +1,39 @@
+/* Interaction reset: no hover elevation, spring lift, glow or brightness flash. */
+.app button:not(:disabled),
+.app a,
+.app [role="button"] {
+  transition-property: color, background-color, border-color, opacity !important;
+  transition-duration: 150ms !important;
+  transition-timing-function: ease !important;
+}
+.app button:hover:not(:disabled),
+.app a:hover,
+.app [role="button"]:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+.app button:active:not(:disabled),
+.app a:active,
+.app [role="button"]:active {
+  transform: none !important;
+}
+.app .menu-toggle {
+  box-shadow: none !important;
+  background: var(--md-secondary-container, var(--surface-high));
+  color: var(--md-on-secondary-container, var(--ink));
+}
+.app .menu-toggle:hover,
+.app .menu-toggle:focus-visible {
+  background: var(--md-secondary-container, var(--surface-high));
+  color: var(--md-on-secondary-container, var(--ink));
+  border-color: var(--md-outline-variant, var(--line));
+  box-shadow: none !important;
+  filter: none !important;
+}
+.app .primary-button:hover:not(:disabled),
+.app .search-submit:hover:not(:disabled) {
+  box-shadow: none !important;
+  filter: none !important;
+}

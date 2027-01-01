@@ -1,0 +1,21 @@
+/* Mobile settings tabs reuse the travelling selection surface, moving it
+   horizontally between variable-width pills. */
+@media (max-width: 760px) {
+  .app .settings-page .settings-sidebar .settings-nav-indicator {
+    display: block !important;
+    top: 8px !important;
+    left: 8px !important;
+    right: auto !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--md-primary, var(--accent)) !important;
+    transition:
+      transform 300ms cubic-bezier(.2, 0, 0, 1),
+      width 260ms cubic-bezier(.2, 0, 0, 1),
+      height 180ms ease,
+      opacity 100ms ease !important;
+  }
+  .app .settings-page .settings-sidebar > button {
+    z-index: 1 !important;
+  }
+}

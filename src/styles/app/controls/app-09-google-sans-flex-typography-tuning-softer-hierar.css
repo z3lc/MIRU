@@ -1,0 +1,63 @@
+/* Google Sans Flex typography tuning: softer hierarchy, less artificial bold. */
+.app {
+  font-optical-sizing: auto;
+}
+
+.app h1,
+.app .settings-page-heading h1,
+.app .downloads-page-heading,
+.app .about-hero h2,
+.app .navigation-heading {
+  font-weight: 650 !important;
+}
+
+.app h2,
+.app .settings-card-heading h2,
+.app .settings-card > h2,
+.app .source-actions h2,
+.app h3,
+.app .provider-group-heading h2,
+.app .source-provider-heading h3 {
+  font-weight: 600 !important;
+}
+
+.app strong,
+.app b {
+  font-weight: 550 !important;
+}
+
+.app button {
+  font-weight: 500;
+}
+
+.app button strong,
+.app .quality-options button strong {
+  font-weight: 550 !important;
+}
+
+.app .quality-options button {
+  font-weight: 500 !important;
+}
+
+.app .quality-options button small,
+.app .settings-card-heading p,
+.app .setting-row p,
+.app .setting-row small,
+.app .cache-description,
+.app .cache-description p {
+  font-weight: 400 !important;
+}
+
+.app label,
+.app .settings-sidebar > button,
+.app .navigation-item,
+.app .navigation-tab-copy strong {
+  font-weight: 500;
+}
+
+.app .settings-eyebrow,
+.app .navigation-label,
+.app .settings-sidebar-heading,
+.app .about-detail-label {
+  font-weight: 550 !important;
+}

@@ -1,0 +1,82 @@
+/* Expressive cookie mark and Material 3 dialog dismissal controls. */
+.app .pin-setup-heading-icon {
+  position: relative;
+  display: grid;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  color: var(--md-on-primary-container, var(--accent));
+}
+.app .pin-setup-cookie {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: pin-setup-cookie-spin 34s linear infinite;
+  transform-origin: center;
+}
+.app .pin-setup-cookie path {
+  fill: var(--md-primary-container, var(--accent-wash));
+}
+.app .pin-setup-heading-icon > .miru-symbol {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  font-size: 23px;
+  line-height: 1;
+}
+@keyframes pin-setup-cookie-spin { to { transform: rotate(360deg); } }
+.app .pin-setup-heading .pin-setup-close {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  place-items: center;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--md-surface-container-highest, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--muted));
+  box-shadow: none;
+  transition: background 180ms ease, color 180ms ease, transform 220ms var(--md-motion-spring-default-spatial, ease);
+}
+.app .pin-setup-heading .pin-setup-close .miru-symbol { font-size: 20px; }
+.app .pin-setup-heading .pin-setup-close:hover:not(:disabled) {
+  background: var(--md-secondary-container, var(--surface-hover));
+  color: var(--md-on-secondary-container, var(--ink));
+}
+.app .pin-setup-heading .pin-setup-close:active:not(:disabled) { transform: scale(.9); }
+.app .pin-setup-heading .pin-setup-close:focus-visible,
+.app .pin-setup-actions button:focus-visible {
+  outline: 2px solid var(--md-primary, var(--accent));
+  outline-offset: 3px;
+}
+.app .pin-setup-actions .pin-setup-cancel {
+  min-width: 84px;
+  border: 1px solid var(--md-outline, var(--line-strong));
+  background: transparent;
+  color: var(--md-primary, var(--accent));
+  font-weight: 550;
+  transition: background 160ms ease, transform 220ms var(--md-motion-spring-default-spatial, ease);
+}
+.app .pin-setup-actions .pin-setup-cancel:hover:not(:disabled) {
+  background: var(--md-primary, var(--accent));
+  color: var(--md-on-primary, white);
+}
+.app .pin-setup-actions .pin-setup-cancel:active:not(:disabled) { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) {
+  .app .pin-setup-cookie { animation: none; }
+  .app .pin-setup-heading .pin-setup-close,
+  .app .pin-setup-actions .pin-setup-cancel { transition: none; }
+}

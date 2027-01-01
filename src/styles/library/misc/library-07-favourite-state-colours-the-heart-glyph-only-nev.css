@@ -1,0 +1,13 @@
+/* Favourite state colours the heart glyph only, never the rotating SoftBurst. */
+.app .post-heart.saved {
+  color: var(--md-error, #ba1a1a) !important;
+  animation: none !important;
+}
+.app .post-heart.saved::before {
+  background: var(--md-surface-container-highest, #625e66) !important;
+}
+.app .post-heart.saved > .miru-symbol {
+  color: var(--md-error, #ba1a1a) !important;
+  animation: none !important;
+  transform: none !important;
+}

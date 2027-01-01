@@ -1,0 +1,24 @@
+/* Simplified gallery cards: one always-visible favourite action with the rounded SoftBurst. */
+.app .post-card-actions {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+.app .post-card-actions .post-heart {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+.app .post-card-actions .post-heart::before {
+  content: "" !important;
+  display: block !important;
+  background: var(--md-surface-container-highest, var(--surface-high)) !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M36.51 8.68C43.97 1.25 56.03 1.25 63.49 8.68C66.54 11.72 70.52 13.64 74.8 14.13C85.26 15.33 92.78 24.76 91.62 35.22C91.15 39.5 92.13 43.82 94.42 47.47C100 56.39 97.32 68.15 88.41 73.76C84.77 76.06 82.01 79.52 80.58 83.58C77.09 93.51 66.22 98.75 56.28 95.29C52.21 93.87 47.79 93.87 43.72 95.29C33.78 98.75 22.91 93.51 19.42 83.58C17.99 79.52 15.23 76.06 11.59 73.76C2.68 68.15 0 56.39 5.58 47.47C7.87 43.82 8.85 39.5 8.38 35.22C7.22 24.76 14.74 15.33 25.2 14.13C29.48 13.64 33.46 11.72 36.51 8.68Z'/%3E%3C/svg%3E") center / contain no-repeat !important;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M36.51 8.68C43.97 1.25 56.03 1.25 63.49 8.68C66.54 11.72 70.52 13.64 74.8 14.13C85.26 15.33 92.78 24.76 91.62 35.22C91.15 39.5 92.13 43.82 94.42 47.47C100 56.39 97.32 68.15 88.41 73.76C84.77 76.06 82.01 79.52 80.58 83.58C77.09 93.51 66.22 98.75 56.28 95.29C52.21 93.87 47.79 93.87 43.72 95.29C33.78 98.75 22.91 93.51 19.42 83.58C17.99 79.52 15.23 76.06 11.59 73.76C2.68 68.15 0 56.39 5.58 47.47C7.87 43.82 8.85 39.5 8.38 35.22C7.22 24.76 14.74 15.33 25.2 14.13C29.48 13.64 33.46 11.72 36.51 8.68Z'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+.app .post-card-actions .post-heart:hover,
+.app .post-card-actions .post-heart.saved,
+.app .post-card-actions .post-heart:hover::before,
+.app .post-card-actions .post-heart.saved::before {
+  transform: none !important;
+}

@@ -1,0 +1,25 @@
+/* Type scale: no more tiny legacy labels. */
+.app { font-size: 15px; }
+.app p, .app li { font-size: 14px; line-height: 1.55; }
+.app small, .app .caption, .app .eyebrow { font-size: 12px; }
+.logo, .navigation-heading > span, .settings-page-heading h1, .settings-heading,
+.pin-gate-brand {
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-variation-settings: "wght" 680, "wdth" 96, "ROND" 18, "opsz" 32;
+}
+.logo { font-size: 30px; }
+.search input { font-size: 15px; }
+.navigation-label, .navigation-item, .navigation-tab-copy strong,
+.settings-sidebar > button { font-size: 14px; }
+.navigation-item small, .navigation-tab-copy small { font-size: 12px; }
+.settings-page-heading h1 { font-size: clamp(30px, 3.4vw, 42px); }
+.settings-card-heading h2, .settings-card > h2, .source-actions h2,
+.provider-group-heading h2 { font-size: 18px; }
+.settings-card-heading p, .settings-page-heading p { font-size: 14px; line-height: 1.6; }
+.setting-row strong { font-size: 14px; font-weight: 650; }
+.setting-row p, .setting-row small, .settings-card label,
+.source-config-fields label, .wallpaper-label { font-size: 13px; line-height: 1.5; }
+.provider-group-heading p, .source-description, .source-limitation,
+.provider-status-legend, .provider-status, .source-config-actions small { font-size: 12px; }
+.quality-options button small, .cache-description, .cache-description p,
+.range-labels, .range-setting > div { font-size: 12px; }

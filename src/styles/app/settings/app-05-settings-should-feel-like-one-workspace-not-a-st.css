@@ -1,0 +1,25 @@
+/* Settings should feel like one workspace, not a stack of labelled boxes. */
+.settings-sidebar-heading,
+.settings-sidebar-footer,
+.settings-page-heading .settings-eyebrow {
+  display: none;
+}
+.settings-page-heading { margin: 0 0 18px; }
+.settings-page-heading h1 { font-size: clamp(23px, 2.5vw, 29px); }
+.settings-page-heading p { margin-top: 6px; }
+.settings-page-heading:has(+ .security-pin-card) { display: none; }
+.settings-page { gap: 22px; }
+.settings-sidebar { padding: 9px; border-radius: 17px; }
+.settings-sidebar > button { min-height: 36px; padding: 7px 9px; border-radius: 10px; }
+.settings-main { width: 100%; }
+.settings-card {
+  border-radius: 17px;
+  box-shadow: 0 8px 26px rgba(0,0,0,.075), inset 0 1px rgba(255,255,255,.035);
+}
+.settings-card-heading { margin-bottom: 14px; }
+.settings-card-heading h2,
+.settings-card > h2,
+.source-actions h2 { font-size: 13px; }
+.security-pin-card .settings-card-heading { align-items: flex-start; }
+.security-pin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.security-note { max-width: 720px; margin-top: 13px; line-height: 1.6; }

@@ -1,0 +1,11 @@
+/* Keep every nested tag label/icon on the generated primary hover colour. */
+.app .search-tag:hover .search-tag-name,
+.app .search-tag:hover .search-tag-name *,
+.app .search-tag:hover > .miru-symbol,
+.app .blacklist-tag:hover .search-tag-name,
+.app .blacklist-tag:hover .search-tag-name *,
+.app .blacklisted-tag:hover *,
+.app .recommendation-tag:hover *,
+.app .viewer-tags button:hover * {
+  color: var(--md-on-primary, #fff) !important;
+}

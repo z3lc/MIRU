@@ -1,0 +1,26 @@
+/* Source pills: selection is a persistent hover-toned state; press only changes shape/scale. */
+.app .source {
+  transform: scale(1) !important;
+  transform-origin: center;
+  transition:
+    transform 440ms cubic-bezier(.2, 1.55, .35, 1),
+    border-radius 260ms cubic-bezier(.2, 1.2, .35, 1),
+    background-color 140ms ease,
+    color 140ms ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .source:hover,
+.app .source.active,
+.app .source.active:hover {
+  background: var(--surface-hover, var(--md-surface-container-high)) !important;
+  color: var(--ink, var(--md-on-surface)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app .source:active {
+  transform: scale(1.045) !important;
+  border-radius: 12px !important;
+  transition:
+    transform 90ms ease-out,
+    border-radius 100ms ease-out !important;
+}

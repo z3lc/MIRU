@@ -1,0 +1,25 @@
+/* Developer-only slow download preview */
+.developer-slow-download-card {
+  display:grid;
+  gap:18px;
+  max-width:860px;
+  padding:24px;
+  border-radius:24px;
+  background:color-mix(in srgb,var(--md-surface-container,var(--surface)) 94%,transparent);
+}
+.developer-slow-download-toggle {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  padding:15px 17px;
+  border-radius:18px;
+  background:var(--md-surface-container-low,var(--surface));
+  cursor:pointer;
+}
+.developer-slow-download-toggle > span { display:grid; gap:5px; }
+.developer-slow-download-toggle strong { color:var(--md-on-surface,var(--ink)); font-size:13px; font-weight:650; }
+.developer-slow-download-toggle small { color:var(--md-on-surface-variant,var(--muted)); font-size:11px; line-height:1.5; }
+.developer-slow-download-toggle input { width:42px; height:24px; flex:0 0 auto; accent-color:var(--md-primary,var(--accent)); cursor:pointer; }
+.downloads-thumbnail-demo { display:grid; place-items:center; color:var(--md-primary,var(--accent)); background:var(--md-primary-container,var(--surface-high)) !important; }
+.downloads-thumbnail-demo .miru-symbol { font-size:25px; }

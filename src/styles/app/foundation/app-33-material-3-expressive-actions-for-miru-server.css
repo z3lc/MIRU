@@ -1,0 +1,79 @@
+/* Material 3 Expressive actions for MIRU Server. */
+.app .miru-server-card .miru-server-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--md-surface-container-high, var(--surface-hover));
+  color: var(--md-on-surface, var(--ink));
+  font: inherit;
+  font-size: 11px;
+  font-weight: 680;
+  letter-spacing: .005em;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transform: scale(1);
+  transition:
+    transform 180ms cubic-bezier(.2,.8,.2,1),
+    border-radius 220ms cubic-bezier(.2,.8,.2,1),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.app .miru-server-card .miru-server-button .miru-symbol {
+  font-size: 18px !important;
+  line-height: 1;
+}
+.app .miru-server-card .miru-server-button.primary {
+  min-height: 46px;
+  min-width: 142px;
+  justify-self: start;
+  margin-top: 7px;
+  padding-inline: 22px;
+  border-radius: 18px 18px 18px 8px;
+  background: var(--md-primary, var(--accent));
+  color: var(--md-on-primary, #fff);
+  font-weight: 740;
+}
+.app .miru-server-card .miru-server-button.tonal {
+  background: var(--md-secondary-container, var(--md-surface-container-high, var(--surface-hover)));
+  color: var(--md-on-secondary-container, var(--md-on-surface, var(--ink)));
+}
+.app .miru-server-card .miru-server-button.scan {
+  min-height: 42px;
+  padding-inline: 15px;
+  background: var(--md-surface-container, var(--surface-glass));
+  color: var(--md-on-surface-variant, var(--ink-soft));
+}
+.app .miru-server-card .miru-server-button.danger {
+  min-height: 40px;
+  padding-inline: 15px;
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, transparent));
+  color: var(--md-on-error-container, var(--danger));
+}
+.app .miru-server-card .miru-server-button:active:not(:disabled) {
+  transform: scale(.96);
+  border-radius: 15px;
+}
+.app .miru-server-card .miru-server-button.primary:active:not(:disabled) {
+  border-radius: 11px 11px 11px 17px;
+}
+.app .miru-server-card .miru-server-button:focus-visible {
+  outline: 2px solid var(--md-primary, var(--accent));
+  outline-offset: 3px;
+}
+.app .miru-server-card .miru-server-button:disabled {
+  cursor: not-allowed;
+  opacity: .42;
+  transform: none;
+}
+.app .miru-server-card .miru-server-actions {
+  gap: 10px;
+}
+.app .miru-server-pairing-section .miru-server-primary {
+  justify-self: start;
+}

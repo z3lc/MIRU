@@ -1,0 +1,40 @@
+/* Android-inspired developer unlock toast */
+.android-developer-toast {
+  position: fixed;
+  z-index: 1200;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min( calc(100vw - 36px), 520px );
+  min-height: 48px;
+  padding: 0 21px;
+  border: 1px solid color-mix(in srgb, #ffffff 9%, transparent);
+  border-radius: 999px;
+  background: #303034;
+  color: #f5f1f7;
+  box-shadow: 0 5px 18px #0006, 0 1px 3px #0004;
+  font-family: "Roboto Flex", Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: android-toast-in 220ms cubic-bezier(.2,.8,.2,1) both;
+  pointer-events: none;
+}
+.android-developer-toast .miru-symbol {
+  flex: 0 0 auto;
+  color: #d0bcff;
+  font-size: 18px;
+}
+@keyframes android-toast-in {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .android-developer-toast { animation: none; }
+}

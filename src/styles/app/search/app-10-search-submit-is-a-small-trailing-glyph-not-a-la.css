@@ -1,0 +1,52 @@
+/* Search submit is a small trailing glyph, not a large filled action tile. */
+.app .search.tag-search > .search-submit {
+  display: inline-flex !important;
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  margin: 0 2px 0 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--md-on-surface-variant, #aaa5b2) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.app .search.tag-search > .search-submit:hover,
+.app .search.tag-search > .search-submit:focus-visible {
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-primary, var(--accent)) !important;
+  box-shadow: none !important;
+}
+
+.app .search.tag-search > .search-submit > .miru-symbol {
+  display: inline-block !important;
+  flex: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20 !important;
+}
+
+@media (max-width: 600px) {
+  .app .search.tag-search {
+    grid-template-columns: 24px minmax(0, 1fr) 30px !important;
+  }
+  .app .search.tag-search > .search-submit {
+    flex-basis: 30px !important;
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+  }
+  .app .search.tag-search > .search-submit > .miru-symbol {
+    font-size: 18px !important;
+  }
+}

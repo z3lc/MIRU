@@ -1,0 +1,26 @@
+/* Preserve each control's original shape unless it is actively selected. */
+.settings-page .settings-sidebar > button,
+.settings-page .theme-options button,
+.settings-page .quality-options button,
+.settings-page .cache-size-options button,
+.settings-page .settings-card button[aria-pressed],
+.settings-page .settings-card button[aria-selected],
+.settings-page .settings-card button[aria-checked],
+.settings-page .settings-card .choice-button,
+.settings-page .settings-card .segmented-control button {
+  border-radius: 14px !important;
+}
+.settings-page .settings-sidebar > button {
+  border-radius: 11px !important;
+}
+.settings-page .settings-sidebar > button.selected,
+.settings-page .theme-options button.chosen,
+.settings-page .quality-options button.chosen,
+.settings-page .cache-size-options button.chosen,
+.settings-page .settings-card button[aria-pressed="true"],
+.settings-page .settings-card button[aria-selected="true"],
+.settings-page .settings-card button[aria-checked="true"],
+.settings-page .settings-card .choice-button.selected,
+.settings-page .settings-card .segmented-control button[aria-pressed="true"] {
+  border-radius: 999px !important;
+}

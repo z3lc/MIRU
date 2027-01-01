@@ -1,0 +1,4 @@
+/* About metadata now has two balanced cards. */
+.app .about-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.app .about-inline-heart { display: inline-flex; vertical-align: -3px; margin: 0 2px; color: var(--md-primary, var(--accent)); font-size: 17px; font-variation-settings: 'FILL' 1, 'wght' 650, 'GRAD' 0, 'opsz' 20; }

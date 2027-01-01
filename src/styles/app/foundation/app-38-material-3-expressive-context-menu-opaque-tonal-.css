@@ -1,0 +1,156 @@
+/* Material 3 Expressive context menu: opaque tonal surface, sculpted actions. */
+.app .context-menu {
+  width: min(316px, calc(100vw - 24px)) !important;
+  min-width: 276px !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: calc(100dvh - 24px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 10px !important;
+  border: 1px solid var(--md-outline-variant, var(--line)) !important;
+  border-radius: 28px !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  box-shadow: 0 16px 44px rgba(0,0,0,.30), 0 3px 10px rgba(0,0,0,.16) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  scrollbar-width: thin;
+  transform-origin: top left;
+}
+@keyframes miru-popout-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(.99);
+    background-color: color-mix(in srgb, var(--md-surface-container-high, var(--surface-high)) 0%, transparent);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    background-color: var(--md-surface-container-high, var(--surface-high));
+  }
+}
+.app .context-menu,
+.app .selection-stack-actions.context-menu,
+.app .selection-stack-list-menu {
+  animation: miru-popout-fade-in 160ms var(--ease-out) both !important;
+}
+.app .context-menu .context-preview {
+  gap: 13px;
+  padding: 8px 8px 13px;
+  color: var(--md-on-surface-variant, var(--muted));
+}
+.app .context-menu .context-preview img {
+  width: 52px;
+  height: 52px;
+  flex-basis: 52px;
+  border-radius: 17px;
+  object-fit: cover;
+  box-shadow: none;
+}
+.app .context-menu .context-preview > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.app .context-menu .context-preview strong {
+  overflow: hidden;
+  color: var(--md-on-surface, var(--ink));
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+}
+.app .context-menu .context-preview small {
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 11px;
+}
+.app .context-menu .context-divider {
+  height: 1px;
+  margin: 5px 8px 8px;
+  background: var(--md-outline-variant, var(--line));
+  opacity: .8;
+}
+.app .context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 12px 7px 9px;
+  border: 1px solid transparent !important;
+  border-radius: 17px !important;
+  background: transparent !important;
+  color: var(--md-on-surface, var(--ink)) !important;
+  font-family: inherit;
+  font-size: 13px !important;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  text-align: left;
+  transform: scale(1);
+  transition:
+    transform 436ms var(--md-motion-spring-default-spatial),
+    border-radius 436ms var(--md-motion-spring-default-spatial),
+    background-color 160ms ease,
+    color 160ms ease !important;
+}
+.app .context-menu button > .miru-symbol {
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--md-surface-container-highest, var(--surface-high));
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 19px;
+  line-height: 1;
+  transition:
+    transform 436ms var(--md-motion-spring-default-spatial),
+    border-radius 436ms var(--md-motion-spring-default-spatial),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.app .context-menu button small {
+  margin-left: auto;
+  color: var(--md-on-surface-variant, var(--muted));
+  font-size: 10px;
+  font-weight: 550;
+}
+.app .context-menu button:hover {
+  background: var(--md-secondary-container, var(--surface-hover)) !important;
+  color: var(--md-on-secondary-container, var(--ink)) !important;
+}
+.app .context-menu button:hover > .miru-symbol {
+  background: var(--md-primary, var(--accent));
+  color: var(--md-on-primary, #fff);
+  transform: rotate(-7deg) scale(1.06);
+}
+.app .context-menu button:active {
+  border-radius: 13px !important;
+  background: var(--md-primary, var(--accent)) !important;
+  color: var(--md-on-primary, #fff) !important;
+  transform: scale(.965) !important;
+}
+.app .context-menu button:active > .miru-symbol {
+  background: var(--md-on-primary, #fff);
+  color: var(--md-primary, var(--accent));
+  transform: rotate(8deg) scale(1.08);
+}
+.app .context-menu button:active small {
+  color: var(--md-on-primary, #fff);
+}
+.app .context-menu .context-danger {
+  color: var(--md-error, var(--danger)) !important;
+}
+.app .context-menu .context-danger > .miru-symbol {
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, var(--md-surface-container-highest, var(--surface-high))));
+  color: var(--md-error, var(--danger));
+}
+.app .context-menu .context-danger:hover {
+  background: var(--md-error-container, color-mix(in srgb, var(--danger) 14%, var(--md-surface-container-high, var(--surface-high)))) !important;
+  color: var(--md-on-error-container, var(--danger)) !important;
+}
+.app .context-menu .context-danger:hover > .miru-symbol {
+  background: var(--md-error, var(--danger));
+  color: var(--md-on-error, #fff);
+}

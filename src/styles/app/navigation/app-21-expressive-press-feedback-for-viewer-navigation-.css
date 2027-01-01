@@ -1,0 +1,32 @@
+/* Expressive press feedback for viewer navigation, matching the home source buttons. */
+.app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button) {
+  border:1px solid transparent;
+  border-radius:999px;
+  background:transparent;
+  color:var(--md-on-surface-variant,var(--muted));
+  transform:scale(1);
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    border-radius 220ms cubic-bezier(.2,.8,.2,1),
+    transform 220ms cubic-bezier(.2,.8,.2,1),
+    border-color 180ms ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button):active {
+  border-radius:13px;
+  border-color:var(--md-primary,var(--accent));
+  background:var(--md-primary,var(--accent));
+  color:var(--md-on-primary,#fff);
+  transform:scale(1.09);
+}
+@media (hover:hover) {
+  .app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button):hover {
+    background:var(--md-surface-container-high,var(--surface-high));
+    color:var(--md-on-surface,var(--ink));
+  }
+  .app .viewer-info-navigation > .viewer-nav-button:not(.viewer-close-button):active:hover {
+    background:var(--md-primary,var(--accent));
+    color:var(--md-on-primary,#fff);
+  }
+}

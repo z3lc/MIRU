@@ -1,0 +1,17 @@
+/* Preserve the Material Symbols font inside tag labels. The generic nested
+   tag typography rule must not turn icon ligatures into literal words. */
+.app .search-tag .miru-symbol,
+.app .blacklist-tag .miru-symbol,
+.app .recommendation-tag .miru-symbol {
+  font-family: "Material Symbols Rounded" !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  font-style: normal !important;
+  line-height: 1 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  font-feature-settings: "liga" !important;
+  -webkit-font-feature-settings: "liga" !important;
+  font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 20 !important;
+  -webkit-font-smoothing: antialiased;
+}

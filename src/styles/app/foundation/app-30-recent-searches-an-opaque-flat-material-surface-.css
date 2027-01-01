@@ -1,0 +1,14 @@
+/* Recent searches: an opaque, flat Material surface with consistent typography. */
+.app .search-history {
+  background: var(--md-surface-container, #24212b) !important;
+  background-image: none !important;
+  border: 1px solid var(--md-outline-variant, var(--line)) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.app .search-history .search-panel-heading {
+  font-family: "Google Sans Flex", system-ui, sans-serif !important;
+  font-optical-sizing: auto;
+}

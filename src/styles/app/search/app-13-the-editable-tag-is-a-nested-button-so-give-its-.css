@@ -1,0 +1,25 @@
+/* The editable tag is a nested button, so give its own hover state the same
+   treatment as the parent pill instead of inheriting generic button hover ink. */
+.app .search-tag .search-tag-name,
+.app .search-tag .search-tag-name:hover,
+.app .search-tag:hover .search-tag-name,
+.app .search-tag:hover .search-tag-name:hover,
+.app .blacklist-tag .search-tag-name,
+.app .blacklist-tag .search-tag-name:hover,
+.app .blacklist-tag:hover .search-tag-name,
+.app .blacklist-tag:hover .search-tag-name:hover {
+  background: transparent !important;
+  color: var(--md-on-primary, #fff) !important;
+  opacity: 1 !important;
+  filter: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+.app .search-tag .search-tag-name *,
+.app .search-tag .search-tag-name:hover *,
+.app .blacklist-tag .search-tag-name *,
+.app .blacklist-tag .search-tag-name:hover * {
+  color: var(--md-on-primary, #fff) !important;
+  opacity: 1 !important;
+  filter: none !important;
+}

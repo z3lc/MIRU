@@ -1,0 +1,7 @@
+/* Favourite state: use the wallpaper-derived Material primary, leaving the SoftBurst neutral. */
+.app .post-card-actions .post-heart.saved > .miru-symbol {
+  color: var(--md-primary, var(--accent)) !important;
+  animation: none !important;
+  transform: none !important;
+  transition: none !important;
+}

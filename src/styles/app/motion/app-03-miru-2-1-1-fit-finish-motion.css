@@ -1,0 +1,6 @@
+/* MIRU 2.1.1 — fit, finish & motion */
+:root {
+  --motion-fast: 120ms;
+  --motion-ui: 175ms;
+  --motion-enter: 300ms;
+}

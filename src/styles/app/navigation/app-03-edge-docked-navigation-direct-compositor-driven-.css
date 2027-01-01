@@ -1,0 +1,80 @@
+/* Edge-docked navigation: direct compositor-driven slide. */
+.navigation-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: block;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  animation: none;
+}
+.navigation-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: min(306px, calc(100vw - 24px));
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: max(20px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  border: 0;
+  border-right: 1px solid var(--line-strong);
+  border-radius: 0 18px 18px 0;
+  background: var(--surface-glass-strong);
+  box-shadow: 14px 0 42px rgba(0,0,0,.24), inset -1px 0 rgba(255,255,255,.035);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  transform: translate3d(-100%, 0, 0);
+  transform-origin: left center;
+  backface-visibility: hidden;
+  will-change: transform;
+  pointer-events: auto;
+}
+.navigation-drawer.is-open {
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+  animation: navigation-slide-in 220ms cubic-bezier(.22,.68,0,1) both;
+}
+.navigation-drawer.is-closed {
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(-100%, 0, 0);
+  animation: navigation-slide-out 180ms cubic-bezier(.4,0,1,1) both;
+}
+@keyframes navigation-slide-in {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes navigation-slide-out {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-100%, 0, 0); }
+}
+.navigation-drawer .navigation-heading {
+  padding-top: 3px;
+}
+.navigation-drawer .navigation-settings-label {
+  margin-top: auto;
+}
+@media (max-width: 520px) {
+  .navigation-drawer {
+    width: min(310px, calc(100vw - 34px));
+    border-radius: 0 18px 18px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation-drawer.is-open,
+  .navigation-drawer.is-closed {
+    animation: none;
+  }
+  .navigation-drawer.is-open {
+    visibility: visible;
+    transform: none;
+  }
+  .navigation-drawer.is-closed {
+    visibility: hidden;
+    transform: translate3d(-100%, 0, 0);
+  }
+}

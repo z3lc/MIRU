@@ -1,0 +1,35 @@
+/* Replace every typographic MIRU wordmark with the creator's logo artwork. */
+.app .topbar .logo {
+  display: grid !important;
+  width: 54px !important;
+  height: 54px !important;
+  flex: 0 0 54px !important;
+  place-items: center !important;
+  padding: 3px !important;
+}
+.app .topbar .logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.app .navigation-heading { align-items: center; }
+.app .navigation-brand-image {
+  display: block;
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+.app .pin-gate-brand-image {
+  display: block;
+  width: 132px;
+  height: 132px;
+  margin: 0 auto 22px;
+  object-fit: contain;
+}
+.app .about-footer-mark {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}

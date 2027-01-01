@@ -1,0 +1,25 @@
+/* Selection puck follows MIRU's graphite / neutral theme, not the accent colour. */
+.selection-stack-trigger {
+  border: 1px solid var(--line-strong);
+  background: var(--surface-high);
+  color: var(--ink);
+  box-shadow: 0 5px 22px rgba(0,0,0,.3);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: box-shadow 150ms ease, border-color 150ms ease;
+  will-change: transform;
+}
+.selection-stack-trigger:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-high);
+  transform: none;
+  box-shadow: 0 7px 26px rgba(0,0,0,.36);
+}
+.selection-stack-trigger:active { cursor: grabbing; transform: none; }
+.selection-stack-trigger:focus-visible {
+  outline: 2px solid var(--line-strong);
+  outline-offset: 4px;
+}
+.selection-stack-count { color: var(--ink); }

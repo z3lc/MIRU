@@ -1,0 +1,27 @@
+/* Quality options reuse the same slowly rotating SoftBurst as theme choices. */
+.app .quality-options .quality-radio.quality-swatch {
+  display: inline-grid;
+  grid-row: span 2;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  color: var(--md-primary, var(--accent));
+}
+.app .quality-options .quality-swatch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: miru-softburst-spin 22s linear infinite;
+  transform-origin: 50% 50%;
+}
+.app .quality-options .quality-swatch svg path {
+  fill: var(--md-primary-container, var(--md-primary, var(--accent)));
+  stroke: none;
+}
+.app .quality-options button:not(.chosen) .quality-swatch svg path {
+  fill: var(--md-surface-container-highest, var(--surface-high));
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .quality-options .quality-swatch svg { animation: none; }
+}
