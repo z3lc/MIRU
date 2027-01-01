@@ -5,7 +5,7 @@
 <h1 align="center">MIRU</h1>
 
 <p align="center">
-  An image-board browser for finding waifu, saving waifu, and with a bonus sexy ui.
+  An image-board browser for finding waifu, saving waifu, and with bonus rice.
 </p>
 
 <p align="center">
