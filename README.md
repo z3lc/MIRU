@@ -5,7 +5,7 @@
 <h1 align="center">MIRU</h1>
 
 <p align="center">
-  An image-board browser for finding things, keeping things, and making the whole experience feel a bit nicer.
+  An image-board browser for finding waifu, saving waifu, and with a bonus sexy ui.
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 > **A quick note on AI-assisted development**
 >
-> AI tools have been used during MIRU's development. They're part of the toolbox, not the person steering it. The ideas, design decisions, review, testing and responsibility for the project remain human.
+> AI tools have been used during MIRU's development. The ideas, design decisions, review, testing and responsibility for the project remain human.
 >
 > I know AI-assisted code isn't for everyone, so I'd rather be upfront about it and let you make your own call.
 
@@ -38,7 +38,7 @@
 
 MIRU brings image boards, wallpaper sources and your personal collection into one app. Search across providers, find artists, save posts for offline viewing and keep your library in sync with a server you control.
 
-The interface uses **Material 3 Expressive**, with animated details, tactile surfaces and a layout that adapts across desktop and mobile. It's meant to feel like an app, not a stack of websites wearing a trench coat.
+The interface uses **Material 3 Expressive**, with animated details, tactile surfaces and a layout that adapts across desktop and mobile. It's meant to feel like the same app across all devices.
 
 <table>
   <tr>
@@ -77,7 +77,7 @@ The interface uses **Material 3 Expressive**, with animated details, tactile sur
     </td>
     <td width="58%" valign="middle">
       <strong>private by default</strong>
-      <p>MIRU is local-first. Your keys stay on your device and sensitive data is protected rather than casually left lying around.</p>
+      <p>MIRU is local-first. Your keys stay on your device and sensitive data is protected..</p>
       <ul>
         <li>AES-256-GCM encrypted favourite media and metadata</li>
         <li>Device-held encryption keys</li>
@@ -95,7 +95,7 @@ The interface uses **Material 3 Expressive**, with animated details, tactile sur
         <li>Content ratings and tag blacklist</li>
         <li>Gallery density, image quality and reduced motion</li>
         <li>Wallpaper backgrounds and dimming</li>
-        <li>Provider settings and optional text removal</li>
+        <li>Provider settings to disable providers you don't like</li>
       </ul>
     </td>
     <td width="42%" valign="middle">
@@ -110,14 +110,12 @@ Anime-Pictures.net · Bing Wallpapers · Danbooru · Derpibooru · e621 · e926 
 
 Provider availability and features can vary by platform. Some sources may need extra configuration or age verification.
 
-**Where it runs**
+**Supported Platforms**
 
-- **Linux and Windows:** native desktop app, optional Cloudflare WARP routing through Aether, and built-in WireGuard using BoringTun.
-- **Android:** native ARM64 APK with built-in WireGuard support.
-- **iOS:** iPhone and iPad builds distributed as unsigned IPAs for sideloading.
-- **Self-hosted sync:** pair [MIRU Server](https://github.com/z3lc/MIRU-SERVER) to sync collections, favourites, artists, settings and more.
-- **Wallpaper Engine:** browse Steam Workshop wallpapers; desktop downloads support original video files.
-- **Custom sources:** add compatible provider configs without rebuilding the app.
+- **Linux and Windows:** yes.
+- **Android:** yes.
+- **iOS:** triple yes.
+- **Obscure Device #2:** maybe?
 
 <details>
   <summary><strong>Build it yourself</strong></summary>
