@@ -149,7 +149,7 @@ Provider availability and features can vary by platform. Some sources may need e
 
 <h2 align="center">• stonks •</h2>
 
-A little star appreciation chart. If you've found MIRU useful, a ⭐ is always appreciated.
+If you've found MIRU useful, a ⭐ is always appreciated.
 
 <p align="center">
   <a href="https://star-history.com/#z3lc/MIRU&Date">
