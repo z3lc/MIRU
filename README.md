@@ -1,41 +1,44 @@
 <p align="center">
-  <img src="assets/miru_logo.png" alt="MIRU" width="180">
+  <img src="assets/miru_logo.png" alt="MIRU" width="132">
 </p>
 
 <h1 align="center">MIRU</h1>
 
 <p align="center">
-  A cross-platform image-board browser built for discovery, collecting and control.
+  An image-board browser for finding things, keeping things, and making the whole experience feel a bit nicer.
 </p>
 
 <p align="center">
-  <a href="https://github.com/z3lc/MIRU/releases">Releases</a> ·
-  <a href="https://github.com/z3lc/MIRU-SERVER">MIRU Server</a> ·
-  <a href="https://github.com/z3lc/MIRU/issues">Issues</a>
+  <a href="https://github.com/z3lc/MIRU/releases"><img src="https://img.shields.io/github/v/release/z3lc/MIRU?display_name=tag&style=for-the-badge&color=7C9CFF" alt="Latest release"></a>
+  <a href="https://github.com/z3lc/MIRU/stargazers"><img src="https://img.shields.io/github/stars/z3lc/MIRU?style=for-the-badge&color=E7B75A" alt="GitHub stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm_Noncommercial-8A7DCE?style=for-the-badge" alt="PolyForm Noncommercial license"></a>
+  <img src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20Android%20%7C%20iOS-579B87?style=for-the-badge" alt="Linux, Windows, Android and iOS">
 </p>
-
-> ⚠️ **AI-assisted development disclosure**
->
-> MIRU uses AI-assisted code as part of its development. That does not mean the app is simply generated and shipped on hopes and dreams. Human thought goes into the ideas, design decisions and implementation, and the app is reviewed and tested across different devices. AI is a tool in the development process, not a replacement for human judgement, responsibility or testing.
->
-> I’m not an AI Bro and I understand that using apps with AI-assisted code is simply not in everyone’s interest.
->
-> I want to be transparent about this so you can make an informed decision about whether MIRU is right for you.
-
-MIRU brings image boards, discovery tools and your personal collection into one focused app. Search across providers, explore artists, save media for offline viewing and sync your library through a server you control.
-
-The interface is built around **Material 3 Expressive**: thoughtful motion, tactile surfaces, clear hierarchy and a cohesive design that feels at home on both desktop and mobile.
 
 <p align="center">
-  <img src="assets/screenshot_fullscreen.png" alt="MIRU full interface" width="360">
+  <img src="https://img.shields.io/badge/Tauri-2-24C8D8?style=flat-square&logo=tauri&logoColor=white" alt="Tauri 2">
+  <img src="https://img.shields.io/badge/Rust-backend-CE6B43?style=flat-square&logo=rust&logoColor=white" alt="Rust">
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 18">
+  <img src="https://img.shields.io/badge/TypeScript-frontend-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
 </p>
 
-Browse a unified feed without juggling tabs or websites. Open posts, inspect tags and move between sources in a consistent interface.
+<p align="center">
+  <a href="https://github.com/z3lc/MIRU/releases">releases</a> ·
+  <a href="https://github.com/z3lc/MIRU-SERVER">server</a> ·
+  <a href="https://github.com/z3lc/MIRU/issues">issues</a>
+</p>
 
-- Search across built-in booru and wallpaper providers.
-- Browse a discovery feed and posts from followed artists.
-- View post details, ratings, tags and source information.
-- Keep up to 12 independent search tabs, each with its own query and state.
+> **A quick note on AI-assisted development**
+>
+> AI tools have been used during MIRU's development. They're part of the toolbox, not the person steering it. The ideas, design decisions, review, testing and responsibility for the project remain human.
+>
+> I know AI-assisted code isn't for everyone, so I'd rather be upfront about it and let you make your own call.
+
+<h2 align="center">• about •</h2>
+
+MIRU brings image boards, wallpaper sources and your personal collection into one app. Search across providers, find artists, save posts for offline viewing and keep your library in sync with a server you control.
+
+The interface uses **Material 3 Expressive**, with animated details, tactile surfaces and a layout that adapts across desktop and mobile. It's meant to feel like an app, not a stack of websites wearing a trench coat.
 
 <table>
   <tr>
@@ -43,63 +46,56 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
       <img src="assets/screenshot_search.png" alt="MIRU search interface" width="280">
     </td>
     <td width="58%" valign="middle">
-      <p>Search enabled providers together or focus on a single source. MIRU understands booru-style tag queries and offers autocomplete and provider-aware suggestions where supported.</p>
+      <strong>find your next favourite</strong>
+      <p>Search providers together or narrow things down to one source. Booru-style queries, suggestions and autocomplete help get you where you're going.</p>
       <ul>
+        <li>Multiple independent search tabs</li>
         <li>Tag categories and suggestions</li>
-        <li>Independent search tabs and pagination</li>
-        <li>Recent searches</li>
-        <li>Reverse Image Search through IQDB</li>
+        <li>Recent searches and pagination</li>
+        <li>Reverse image search through IQDB</li>
       </ul>
     </td>
   </tr>
-</table>
-
-<table>
   <tr>
     <td width="58%" valign="middle">
-      <p>Keep the artists and posts you care about close. Favourites can be stored for offline viewing, while saved-post tracking helps avoid duplicate downloads and uploads.</p>
+      <strong>your collection, your way</strong>
+      <p>Keep posts and artists close, organise them into collections and take favourites offline. Pair a MIRU Server when you want your library to follow you between devices.</p>
       <ul>
-        <li>Offline favourites and downloads</li>
-        <li>User-created collections, synced across paired devices</li>
+        <li>Encrypted offline favourites and downloads</li>
+        <li>User-created, synced collections</li>
         <li>Followed artists and the For You feed</li>
-        <li>PhotoPrism uploads</li>
-        <li>Optional sync with your own MIRU Server</li>
+        <li>PhotoPrism uploads and saved-post tracking</li>
       </ul>
     </td>
     <td width="42%" valign="middle">
       <img src="assets/screenshot_sidebar.png" alt="MIRU navigation and library sidebar" width="280">
     </td>
   </tr>
-</table>
-
-<table>
   <tr>
     <td width="42%" valign="middle">
       <img src="assets/screenshot_pin.png" alt="MIRU PIN and security screen" width="280">
     </td>
     <td width="58%" valign="middle">
-      <p>MIRU is local-first. Sensitive credentials and encryption keys use your operating system's secure credential store.</p>
+      <strong>private by default</strong>
+      <p>MIRU is local-first. Your keys stay on your device and sensitive data is protected rather than casually left lying around.</p>
       <ul>
         <li>AES-256-GCM encrypted favourite media and metadata</li>
         <li>Device-held encryption keys</li>
-        <li>Secure storage for provider credentials and tunnel configurations</li>
+        <li>Secure credential storage</li>
         <li>No central MIRU account or mandatory cloud</li>
       </ul>
     </td>
   </tr>
-</table>
-
-<table>
   <tr>
     <td width="58%" valign="middle">
-      <p>Fine-tune the look, content and behaviour of MIRU. Provider-specific options and known limitations are available where you need them.</p>
+      <strong>make it yours</strong>
+      <p>Tweak the look, content and behaviour without having to fight the interface.</p>
       <ul>
         <li>Light, dark and OLED themes</li>
         <li>Content ratings and tag blacklist</li>
         <li>Gallery density, image quality and reduced motion</li>
         <li>Wallpaper backgrounds and dimming</li>
-        <li>Source and provider settings</li>
-        <li>Optional text removal with local background fill</li>
+        <li>Provider settings and optional text removal</li>
       </ul>
     </td>
     <td width="42%" valign="middle">
@@ -108,113 +104,78 @@ Browse a unified feed without juggling tabs or websites. Open posts, inspect tag
   </tr>
 </table>
 
-<p align="center"><strong>Providers Currently Available:</strong></p>
-<table align="center">
-  <tr>
-    <td width="50%" valign="top">
-      <ul>
-        <li>Anime-Pictures.net</li>
-        <li>Bing Wallpapers</li>
-        <li>Danbooru</li>
-        <li>Derpibooru</li>
-        <li>e621</li>
-        <li>e926</li>
-        <li>Gelbooru</li>
-        <li>Genboard</li>
-        <li>HypnoHub</li>
-        <li>IIBooru</li>
-        <li>Konachan</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <ul>
-        <li>Ponybooru</li>
-        <li>Rule34</li>
-        <li>Safebooru</li>
-        <li>Sakugabooru</li>
-        <li>TBIB</li>
-        <li>Twibooru</li>
-        <li>Wallhaven</li>
-        <li>Wallpaper Engine</li>
-        <li>Xbooru</li>
-        <li>Yande.re</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+**Sources in the mix**
 
-<p align="center">
-  <img src="assets/screenshot_desktop.png" alt="MIRU running on desktop" width="820">
-</p>
+Anime-Pictures.net · Bing Wallpapers · Danbooru · Derpibooru · e621 · e926 · Gelbooru · Genboard · HypnoHub · IIBooru · Konachan · Ponybooru · Rule34 · Safebooru · Sakugabooru · TBIB · Twibooru · Wallhaven · Wallpaper Engine · Xbooru · Yande.re
 
-MIRU is built with Tauri 2, Rust and React, with platform-aware features rather than a one-size-fits-all experience.
+Provider availability and features can vary by platform. Some sources may need extra configuration or age verification.
+
+**Where it runs**
 
 - **Linux and Windows:** native desktop app, optional Cloudflare WARP routing through Aether, and built-in WireGuard using BoringTun.
-- **Android:** native Android APK for ARM64 (arm64-v8a) devices, with built-in WireGuard support.
+- **Android:** native ARM64 APK with built-in WireGuard support.
 - **iOS:** iPhone and iPad builds distributed as unsigned IPAs for sideloading.
-- **Self-hosted sync:** pair your own MIRU Server and sync collections, favourites, artists, settings, searches and more.
+- **Self-hosted sync:** pair [MIRU Server](https://github.com/z3lc/MIRU-SERVER) to sync collections, favourites, artists, settings and more.
 - **Wallpaper Engine:** browse Steam Workshop wallpapers; desktop downloads support original video files.
 - **Custom sources:** add compatible provider configs without rebuilding the app.
 
-Some integrations and provider capabilities vary by platform. See Settings → Sources for provider-specific requirements.
+<details>
+  <summary><strong>Build it yourself</strong></summary>
 
-## How to build
+  **Requirements:** Node.js 20.19+ or 22.12+, npm, Rust and the platform prerequisites for Tauri 2.
 
-**Requirements:** Node.js 20.19+ or 22.12+, npm, Rust and the platform prerequisites for Tauri 2.
+  ```sh
+  git clone https://github.com/z3lc/MIRU.git
+  cd MIRU
+  npm ci
+  npm run tauri -- dev
+  ```
 
-```sh
-git clone https://github.com/z3lc/MIRU.git
-cd MIRU
-npm ci
-npm run tauri -- dev
-```
+  Build a production app with:
 
-Build a production app:
+  ```sh
+  npm run tauri -- build
+  ```
 
-```sh
-npm run tauri -- build
-```
+  For Android, install Android Studio, the Android SDK and NDK, and Java 17:
 
-For Android, install Android Studio, the Android SDK and NDK, and Java 17. Initialise and build the ARM64 APK:
+  ```sh
+  npm run tauri -- android init
+  npm run tauri -- android build --apk --target aarch64
+  ```
 
-```sh
-npm run tauri -- android init
-npm run tauri -- android build --apk --target aarch64
-```
+  Windows builds need the MSVC toolchain, Visual Studio Build Tools with the C++ workload and the WebView2 Runtime. Fetch the verified Aether sidecar with `./src-tauri/binaries/fetch-aether.ps1` before building.
 
-For Windows, install the MSVC toolchain, Visual Studio Build Tools with the C++ workload and the WebView2 Runtime. Fetch the verified Aether sidecar before running:
+  See the [Tauri documentation](https://v2.tauri.app/) for platform prerequisites and [Releases](https://github.com/z3lc/MIRU/releases) for builds and iOS sideloading notes.
+</details>
 
-```powershell
-./src-tauri/binaries/fetch-aether.ps1
-npm ci
-npm run tauri -- dev
-```
+<h2 align="center">• stonks •</h2>
 
-For detailed platform prerequisites and iOS sideloading instructions, see the [Tauri documentation](https://v2.tauri.app/) and the [GitHub Releases](https://github.com/z3lc/MIRU/releases) page.
+A little star appreciation chart. If you've found MIRU useful, a ⭐ is always appreciated.
 
-## Third-party software
+<p align="center">
+  <a href="https://star-history.com/#z3lc/MIRU&Date">
+    <img src="https://api.star-history.com/svg?repos=z3lc/MIRU&type=Date" alt="MIRU GitHub stars over time" width="720">
+  </a>
+</p>
 
-MIRU is an independent project and is not affiliated with its integrated services.
+<h2 align="center">• licenses •</h2>
 
-The optional desktop WARP integration uses [Aether](https://github.com/CluvexStudio/Aether), licensed under AGPL-3.0-only. Aether is bundled with Linux and Windows builds; it is not included or available on Android or iOS. Third-party Aether notices are included in src-tauri/resources/aether/LICENSES/.
+MIRU is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). Forks and modifications are welcome under its terms. The separate [MIRU-SERVER](https://github.com/z3lc/MIRU-SERVER) project is licensed under 0BSD.
 
-MIRU bundles **Google Sans Flex** and **Roboto Flex** under the SIL Open Font License 1.1. Their licence texts and copyright notices are included alongside the font files in src/assets/fonts/GOOGLE-SANS-FLEX-OFL.txt and src/assets/fonts/ROBOTO-FLEX-OFL.txt.
+**Third-party software**
 
-MIRU also bundles **Material Symbols Rounded** by Google under the Apache License 2.0; its licence is included at src/assets/fonts/LICENSE.
+- **Aether:** the optional desktop WARP integration uses [Aether](https://github.com/CluvexStudio/Aether), licensed under AGPL-3.0-only. It's bundled with Linux and Windows builds, and isn't included or available on Android or iOS. Notices are in `src-tauri/resources/aether/LICENSES/`.
+- **Google Sans Flex** and **Roboto Flex:** bundled under the SIL Open Font License 1.1. Licence texts and copyright notices are alongside the fonts in `src/assets/fonts/`.
+- **Material Symbols Rounded:** bundled under Apache License 2.0. The licence is at `src/assets/fonts/LICENSE`.
+- **Wavy Slider:** [mahozad/wavy-slider](https://github.com/mahozad/wavy-slider), included under Apache License 2.0 with its notice in `THIRD_PARTY_LICENSES/`.
+- **MICL:** included under its MIT licence with its notice in `THIRD_PARTY_LICENSES/`.
 
+MIRU is independent and isn't affiliated with Google, the font authors or the integrated services. Image-board providers, IQDB, PhotoPrism, Steam Workshop and user-operated WireGuard endpoints each have their own terms and policies. See [TRADEMARKS.md](TRADEMARKS.md) for project branding guidelines.
 
-MIRU is independent and is not affiliated with Google or the font authors. MIRU also integrates with independent image-board providers, IQDB, PhotoPrism, Steam Workshop and user-operated WireGuard endpoints. Each service remains subject to its own terms and policies.
-
-## License
-
-MIRU is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). Forks and modifications are welcome under its terms.
-
-The separate [MIRU-SERVER](https://github.com/z3lc/MIRU-SERVER) implementation is licensed under 0BSD and can be reused independently. See [TRADEMARKS.md](TRADEMARKS.md) for project branding guidelines.
-
-## Links
-
-- **Source:** [github.com/z3lc/MIRU](https://github.com/z3lc/MIRU)
-- **Releases:** [Download MIRU](https://github.com/z3lc/MIRU/releases)
-- **Server:** [MIRU-SERVER](https://github.com/z3lc/MIRU-SERVER)
-- **Issues and feedback:** [GitHub Issues](https://github.com/z3lc/MIRU/issues)
-- **Custom booru sources:** [Provider configuration guide](src/boorus/README.md)
+<p align="center">
+  <a href="https://github.com/z3lc/MIRU">source</a> ·
+  <a href="https://github.com/z3lc/MIRU/releases">downloads</a> ·
+  <a href="https://github.com/z3lc/MIRU-SERVER">MIRU Server</a> ·
+  <a href="https://github.com/z3lc/MIRU/issues">feedback</a>
+</p>
