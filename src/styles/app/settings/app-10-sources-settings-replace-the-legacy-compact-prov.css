@@ -109,6 +109,44 @@
   color: var(--md-on-surface, var(--ink));
   font-size: 13px;
 }
+.app .source-config .md-field .source-secret-input > button,
+.app .source-config .md-field .source-secret-input > button:hover,
+.app .source-config .md-field .source-secret-input > button:focus,
+.app .source-config .md-field .source-secret-input > button:active {
+  transform: translateY(-50%) !important;
+  transform-origin: center !important;
+  transition: none !important;
+  animation: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+.app .settings-page .settings-card .source-config .md-field .source-secret-input > button.source-secret-toggle,
+.app .settings-page .settings-card .source-config .md-field .source-secret-input > button.source-secret-toggle:hover,
+.app .settings-page .settings-card .source-config .md-field .source-secret-input > button.source-secret-toggle:focus,
+.app .settings-page .settings-card .source-config .md-field .source-secret-input > button.source-secret-toggle:focus-visible,
+.app .settings-page .settings-card .source-config .md-field .source-secret-input > button.source-secret-toggle:active {
+  transform: translateY(-50%) !important;
+  transition: none !important;
+  animation: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  scale: none !important;
+}
+.app .settings-page .settings-card .source-config .md-field .source-secret-input > button.source-secret-toggle::before,
+.app .settings-page .settings-card .source-config .md-field .source-secret-input > button.source-secret-toggle::after,
+.app .settings-page .settings-card .source-config .md-field .source-secret-input > button.source-secret-toggle:hover::before,
+.app .settings-page .settings-card .source-config .md-field .source-secret-input > button.source-secret-toggle:hover::after {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+.app .settings-page .settings-card .source-config .md-field .source-secret-input > button.source-secret-toggle:hover {
+  border-color: var(--md-outline-variant, var(--line)) !important;
+  background: var(--md-surface-container-high, var(--surface-high)) !important;
+  color: var(--md-on-surface, var(--ink)) !important;
+}
 .source-config-actions {
   gap: 8px;
   margin-top: 14px;

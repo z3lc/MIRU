@@ -73,7 +73,7 @@ function SourceConfig({ name, settings, updateSettings, info }: { name: string; 
     </div>}
     <div className="source-config-fields">{fields.map(field => <label className="md-field md-field--filled" key={field}><span className="md-field__label">{LABELS[field] ?? field}{requiredFields.includes(field) && " · Required"}</span>
       <span className="source-secret-input"><input type={(field === "apiKey" || field === "password") && !shown[field] ? "password" : "text"} autoComplete="off" value={values[field] ?? ""} onChange={event => setValues(current => ({ ...current, [field]: event.target.value }))} placeholder={saved ? "Saved securely · enter to replace" : `Enter ${LABELS[field] ?? field}`} />
-      {(field === "apiKey" || field === "password") && <button type="button" onClick={() => setShown(current => ({ ...current, [field]: !current[field] }))}>{shown[field] ? "Hide" : "Show"}</button>}</span>
+      {(field === "apiKey" || field === "password") && <button className="source-secret-toggle" type="button" onClick={() => setShown(current => ({ ...current, [field]: !current[field] }))}>{shown[field] ? "Hide" : "Show"}</button>}</span>
     </label>)}</div>
     <div className="source-config-actions"><button disabled={busy || !Object.values(values).some(Boolean)} onClick={save}>Save</button><button disabled={busy} onClick={test}>Test connection</button>{saved && <button disabled={busy} onClick={clear}>Clear</button>}
       {saved && <small>Credentials saved</small>}{status && <small className={`source-status ${status.startsWith("Error:") ? "is-error" : ""}`}>{status}</small>}</div>

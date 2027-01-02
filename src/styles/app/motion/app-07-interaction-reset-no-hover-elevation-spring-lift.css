@@ -6,7 +6,7 @@
   transition-duration: 150ms !important;
   transition-timing-function: ease !important;
 }
-.app button:hover:not(:disabled),
+.app button:hover:not(:disabled):not(.source-secret-toggle),
 .app a:hover,
 .app [role="button"]:hover {
   transform: none !important;
@@ -14,7 +14,7 @@
   filter: none !important;
   animation: none !important;
 }
-.app button:active:not(:disabled),
+.app button:active:not(:disabled):not(.source-secret-toggle),
 .app a:active,
 .app [role="button"]:active {
   transform: none !important;
