@@ -226,14 +226,19 @@ async fn serve<R: Runtime>(
         } else {
             client.get(url.clone())
         };
-        let remote = match builder
-            .header(
-                header::ACCEPT,
-                "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-            )
-            .send()
-            .await
-        {
+        let builder = builder.header(
+            header::ACCEPT,
+            "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        );
+        // Gelbooru's image CDN rejects hotlinked requests unless they carry
+        // the site's own origin as the referrer. Apply this on every redirect
+        // hop so imgN.gelbooru.com receives it as well.
+        let builder = if is_gelbooru_host(url.host_str().unwrap_or_default()) {
+            builder.header(header::REFERER, "https://gelbooru.com/")
+        } else {
+            builder
+        };
+        let remote = match builder.send().await {
             Ok(response) => response,
             Err(error) => {
                 eprintln!(
@@ -330,6 +335,11 @@ async fn serve<R: Runtime>(
         );
     }
     response(StatusCode::BAD_GATEWAY, "text/plain", Vec::new())
+}
+
+fn is_gelbooru_host(host: &str) -> bool {
+    host.eq_ignore_ascii_case("gelbooru.com")
+        || host.to_ascii_lowercase().ends_with(".gelbooru.com")
 }
 
 pub fn permitted_url(url: &reqwest::Url) -> bool {
@@ -623,6 +633,16 @@ mod tests {
         assert!(!permitted_url(
             &reqwest::Url::parse("https://files.yande.re:444/image.jpg").unwrap()
         ));
+    }
+
+    #[test]
+    fn gelbooru_hosts_receive_the_required_site_referrer() {
+        assert!(is_gelbooru_host("gelbooru.com"));
+        assert!(is_gelbooru_host("img1.gelbooru.com"));
+        assert!(is_gelbooru_host("img10.gelbooru.com"));
+        assert!(!is_gelbooru_host("notgelbooru.com"));
+        assert!(!is_gelbooru_host("gelbooru.com.example.org"));
+        assert!(!is_gelbooru_host("example.org"));
     }
 
     #[test]
