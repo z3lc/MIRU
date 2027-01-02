@@ -37,6 +37,8 @@ pub(crate) struct BooruConfig {
     pub media_hosts: Vec<String>,
     #[serde(default)]
     pub capabilities: Vec<String>,
+    #[serde(default)]
+    pub rating_map: HashMap<String, String>,
 }
 
 fn default_auth() -> String {
@@ -114,6 +116,10 @@ const BUILT_INS: &[&str] = &[
 
 fn normalize_config(config: &mut BooruConfig) {
     config.base_url = config.base_url.trim_end_matches('/').to_string();
+    config.rating_map = std::mem::take(&mut config.rating_map)
+        .into_iter()
+        .map(|(alias, level)| (alias.trim().to_lowercase(), level.trim().to_lowercase()))
+        .collect();
     let declared = [
         (config.user_needed, "username"),
         (config.user_id_needed, "userId"),
@@ -192,6 +198,19 @@ fn validate(config: &BooruConfig) -> Result<(), String> {
             | "anime_pictures"
     ) {
         return Err(format!("{} uses an unsupported adapter.", config.name));
+    }
+    for (alias, level) in &config.rating_map {
+        if alias.is_empty()
+            || !matches!(
+                level.as_str(),
+                "general" | "sensitive" | "questionable" | "explicit"
+            )
+        {
+            return Err(format!(
+                "{} has an invalid rating_map entry for '{}'.",
+                config.name, alias
+            ));
+        }
     }
     if !(1..=100).contains(&config.page_size) {
         return Err(format!(
@@ -408,6 +427,36 @@ pub(crate) fn load(source: &str, custom_dir: Option<&Path>) -> Result<BooruConfi
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn built_in_rating_maps_use_only_the_four_canonical_levels() {
+        for config in list(None).unwrap() {
+            for level in config.rating_map.values() {
+                assert!(
+                    matches!(
+                        level.as_str(),
+                        "general" | "sensitive" | "questionable" | "explicit"
+                    ),
+                    "{} has invalid rating level {}",
+                    config.name,
+                    level
+                );
+            }
+            if matches!(config.adapter.as_str(), "bing" | "steam") {
+                assert!(
+                    config.rating_map.is_empty(),
+                    "{} should not claim rating support",
+                    config.name
+                );
+            } else {
+                assert!(
+                    !config.rating_map.is_empty(),
+                    "{} is missing its provider rating map",
+                    config.name
+                );
+            }
+        }
+    }
 
     #[test]
     fn built_in_capabilities_are_declared_by_each_provider_config() {

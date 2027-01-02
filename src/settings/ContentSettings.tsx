@@ -1,9 +1,24 @@
+import { useState } from "react";
 import type { Settings } from "../types/settings";
 import { SettingRow } from "../components/SettingRow";
+import "./ContentSettings.css";
 
-type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) => void; tagInput: string; setTagInput: (value:string)=>void; addBlacklistedTag: ()=>void; removeBlacklistedTag: (tag:string)=>void; setNsfwPrompt: (value:boolean)=>void; };
+type Props = { settings: Settings; updateSettings: (patch: Partial<Settings>) => void; setNsfwPrompt: (value:boolean)=>void; };
 
-export function ContentSettings({ settings, updateSettings, tagInput, setTagInput, addBlacklistedTag, removeBlacklistedTag, setNsfwPrompt }: Props) {
+const RATING_OPTIONS: Array<{ value: Settings["ratingPreference"]; label: string; icon: string }> = [
+  { value: "general", label: "General", icon: "shield" },
+  { value: "sensitive", label: "Sensitive", icon: "visibility" },
+  { value: "questionable", label: "Questionable", icon: "warning" },
+  { value: "explicit", label: "Explicit", icon: "18_up_rating" },
+];
+
+export function ContentSettings({ settings, updateSettings, setNsfwPrompt }: Props) {
+  const [ratingMenuOpen, setRatingMenuOpen] = useState(false);
+  const selectedRating = RATING_OPTIONS.find(option => option.value === settings.ratingPreference) ?? RATING_OPTIONS[0];
+  const chooseRating = (value: Settings["ratingPreference"]) => {
+    if (value === "explicit" && settings.ratingPreference !== "explicit") setNsfwPrompt(true);
+    else updateSettings({ ratingPreference: value, nsfw: value !== "general" });
+  };
   return (
 <>
 
@@ -23,68 +38,48 @@ export function ContentSettings({ settings, updateSettings, tagInput, setTagInpu
 
                 <section className="settings-card">
                   <h2>Rating preferences</h2>
-                  <SettingRow
-                    title="Enable NSFW posts"
-                    description="Allow adult-rated content in search results."
-                    checked={settings.nsfw}
-                    onChange={value => {
-                      if (value) setNsfwPrompt(true);
-                      else updateSettings({ nsfw: false });
-                    }}
-                  />
-
-                  {settings.nsfw && (
-                    <div className="content-warning" role="note">
-                      <span className="content-warning-icon miru-symbol" aria-hidden="true">info</span>
-                      <span>
-                        Adult content is enabled. Source rating systems may differ,
-                        so some posts may not be classified consistently.
-                      </span>
+                  <p className="settings-description">Choose the highest content rating MIRU should show. Providers with their own rating systems are translated into these four levels.</p>
+                  <div className="rating-preference-field">
+                    <span className="rating-preference-label">Maximum rating</span>
+                    <div className="gallery-sort-control dns-provider-control rating-preference-control" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setRatingMenuOpen(false); }} onKeyDown={event => { if (event.key === "Escape") setRatingMenuOpen(false); }}>
+                      <button
+                        type="button"
+                        className="gallery-sort-trigger"
+                        aria-label={`Maximum rating: ${selectedRating.label}`}
+                        aria-expanded={ratingMenuOpen}
+                        onClick={() => setRatingMenuOpen(current => !current)}
+                      >
+                        <span className="miru-symbol" aria-hidden="true">{selectedRating.icon}</span>
+                        <span className="gallery-sort-trigger-label">{selectedRating.label}</span>
+                        <span className={`miru-symbol gallery-sort-chevron ${ratingMenuOpen ? "open" : ""}`} aria-hidden="true">expand_more</span>
+                      </button>
+                      {ratingMenuOpen && (
+                        <div className="gallery-sort-menu dns-provider-menu" role="menu" aria-label="Maximum content rating">
+                          <span
+                            className="gallery-sort-indicator"
+                            aria-hidden="true"
+                            style={{ transform: `translateY(${RATING_OPTIONS.findIndex(option => option.value === settings.ratingPreference) * 44}px)` }}
+                          />
+                          {RATING_OPTIONS.map(option => (
+                            <button
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={settings.ratingPreference === option.value}
+                              className={settings.ratingPreference === option.value ? "selected" : ""}
+                              key={option.value}
+                              onClick={() => chooseRating(option.value)}
+                            >
+                              <span className="miru-symbol" aria-hidden="true">{option.icon}</span>
+                              <span>{option.label}</span>
+                              {settings.ratingPreference === option.value && <span className="miru-symbol gallery-sort-check" aria-hidden="true">check</span>}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  )}
+                  </div>
                 </section>
 
-                <section className="settings-card">
-                  <h2>Tag blacklist</h2>
-
-                  <div className="blacklist-input">
-                    <label className="md-field md-field--filled"><span className="md-field__label">Tag to block</span>
-                    <input
-                      value={tagInput}
-                      onChange={event => setTagInput(event.target.value)}
-                      onKeyDown={event => {
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          addBlacklistedTag();
-                        }
-                      }}
-                      placeholder="Add a tag..."
-                    />
-                    </label>
-
-                    <button
-                      disabled={!tagInput.trim()}
-                      onClick={addBlacklistedTag}
-                    >
-                      Add
-                    </button>
-                  </div>
-
-                  <div className="blacklist-tags">
-                    {settings.blacklistedTags.map(tag => (
-                      <span className="search-tag blacklist-tag" key={tag}>
-                        {tag}
-                        <button type="button" className="search-tag-remove" aria-label={`Remove ${tag} from blacklist`} title="Remove tag" onClick={() => removeBlacklistedTag(tag)}>
-                          <span className="miru-symbol" aria-hidden="true">close</span>
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-
-                  {settings.blacklistedTags.length === 0 && (
-                    <small className="blacklist-empty">No tags blocked.</small>
-                  )}
-                </section>
               </>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { version as packageVersion } from "../../package.json";
 
 type GitHubRelease = {
@@ -19,7 +20,7 @@ function compareVersions(a: string, b: string) {
   return 0;
 }
 
-export function UpdateSettings() {
+export function UpdateSettings({ networkInitialised }: { networkInitialised: boolean }) {
   const [release, setRelease] = useState<GitHubRelease | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -28,26 +29,22 @@ export function UpdateSettings() {
   const currentVersion = spoofVersion || packageVersion;
 
   const checkForUpdates = async () => {
+    if (!networkInitialised) return;
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("https://api.github.com/repos/z3lc/MIRU/releases/latest", {
-        headers: { Accept: "application/vnd.github+json" },
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error(response.status === 404 ? "No published stable release was found." : `GitHub returned HTTP ${response.status}.`);
-      const data = await response.json() as GitHubRelease;
+      const data = await invoke<GitHubRelease>("latest_github_release");
       if (!data.tag_name) throw new Error("GitHub returned an invalid release record.");
       setRelease(data);
       setCheckedAt(new Date());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Couldn't reach GitHub. Check your connection and try again.");
+      setError(cause instanceof Error ? cause.message : typeof cause === "string" ? cause : "Couldn't reach GitHub. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { void checkForUpdates(); }, []);
+  useEffect(() => { if (networkInitialised) void checkForUpdates(); }, [networkInitialised]);
 
   const comparison = useMemo(() => release ? compareVersions(currentVersion, release.tag_name) : 0, [currentVersion, release]);
   const releaseNotes = (release?.body || "No release notes were provided for this version.")
@@ -66,7 +63,7 @@ export function UpdateSettings() {
           <h2>Updates</h2>
           <p>See whether you're running the latest version of MIRU.</p>
         </div>
-        <button className="update-refresh-button" onClick={() => void checkForUpdates()} disabled={loading} title="Check again">
+        <button className="update-refresh-button" onClick={() => void checkForUpdates()} disabled={loading || !networkInitialised} title="Check again">
           <span className={`miru-symbol ${loading ? "update-spinning" : ""}`} aria-hidden="true">refresh</span>
           Check
         </button>

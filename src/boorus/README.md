@@ -76,6 +76,9 @@ gallery source selector after the next app restart.
 - `rate_limit_ms`: minimum spacing between requests to this provider (default 500 ms).
 - `referer`: send the provider's own origin as the Referer header.
 - `media_hosts`: optional exact HTTPS CDN hostnames allowed to serve media. The configured `url` host is automatically trusted.
+- `rating_map`: optional object mapping raw API rating values or rating tags to `general`, `sensitive`, `questionable`, or `explicit`. Keys are case-insensitive. For tag-based APIs, MIRU checks every mapped rating tag and uses the highest severity. Unknown values are hidden rather than assumed safe. Omit this field when the provider has no usable rating metadata.
+
+Example: `"rating_map": { "g": "general", "s": "sensitive", "q": "questionable", "e": "explicit" }`. For a three-level provider, map its safe value to `general`, its middle value to `questionable`, and its explicit value to `explicit`. Custom sites can use any raw aliases they need, for example `"rating_map": { "clean": "general", "mature": "sensitive", "adult": "explicit" }`.
 
 Credentials are stored in the operating system's secure credential store, not
 inside the config file. Built-in names cannot be overridden by custom configs.

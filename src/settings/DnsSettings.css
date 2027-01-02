@@ -1,0 +1,177 @@
+.dns-card { display: flex; flex-direction: column; gap: 15px; }
+.dns-intro { margin: -4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.dns-provider-row { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(180px, .7fr) minmax(0, 1.3fr); align-items: end; gap: 16px; }
+.dns-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.dns-field > span, .dns-values > div > span { color: var(--subtle); font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.dns-provider-control { z-index: 1; width: 100%; }
+.dns-provider-control .gallery-sort-trigger { width: 100%; justify-content: flex-start; }
+.dns-provider-control .gallery-sort-trigger-label { flex: 1; }
+.app .dns-provider-control .dns-provider-menu { left: 0; right: auto; width: 100%; min-width: 220px; animation: sort-menu-in 160ms var(--ease-out) both; }
+.dns-provider-detail { display: flex; flex-direction: column; gap: 4px; padding: 0 0 3px; }
+.dns-provider-detail strong { color: var(--text); font-size: 12px; }
+.dns-provider-detail span { color: var(--muted); font-size: 11px; line-height: 1.45; }
+.dns-custom-field input { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; outline: none; background: var(--surface, rgba(255,255,255,.045)); color: var(--text); font: inherit; font-size: 12px; }
+.dns-custom-field input:focus { border-color: var(--accent-bright); }
+.dns-values { display: flex; flex-direction: column; gap: 8px; }
+.dns-values > div { display: grid; grid-template-columns: 145px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 10px; background: rgba(255,255,255,.025); }
+.dns-values code { overflow-wrap: anywhere; color: var(--text); font-size: 11px; }
+.dns-values button { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,.045); color: var(--muted); font: inherit; font-size: 10px; font-weight: 650; }
+.dns-values button:disabled { opacity: .4; }
+.dns-notice { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border: 1px solid var(--border-soft); border-radius: 10px; background: rgba(255,255,255,.025); }
+.dns-notice > span { flex: 0 0 auto; color: var(--accent-bright); font-size: 17px; }
+.dns-notice p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.dns-footnote { margin: -3px 0 0; color: var(--subtle); font-size: 10px; line-height: 1.45; }
+@media (max-width: 600px) { .dns-provider-row { grid-template-columns: 1fr; } .dns-values > div { grid-template-columns: 1fr auto; } .dns-values > div > span { grid-column: 1 / -1; } }
+.app .dns-provider-control .dns-provider-menu button:hover,
+.app .dns-provider-control .dns-provider-menu button:not(.selected):hover,
+.app .dns-provider-control .dns-provider-menu button.selected:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+.app .dns-provider-control .dns-provider-menu button:hover,
+.app .dns-provider-control .dns-provider-menu button:not(.selected):hover {
+  color: #aaa5b2 !important;
+}
+.app .dns-provider-control .dns-provider-menu button:hover > .miru-symbol,
+.app .dns-provider-control .dns-provider-menu button:not(.selected):hover > .miru-symbol {
+  color: #aaa5b2 !important;
+}
+.app .dns-provider-control .dns-provider-menu button.selected:hover,
+.app .dns-provider-control .dns-provider-menu button.selected:hover > .miru-symbol {
+  color: var(--md-on-primary, #fff) !important;
+}
+
+/* The travelling indicator is the only selected surface in this menu. */
+.app .dns-provider-control .dns-provider-menu button.selected,
+.app .dns-provider-control .dns-provider-menu button.selected:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  transition: color 150ms ease !important;
+}
+
+/* Keep the DNS picker completely neutral on hover, including the trigger. */
+.app .dns-provider-control .gallery-sort-trigger:hover,
+.app .dns-provider-control .gallery-sort-trigger:focus-visible {
+  background: var(--md-surface-container-high, var(--surface-raised)) !important;
+  background-color: var(--md-surface-container-high, var(--surface-raised)) !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+.app .dns-provider-control .dns-provider-menu button:hover,
+.app .dns-provider-control .dns-provider-menu button:focus-visible,
+.app .dns-provider-control .dns-provider-menu button:hover::before,
+.app .dns-provider-control .dns-provider-menu button:hover::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+.app .dns-provider-control .dns-provider-menu button:not(.selected):hover,
+.app .dns-provider-control .dns-provider-menu button:not(.selected):focus-visible,
+.app .dns-provider-control .dns-provider-menu button:not(.selected):hover > span {
+  color: #aaa5b2 !important;
+  -webkit-text-fill-color: #aaa5b2 !important;
+}
+.app .dns-provider-control .dns-provider-menu button.selected:hover,
+.app .dns-provider-control .dns-provider-menu button.selected:hover > span {
+  color: var(--md-on-primary, #fff) !important;
+  -webkit-text-fill-color: var(--md-on-primary, #fff) !important;
+}
+
+/* Menu rows never own a surface: the travelling indicator is the sole selection background. */
+.app .dns-provider-control .dns-provider-menu button,
+.app .dns-provider-control .dns-provider-menu button:hover,
+.app .dns-provider-control .dns-provider-menu button:focus,
+.app .dns-provider-control .dns-provider-menu button:focus-visible,
+.app .dns-provider-control .dns-provider-menu button:active,
+.app .dns-provider-control .dns-provider-menu button.selected,
+.app .dns-provider-control .dns-provider-menu button.selected:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  outline: none;
+}
+.app .dns-provider-control .dns-provider-menu button::before,
+.app .dns-provider-control .dns-provider-menu button::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Remove the global Material focus outline from these pointer-hover menu rows. */
+.app .dns-provider-control .dns-provider-menu button:hover,
+.app .dns-provider-control .dns-provider-menu button:focus,
+.app .dns-provider-control .dns-provider-menu button:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* DNS values: give the endpoint and addresses a confident Google Sans hierarchy. */
+.dns-values > div {
+  grid-template-columns: 170px minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 13px;
+}
+.dns-values > div > span {
+  color: var(--muted);
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.dns-values code {
+  color: var(--text);
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.4;
+  letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums;
+}
+.dns-values button {
+  padding: 8px 13px;
+  border-radius: 10px;
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .dns-values > div { grid-template-columns: 1fr auto; gap: 8px 12px; }
+  .dns-values > div > span { grid-column: 1 / -1; }
+  .dns-values code { font-size: 15px; }
+}
+
+/* Compact resolver timing, secondary to the provider name. */
+.app .dns-provider-control .dns-provider-menu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.dns-option-name { flex: 0 1 auto; }
+.dns-option-latency {
+  margin-left: auto;
+  color: currentColor;
+  opacity: .42;
+  font-family: "Google Sans Flex", "Roboto Flex", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+
+/* Keep the DNS provider menu above the following networking cards. */
+.dns-card { position: relative; z-index: 10; }

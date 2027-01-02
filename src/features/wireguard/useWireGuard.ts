@@ -65,16 +65,18 @@ export function useWireGuard(settings: Settings, updateSettings: (patch: Partial
     }
   }, [busy, updateSettings]);
 
-  const testConnection = useCallback(async () => {
-    if (busy || !status.connected) return;
+  const testConnection = useCallback(async (): Promise<string | null> => {
+    if (busy || !status.connected) return null;
     setBusy(true);
     try {
       const ip = await invoke<string>("wireguard_test");
       setExitIp(ip);
       setStatus(current => ({ ...current, message: `Tunnel verified. Public exit IP: ${ip}` }));
+      return ip;
     } catch (error) {
       setExitIp(null);
       setStatus(current => ({ ...current, message: `Tunnel test failed: ${String(error)}` }));
+      throw error;
     } finally {
       setBusy(false);
     }

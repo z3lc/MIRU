@@ -35,9 +35,11 @@ import { useMiruServer } from "./hooks/useMiruServer";
 import { AppearanceSettings } from "./settings/AppearanceSettings";
 import { SourcesSettings } from "./settings/SourcesSettings";
 import { ContentSettings } from "./settings/ContentSettings";
+import { TagsSettings } from "./settings/TagsSettings";
 import { PhotoPrismSettings } from "./settings/PhotoPrismSettings";
 import { WarpSettings } from "./settings/WarpSettings";
 import { WireGuardSettings } from "./settings/WireGuardSettings";
+import { DnsSettings } from "./settings/DnsSettings";
 import { SettingsLayout } from "./settings/SettingsLayout";
 import { AutomaticWallpaperMenu } from "./components/AutomaticWallpaperMenu";
 import { DeveloperSettings } from "./settings/DeveloperSettings";
@@ -59,7 +61,7 @@ function AppContent() {
   const [showDownloads, setShowDownloads] = useState(false);
   const [tagInput, setTagInput] = useState("");
 
-  const { settings, setSettings, updateSettings } = useSettings();
+  const { settings, setSettings, updateSettings, dnsInitialised } = useSettings();
   const [selected, setSelected] = useState<BooruPost | null>(null);
   const [bulkSelectedPosts, setBulkSelectedPosts] = useState<BooruPost[]>([]);
   const [selectionStackPosts, setSelectionStackPosts] = useState<BooruPost[]>([]);
@@ -72,7 +74,7 @@ function AppContent() {
   const clearSelectionForSearch = useCallback(() => { setSelected(null); clearBulkSelection(); }, [clearBulkSelection]);
   const { warpStatus, warpInitialised, warpBusy, warpTesting, warpLastTest, changeWarpEnabled, testWarpConnection } = useWarp(settings, updateSettings);
   const wireguard = useWireGuard(settings, updateSettings);
-  const networkInitialised = warpInitialised && wireguard.initialised;
+  const networkInitialised = warpInitialised && wireguard.initialised && dnsInitialised;
   const following = useFollowing();
   const search = useBooruSearch(settings, networkInitialised, warpStatus.connected, following.followedArtists, clearSelectionForSearch);
   const { query, setQuery, source, selectSource, availableSources, booruConfigs, posts, setPosts, errors, loading, page, setPage,
@@ -353,7 +355,19 @@ const warpUiMessage =
   <DownloadsPage downloads={downloads} setDownloads={setDownloads} settings={settings} />
 ) : settingsOpen ? (
   <SettingsLayout section={settingsSection} onSectionChange={setSettingsSection}>
-            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <AboutSettings logoUrl={logoUrl} />}{settingsSection === "updates" && <UpdateSettings />}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} />}{settingsSection === "sources" && <SourcesSettings availableSources={availableSources} booruConfigs={booruConfigs} settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "library" && <LibrarySettings exportLibrary={library.exportLibrary} importLibrary={library.importLibrary} />}{settingsSection === "integrations" && (
+            {settingsSection === "miru-server" && <MiruServerSettings server={miruServer} />}{settingsSection === "security" && <SecuritySettings />}{settingsSection === "about" && <AboutSettings logoUrl={logoUrl} />}{settingsSection === "updates" && <UpdateSettings networkInitialised={networkInitialised} />}{settingsSection === "developer" && <DeveloperSettings />}{settingsSection === "appearance" && <AppearanceSettings settings={settings} updateSettings={updateSettings} />}{settingsSection === "sources" && <SourcesSettings availableSources={availableSources} booruConfigs={booruConfigs} settings={settings} updateSettings={updateSettings} toggleSource={toggleSource} />}{settingsSection === "content" && <ContentSettings settings={settings} updateSettings={updateSettings} setNsfwPrompt={setNsfwPrompt} />}{settingsSection === "tags" && <TagsSettings settings={settings} updateSettings={updateSettings} tagInput={tagInput} setTagInput={setTagInput} addBlacklistedTag={addBlacklistedTag} removeBlacklistedTag={removeBlacklistedTag} />}{settingsSection === "library" && <LibrarySettings exportLibrary={library.exportLibrary} importLibrary={library.importLibrary} />}{settingsSection === "networking" && (
+  <>
+    <div className="settings-page-heading">
+      <span className="settings-eyebrow">CONNECTIONS & ROUTING</span>
+      <h1>Networking</h1>
+      <p>Manage how MIRU connects to image boards and the internet.</p>
+    </div>
+    <DnsSettings settings={settings} updateSettings={updateSettings} tunnelActive={warpStatus.connected || wireguard.status.connected} />
+    <WarpSettings settings={settings} status={warpStatus} uiStatus={warpUiStatus} uiLabel={warpUiLabel} uiMessage={warpUiMessage} initialised={warpInitialised} busy={warpBusy} testing={warpTesting} lastTest={warpLastTest} changeEnabled={changeWarpEnabled} testConnection={testWarpConnection} />
+    <WireGuardSettings settings={settings} status={wireguard.status} busy={wireguard.busy} importConfig={wireguard.importConfig} connect={wireguard.connect} disconnect={wireguard.disconnect} testConnection={wireguard.testConnection} forgetConfig={wireguard.forgetConfig} />
+  </>
+)}
+{settingsSection === "integrations" && (
   <>
     <div className="settings-page-heading">
       <span className="settings-eyebrow">CONNECT YOUR SERVICES</span>
@@ -361,8 +375,6 @@ const warpUiMessage =
       <p>Connect MIRU to the services you already use.</p>
     </div>
     <PhotoPrismSettings settings={settings} status={photoPrismStatus} password={photoPrismPassword} passwordSaved={photoPrismPasswordSaved} message={photoPrismMessage} updateSettings={updateSettings} setPassword={setPhotoPrismPassword} setStatus={setPhotoPrismStatus} setPasswordSaved={setPhotoPrismPasswordSaved} setMessage={setPhotoPrismMessage} testConnection={testPhotoPrismConnection} saveConnection={savePhotoPrismConnection} />
-    <WarpSettings settings={settings} status={warpStatus} uiStatus={warpUiStatus} uiLabel={warpUiLabel} uiMessage={warpUiMessage} initialised={warpInitialised} busy={warpBusy} testing={warpTesting} lastTest={warpLastTest} changeEnabled={changeWarpEnabled} testConnection={testWarpConnection} />
-    <WireGuardSettings settings={settings} status={wireguard.status} busy={wireguard.busy} importConfig={wireguard.importConfig} connect={wireguard.connect} disconnect={wireguard.disconnect} testConnection={wireguard.testConnection} forgetConfig={wireguard.forgetConfig} />
   </>
 )}
   </SettingsLayout>
@@ -438,7 +450,7 @@ const warpUiMessage =
               <button
                 className="primary-button"
                 onClick={() => {
-                  updateSettings({ nsfw: true });
+                  updateSettings({ nsfw: true, ratingPreference: "explicit" });
                   setNsfwPrompt(false);
                 }}
               >
@@ -471,10 +483,10 @@ const warpUiMessage =
 
 
 function PinGateScreen({ gateState, gateError, checkPin, onUnlock }: { gateState: "checking" | "locked" | "error"; gateError: string; checkPin: () => void; onUnlock: () => void }) {
-  const { settings, updateSettings } = useSettings();
+  const { settings, updateSettings, dnsInitialised } = useSettings();
   const { warpStatus, warpInitialised } = useWarp(settings, updateSettings);
   const wireguard = useWireGuard(settings, updateSettings);
-  const networkInitialised = warpInitialised && wireguard.initialised;
+  const networkInitialised = warpInitialised && wireguard.initialised && dnsInitialised;
   const { wallpaperLayers, activeWallpaperLayer } = useWallpaper(settings, networkInitialised, warpStatus.connected);
   const gateClasses = ["app", `theme-${settings.theme}`, "pin-gate-app"].join(" ");
   const gateStyle = { "--wallpaper-dim": settings.wallpaperDim / 100, "--glass-blur": `${settings.glassBlur}px` } as React.CSSProperties;

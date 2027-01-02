@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use uuid::Uuid;
 mod booru_adapters;
 mod booru_config;
+mod dns;
 mod favourites;
 mod media_proxy;
 mod photoprism_filename;
@@ -391,9 +392,58 @@ fn normalize_rating(post: &Value, source: &str) -> String {
 }
 
 fn normalize_rating_with_adapter(post: &Value, source: &str, adapter: &str) -> String {
-    let raw = first_string(post, &["rating", "purity"])
+    normalize_rating_with_map(post, source, adapter, None)
+}
+
+fn normalize_rating_with_map(
+    post: &Value,
+    source: &str,
+    adapter: &str,
+    rating_map: Option<&std::collections::HashMap<String, String>>,
+) -> String {
+    let mut raw = first_string(post, &["rating", "purity"])
         .trim()
         .to_lowercase();
+    if adapter == "anime_pictures" {
+        raw = number_value(&post["erotics"]).to_string();
+    }
+    if let Some(map) = rating_map.filter(|map| !map.is_empty()) {
+        if let Some(level) = map.get(&raw) {
+            return level.clone();
+        }
+        fn rating_rank(level: &str) -> u8 {
+            match level {
+                "general" => 0,
+                "sensitive" => 1,
+                "questionable" => 2,
+                "explicit" => 3,
+                _ => 4,
+            }
+        }
+        fn find_tag_rating(
+            value: &Value,
+            map: &std::collections::HashMap<String, String>,
+        ) -> Option<String> {
+            match value {
+                Value::String(tag) => map.get(&tag.to_lowercase()).cloned(),
+                Value::Array(values) => values
+                    .iter()
+                    .filter_map(|value| find_tag_rating(value, map))
+                    .max_by_key(|level| rating_rank(level)),
+                Value::Object(values) => values
+                    .values()
+                    .filter_map(|value| find_tag_rating(value, map))
+                    .max_by_key(|level| rating_rank(level)),
+                _ => None,
+            }
+        }
+        if let Some(level) = find_tag_rating(&post["tags"], map)
+            .or_else(|| find_tag_rating(&post["tag_string"], map))
+        {
+            return level;
+        }
+        return "unknown".into();
+    }
     if source == "Wallhaven" || adapter == "wallhaven" {
         return match raw.as_str() {
             "sfw" => "safe",
@@ -405,8 +455,9 @@ fn normalize_rating_with_adapter(post: &Value, source: &str, adapter: &str) -> S
     }
     if adapter == "danbooru" || source == "Danbooru" {
         return match raw.as_str() {
-            "g" => "safe",
-            "s" | "q" => "questionable",
+            "g" => "general",
+            "s" => "sensitive",
+            "q" => "questionable",
             "e" => "explicit",
             _ => "unknown",
         }
@@ -434,9 +485,10 @@ fn normalize_rating_with_adapter(post: &Value, source: &str, adapter: &str) -> S
         };
     }
     match raw.as_str() {
-        "g" | "s" | "safe" | "general" => "safe".into(),
-        "q" | "questionable" | "sensitive" | "suggestive" => "questionable".into(),
-        "e" | "explicit" => "explicit".into(),
+        "g" | "safe" | "general" => "general".into(),
+        "s" | "sensitive" | "suggestive" => "sensitive".into(),
+        "q" | "questionable" => "questionable".into(),
+        "e" | "explicit" | "nsfw" => "explicit".into(),
         _ => "unknown".into(),
     }
 }
@@ -466,6 +518,18 @@ fn post_url(source: &str, base: &str, id: u64, adapter: &str) -> String {
 
 fn normalize(post: &Value, source: &str, base: &str) -> Option<BooruPost> {
     normalize_with_adapter(post, source, base, "")
+}
+
+fn normalize_with_config(
+    post: &Value,
+    source: &str,
+    base: &str,
+    config: &booru_config::BooruConfig,
+) -> Option<BooruPost> {
+    let mut normalized = normalize_with_adapter(post, source, base, &config.adapter)?;
+    normalized.rating =
+        normalize_rating_with_map(post, source, &config.adapter, Some(&config.rating_map));
+    Some(normalized)
 }
 
 fn normalize_with_adapter(
@@ -1117,7 +1181,7 @@ async fn autocomplete_users(
 
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = manager.build_booru_client(&wireguard)?;
+    let client = manager.build_booru_client(&wireguard, &app.state::<dns::DnsManager>())?;
     let pattern = format!("{query}*");
     let response = client
         .get("https://danbooru.donmai.us/users.json")
@@ -1268,7 +1332,7 @@ async fn autocomplete_tags(
 
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = manager.build_booru_client(&wireguard)?;
+    let client = manager.build_booru_client(&wireguard, &app.state::<dns::DnsManager>())?;
     let mut suggestions = Vec::new();
     let provider_key = provider_rate_limit_key(&config);
     let request_key = provider_request_key(&config);
@@ -2019,7 +2083,7 @@ async fn fetch_source(
                     download_url: None,
                 });
             }
-            normalize_with_adapter(post, source, base, api_type)
+            normalize_with_config(post, source, base, &config)
         })
         .collect();
     trace_duplicate_posts(
@@ -2354,7 +2418,7 @@ async fn source_test_connection(
 
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = manager.build_booru_client(&wireguard)?;
+    let client = manager.build_booru_client(&wireguard, &app.state::<dns::DnsManager>())?;
     let mut request = client
         .get(format!("{}{}", config.base_url, config.posts_path))
         .header(
@@ -2726,7 +2790,7 @@ async fn search_boorus(
 
     // 3. Obtain the reusable WARP-aware client.
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = match manager.build_booru_client(&wireguard) {
+    let client = match manager.build_booru_client(&wireguard, &app.state::<dns::DnsManager>()) {
         Ok(client) => client,
         Err(error) => {
             return SearchResult {
@@ -2862,7 +2926,11 @@ async fn download_page_zip(
     let destination = std::path::PathBuf::from(&path);
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(90))?;
+    let client = manager.build_download_client(
+        &wireguard,
+        &app.state::<dns::DnsManager>(),
+        std::time::Duration::from_secs(90),
+    )?;
     if let Some(parent) = destination.parent() {
         std::fs::create_dir_all(parent)
             .map_err(|error| format!("Could not create destination folder: {error}"))?;
@@ -2965,6 +3033,31 @@ async fn download_page_zip(
 }
 
 #[tauri::command]
+async fn latest_github_release(app: AppHandle) -> Result<Value, String> {
+    let manager = app.state::<warp::WarpManager>();
+    let wireguard = app.state::<wireguard::WireGuardManager>();
+    let dns = app.state::<dns::DnsManager>();
+    let client =
+        manager.build_download_client(&wireguard, &dns, std::time::Duration::from_secs(15))?;
+    let response = client
+        .get("https://api.github.com/repos/z3lc/MIRU/releases/latest")
+        .header(reqwest::header::ACCEPT, "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(|error| format!("Could not reach GitHub: {error}"))?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Err("No published stable release was found.".into());
+    }
+    if !response.status().is_success() {
+        return Err(format!("GitHub returned HTTP {}.", response.status()));
+    }
+    response
+        .json::<Value>()
+        .await
+        .map_err(|error| format!("GitHub returned an invalid release record: {error}"))
+}
+
+#[tauri::command]
 async fn download_image(
     app: AppHandle,
     url: String,
@@ -3021,7 +3114,11 @@ async fn download_image(
 
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = manager.build_download_client(&wireguard, std::time::Duration::from_secs(60))?;
+    let client = manager.build_download_client(
+        &wireguard,
+        &app.state::<dns::DnsManager>(),
+        std::time::Duration::from_secs(60),
+    )?;
 
     let mut response = client
         .get(&url)
@@ -3161,8 +3258,11 @@ async fn photoprism_upload(
     let photoprism = photoprism_client(std::time::Duration::from_secs(90))?;
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let image_client =
-        manager.build_download_client(&wireguard, std::time::Duration::from_secs(90))?;
+    let image_client = manager.build_download_client(
+        &wireguard,
+        &app.state::<dns::DnsManager>(),
+        std::time::Duration::from_secs(90),
+    )?;
 
     let auth = format!("Bearer {password}");
 
@@ -3672,7 +3772,7 @@ async fn iqdb_search_bytes(
     app: AppHandle,
     image: Vec<u8>,
     filename: String,
-    nsfw: bool,
+    rating_preference: String,
 ) -> Result<IqdbSearchResult, String> {
     if image.is_empty() {
         return Err("Choose an image before searching.".into());
@@ -3699,7 +3799,7 @@ async fn iqdb_search_bytes(
 
     let manager = app.state::<warp::WarpManager>();
     let wireguard = app.state::<wireguard::WireGuardManager>();
-    let client = manager.build_booru_client(&wireguard)?;
+    let client = manager.build_booru_client(&wireguard, &app.state::<dns::DnsManager>())?;
     let response = client
         .post("https://www.iqdb.org/")
         .header(
@@ -3738,14 +3838,24 @@ async fn iqdb_search_bytes(
     let tasks = candidates.into_iter().take(20).map(|candidate| {
         let client = client.clone();
         let config_dir = config_dir.clone();
+        let max_rating = match rating_preference.as_str() {
+            "sensitive" => 1,
+            "questionable" => 2,
+            "explicit" => 3,
+            _ => 0,
+        };
+        let broad_ratings = rating_preference != "general";
         async move {
+            let rating_supported = booru_config::load(&candidate.source, config_dir.as_deref())
+                .map(|config| !config.rating_map.is_empty())
+                .unwrap_or(false);
             let result = fetch_source(
                 &client,
                 &candidate.source,
                 &format!("id:{}", candidate.id),
                 1,
                 std::collections::HashMap::new(),
-                nsfw,
+                broad_ratings,
                 config_dir.as_deref(),
             )
             .await;
@@ -3754,8 +3864,16 @@ async fn iqdb_search_bytes(
                     .posts
                     .into_iter()
                     .find(|post| {
-                        post.id.to_string() == candidate.id
-                            || post.source_id.as_deref() == Some(candidate.id.as_str())
+                        let matches_candidate = post.id.to_string() == candidate.id
+                            || post.source_id.as_deref() == Some(candidate.id.as_str());
+                        let rating = match post.rating.as_str() {
+                            "general" | "safe" => 0,
+                            "sensitive" => 1,
+                            "questionable" => 2,
+                            "explicit" => 3,
+                            _ => 4,
+                        };
+                        matches_candidate && (!rating_supported || rating <= max_rating)
                     })
                     .map(|post| IqdbPostMatch {
                         post,
@@ -3780,9 +3898,7 @@ async fn iqdb_search_bytes(
     for result in results {
         match result {
             Ok(post) => {
-                if nsfw || post.post.rating == "safe" {
-                    posts.push(post);
-                }
+                posts.push(post);
             }
             Err(error) => errors.push(error),
         }
@@ -3795,19 +3911,19 @@ async fn iqdb_search_image(
     app: AppHandle,
     image_base64: String,
     filename: String,
-    nsfw: bool,
+    rating_preference: String,
 ) -> Result<IqdbSearchResult, String> {
     let image = base64::engine::general_purpose::STANDARD
         .decode(image_base64)
         .map_err(|_| "The selected image could not be decoded.".to_string())?;
-    iqdb_search_bytes(app, image, filename, nsfw).await
+    iqdb_search_bytes(app, image, filename, rating_preference).await
 }
 
 #[tauri::command]
 async fn iqdb_search_file(
     app: AppHandle,
     path: String,
-    nsfw: bool,
+    rating_preference: String,
 ) -> Result<IqdbSearchResult, String> {
     let path = match reqwest::Url::parse(&path) {
         Ok(url) if url.scheme() == "file" => url
@@ -3828,7 +3944,7 @@ async fn iqdb_search_file(
         .and_then(|name| name.to_str())
         .unwrap_or("image-upload")
         .to_string();
-    iqdb_search_bytes(app, image, filename, nsfw).await
+    iqdb_search_bytes(app, image, filename, rating_preference).await
 }
 
 #[tauri::command]
@@ -3868,6 +3984,7 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("miru-media", media_proxy::protocol_handler)
         .register_asynchronous_uri_scheme_protocol("miru-favourite", favourites::protocol_handler)
         .manage(warp::WarpManager::default())
+        .manage(dns::DnsManager::default())
         .manage(wireguard::WireGuardManager::default())
         .manage(steam_workshop::SteamWorkshopState::default())
         .plugin(tauri_plugin_dialog::init())
@@ -3889,6 +4006,7 @@ pub fn run() {
             source_credentials_present,
             source_test_connection,
             download_image,
+            latest_github_release,
             download_page_zip,
             steam_workshop::steam_workshop_login_start,
             steam_workshop::steam_workshop_auth_status,
@@ -3907,6 +4025,7 @@ pub fn run() {
             miru_server_pair,
             miru_server_sync,
             miru_server_unpair,
+            dns::dns_set_config,
             warp::warp_start,
             warp::warp_stop,
             warp::warp_status,
@@ -4161,6 +4280,60 @@ mod source_tests {
     }
 
     #[test]
+    fn rating_maps_preserve_four_levels_and_provider_specific_aliases() {
+        let map = std::collections::HashMap::from([
+            ("g".to_string(), "general".to_string()),
+            ("s".to_string(), "sensitive".to_string()),
+            ("q".to_string(), "questionable".to_string()),
+            ("e".to_string(), "explicit".to_string()),
+        ]);
+        for (raw, expected) in [
+            ("g", "general"),
+            ("s", "sensitive"),
+            ("q", "questionable"),
+            ("e", "explicit"),
+        ] {
+            let post = serde_json::json!({"rating": raw});
+            assert_eq!(
+                normalize_rating_with_map(&post, "Custom", "danbooru", Some(&map)),
+                expected
+            );
+        }
+        let philomena = serde_json::json!({"tags": ["safe", "suggestive"]});
+        let pony_map = std::collections::HashMap::from([
+            ("safe".to_string(), "general".to_string()),
+            ("suggestive".to_string(), "sensitive".to_string()),
+            ("questionable".to_string(), "questionable".to_string()),
+            ("explicit".to_string(), "explicit".to_string()),
+        ]);
+        assert_eq!(
+            normalize_rating_with_map(&philomena, "Custom Pony", "philomena", Some(&pony_map)),
+            "sensitive"
+        );
+        let multiple = serde_json::json!({"tags": ["safe", "grimdark", "grotesque"]});
+        let extended = std::collections::HashMap::from([
+            ("safe".to_string(), "general".to_string()),
+            ("grimdark".to_string(), "questionable".to_string()),
+            ("grotesque".to_string(), "explicit".to_string()),
+        ]);
+        assert_eq!(
+            normalize_rating_with_map(&multiple, "Custom Pony", "philomena", Some(&extended)),
+            "explicit"
+        );
+        let custom =
+            std::collections::HashMap::from([("clean".to_string(), "general".to_string())]);
+        assert_eq!(
+            normalize_rating_with_map(
+                &serde_json::json!({"rating":"clean"}),
+                "Custom",
+                "moebooru",
+                Some(&custom)
+            ),
+            "general"
+        );
+    }
+
+    #[test]
     fn keeps_unknown_rating_distinct_and_maps_danbooru_sensitive() {
         let post =
             serde_json::json!({"id": 3, "file_url": "https://example.test/x.jpg", "rating": "s"});
@@ -4168,7 +4341,7 @@ mod source_tests {
             normalize(&post, "Danbooru", "https://danbooru.donmai.us")
                 .unwrap()
                 .rating,
-            "questionable"
+            "sensitive"
         );
         let unknown = serde_json::json!({"id": 4, "file_url": "https://example.test/y.jpg"});
         assert_eq!(

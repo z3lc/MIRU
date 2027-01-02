@@ -41,6 +41,7 @@ impl WarpManager {
     fn routed_client(
         &self,
         wireguard: &crate::wireguard::WireGuardManager,
+        dns: &crate::dns::DnsManager,
         timeout: std::time::Duration,
         no_redirects: bool,
     ) -> Result<Client, String> {
@@ -56,12 +57,13 @@ impl WarpManager {
         if no_redirects {
             builder = builder.redirect(Policy::none());
         }
+        let tunnel_active = proxy_url.is_some();
         if let Some(proxy_url) = proxy_url {
             let proxy = Proxy::all(proxy_url)
                 .map_err(|e| format!("Could not configure WireGuard proxy: {e}"))?;
             builder = builder.no_proxy().proxy(proxy);
         }
-        builder
+        dns.apply(builder, tunnel_active)?
             .build()
             .map_err(|e| format!("Could not create routed HTTP client: {e}"))
     }
@@ -69,23 +71,26 @@ impl WarpManager {
     pub fn build_booru_client(
         &self,
         wireguard: &crate::wireguard::WireGuardManager,
+        dns: &crate::dns::DnsManager,
     ) -> Result<Client, String> {
-        self.routed_client(wireguard, std::time::Duration::from_secs(20), false)
+        self.routed_client(wireguard, dns, std::time::Duration::from_secs(20), false)
     }
 
     pub fn build_media_client(
         &self,
         wireguard: &crate::wireguard::WireGuardManager,
+        dns: &crate::dns::DnsManager,
     ) -> Result<Client, String> {
-        self.routed_client(wireguard, std::time::Duration::from_secs(20), true)
+        self.routed_client(wireguard, dns, std::time::Duration::from_secs(20), true)
     }
 
     pub fn build_download_client(
         &self,
         wireguard: &crate::wireguard::WireGuardManager,
+        dns: &crate::dns::DnsManager,
         timeout: std::time::Duration,
     ) -> Result<Client, String> {
-        self.routed_client(wireguard, timeout, false)
+        self.routed_client(wireguard, dns, timeout, false)
     }
 }
 
