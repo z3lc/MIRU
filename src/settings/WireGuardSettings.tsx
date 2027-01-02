@@ -1,4 +1,5 @@
 import type { Settings } from "../types/settings";
+import { notifyToast } from "../lib/toast";
 import type { WireGuardStatus } from "../features/wireguard/types";
 import "./WireGuardSettings.css";
 
@@ -9,7 +10,7 @@ type Props = {
   importConfig: () => Promise<void>;
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
-  testConnection: () => Promise<void>;
+  testConnection: () => Promise<string | null>;
   forgetConfig: () => Promise<void>;
 };
 
@@ -40,6 +41,15 @@ export function WireGuardSettings({
     ready: "Ready to connect",
     empty: "Not set up",
   }[phase];
+
+  const runConnectionTest = async () => {
+    try {
+      const ip = await testConnection();
+      if (ip) notifyToast(`WireGuard is working. Public exit IP: ${ip}`, { title: "WireGuard test passed", tone: "success" });
+    } catch (error) {
+      notifyToast(`WireGuard test failed: ${String(error)}`, { title: "WireGuard test failed", tone: "error" });
+    }
+  };
 
   const message = status.message || (
     status.connected
@@ -126,7 +136,7 @@ export function WireGuardSettings({
               <span>Confirm the public IP MIRU sees on the internet.</span>
             </div>
           </div>
-          <button className="wg-button secondary" onClick={() => void testConnection()} disabled={busy}>
+          <button className="wg-button secondary" onClick={() => void runConnectionTest()} disabled={busy}>
             <span className="miru-symbol" style={{ fontSize: 15 }} aria-hidden="true">refresh</span>
             {busy ? "Checking…" : "Test connection"}
           </button>

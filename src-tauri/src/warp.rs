@@ -114,6 +114,7 @@ impl WarpManager {
     fn routed_client(
         &self,
         wireguard: &crate::wireguard::WireGuardManager,
+        dns: &crate::dns::DnsManager,
         timeout: Duration,
         no_redirects: bool,
     ) -> Result<Client, String> {
@@ -129,12 +130,13 @@ impl WarpManager {
         if no_redirects {
             builder = builder.redirect(Policy::none());
         }
+        let tunnel_active = proxy_url.is_some();
         if let Some(proxy_url) = proxy_url {
             let proxy = Proxy::all(proxy_url)
                 .map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
             builder = builder.no_proxy().proxy(proxy);
         }
-        builder
+        dns.apply(builder, tunnel_active)?
             .build()
             .map_err(|e| format!("Could not create routed HTTP client: {e}"))
     }
@@ -142,11 +144,16 @@ impl WarpManager {
     pub fn build_booru_client(
         &self,
         wireguard: &crate::wireguard::WireGuardManager,
+        dns: &crate::dns::DnsManager,
     ) -> Result<Client, String> {
         let (mode, proxy_url) = self.routing_mode(wireguard)?;
         // WireGuard binds an ephemeral local port on every start, so the
         // actual proxy URL, not merely the tunnel name, keys this client cache.
-        let cache_key = proxy_url.clone().unwrap_or_else(|| mode.clone());
+        let cache_key = format!(
+            "{}|{}",
+            proxy_url.clone().unwrap_or_else(|| mode.clone()),
+            dns.cache_key()?
+        );
         if let Ok(cache) = self.booru_client.lock() {
             if let Some((cached_mode, client)) = &*cache {
                 if *cached_mode == cache_key {
@@ -164,12 +171,14 @@ impl WarpManager {
             .timeout(Duration::from_secs(20))
             .pool_idle_timeout(Duration::from_secs(90))
             .pool_max_idle_per_host(4);
+        let tunnel_active = proxy_url.is_some();
         if let Some(proxy_url) = proxy_url {
             let proxy = Proxy::all(proxy_url)
                 .map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
             builder = builder.no_proxy().proxy(proxy);
         }
-        let client = builder
+        let client = dns
+            .apply(builder, tunnel_active)?
             .build()
             .map_err(|e| format!("Could not create booru HTTP client: {e}"))?;
         if let Ok(mut cache) = self.booru_client.lock() {
@@ -181,6 +190,7 @@ impl WarpManager {
     pub fn build_media_client(
         &self,
         wireguard: &crate::wireguard::WireGuardManager,
+        dns: &crate::dns::DnsManager,
     ) -> Result<Client, String> {
         let (_, proxy_url) = self.routing_mode(wireguard)?;
         let mut builder = Client::builder()
@@ -192,12 +202,13 @@ impl WarpManager {
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(20))
             .redirect(Policy::none());
+        let tunnel_active = proxy_url.is_some();
         if let Some(proxy_url) = proxy_url {
             let proxy = Proxy::all(proxy_url)
                 .map_err(|e| format!("Could not configure MIRU tunnel proxy: {e}"))?;
             builder = builder.no_proxy().proxy(proxy);
         }
-        builder
+        dns.apply(builder, tunnel_active)?
             .build()
             .map_err(|e| format!("Could not create media HTTP client: {e}"))
     }
@@ -205,9 +216,10 @@ impl WarpManager {
     pub fn build_download_client(
         &self,
         wireguard: &crate::wireguard::WireGuardManager,
+        dns: &crate::dns::DnsManager,
         timeout: Duration,
     ) -> Result<Client, String> {
-        self.routed_client(wireguard, timeout, false)
+        self.routed_client(wireguard, dns, timeout, false)
     }
 }
 

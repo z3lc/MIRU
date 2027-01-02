@@ -53,12 +53,12 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
         reader.onerror = () => reject(reader.error || new Error("Could not read the selected image."));
         reader.readAsDataURL(file);
       });
-      const result = await invoke<IqdbSearchResult>("iqdb_search_image", { imageBase64, filename: file.name, nsfw: settings.nsfw });
+      const result = await invoke<IqdbSearchResult>("iqdb_search_image", { imageBase64, filename: file.name, ratingPreference: settings.ratingPreference });
       applyResult(result);
     } catch (error) {
       setErrors([String(error)]); setSearched(true); setPosts([]);
     } finally { setLoading(false); }
-  }, [applyResult, settings.nsfw, setPosts]);
+  }, [applyResult, settings.ratingPreference, setPosts]);
 
   const pickFile = useCallback(async () => {
     try {
@@ -71,12 +71,12 @@ export function ReverseImageSearchPage({ settings, posts, setPosts, favourites, 
       if (typeof selected !== "string") return;
       setLoading(true); setSearched(false); setErrors([]); setMessage("");
       setFilename(selected.split(/[\\/]/).pop() || "Selected image");
-      const result = await invoke<IqdbSearchResult>("iqdb_search_file", { path: selected, nsfw: settings.nsfw });
+      const result = await invoke<IqdbSearchResult>("iqdb_search_file", { path: selected, ratingPreference: settings.ratingPreference });
       applyResult(result);
     } catch (error) {
       setErrors([String(error)]); setSearched(true); setPosts([]);
     } finally { setLoading(false); }
-  }, [applyResult, settings.nsfw, setPosts]);
+  }, [applyResult, settings.ratingPreference, setPosts]);
 
   const onDrop = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault(); setDragging(false);

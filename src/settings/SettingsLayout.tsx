@@ -6,10 +6,12 @@ const sections: { id: SettingsSection; label: string; icon: string }[] = [
   { id: "appearance", label: "Appearance", icon: "palette" },
   { id: "sources", label: "Sources", icon: "photo_library" },
   { id: "content", label: "Content", icon: "tune" },
+  { id: "tags", label: "Tags", icon: "sell" },
   { id: "library", label: "Library", icon: "collections_bookmark" },
   { id: "miru-server", label: "MIRU Server", icon: "dns" },
   { id: "security", label: "Security", icon: "shield" },
   { id: "integrations", label: "Integrations", icon: "extension" },
+  { id: "networking", label: "Networking", icon: "lan" },
   { id: "about", label: "About", icon: "info" },
   { id: "updates", label: "Updates", icon: "system_update" },
 ];

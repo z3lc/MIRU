@@ -1403,7 +1403,8 @@ mod tests {
     async fn live_steam_workshop_search_and_tag_autocomplete() {
         let warp = crate::warp::WarpManager::default();
         let wireguard = crate::wireguard::WireGuardManager::default();
-        let client = warp.build_booru_client(&wireguard).unwrap();
+        let dns = crate::dns::DnsManager::default();
+        let client = warp.build_booru_client(&wireguard, &dns).unwrap();
         let catalogue = steam_tag_catalog(&client).await.unwrap();
         assert!(
             catalogue

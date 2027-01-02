@@ -1,5 +1,5 @@
 export type Quality = "full" | "medium" | "low";
-export type SettingsSection = "appearance" | "sources" | "content" | "integrations" | "about" | "updates" | "developer" | "miru-server" | "security" | "library";
+export type SettingsSection = "appearance" | "sources" | "content" | "tags" | "integrations" | "networking" | "about" | "updates" | "developer" | "miru-server" | "security" | "library";
 export type Theme = "light" | "dark" | "oled";
 
 export type Settings = {
@@ -8,6 +8,7 @@ export type Settings = {
   sources: Record<string, boolean>;
   sourceOptions: Record<string, Record<string, string>>;
   nsfw: boolean;
+  ratingPreference: "general" | "sensitive" | "questionable" | "explicit";
   nightMode: boolean;
   nightDim: number;
   compactGallery: boolean;
@@ -15,6 +16,7 @@ export type Settings = {
   showSource: boolean;
   cacheSizeMb: number;
   blacklistedTags: string[];
+  tagAliases: Record<string, string[]>;
   wallpaperUrl: string;
   wallpaperDim: number;
   glassBlur: number;
@@ -22,6 +24,8 @@ export type Settings = {
   photoPrismUsername: string;
   warpEnabled: boolean;
   wireguardEnabled: boolean;
+  dnsProvider: string;
+  dnsCustomEndpoint: string;
   autoFavouriteSaved: boolean;
   autoFavouriteDownloaded: boolean;
   autoFavouriteCollections: boolean;

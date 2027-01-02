@@ -17,7 +17,7 @@ function randomItem<T>(items: T[]): T {
 
 function suitable(post: BooruPost): boolean {
   const rating = post.rating?.toLowerCase().trim() || "";
-  const safe = !["e", "q", "explicit", "questionable", "nsfw"].includes(rating);
+  const safe = ["general", "safe", "g"].includes(rating);
   if (!safe || post.mediaKind !== "image" || !post.imageUrl) return false;
 
   // Bing's feed supplies full-HD images but its normalised records do not

@@ -218,8 +218,9 @@ impl<'a> ProviderAdapter<'a> {
                         if nsfw {
                             options
                                 .get("purity")
+                                .filter(|value| value.as_str() != "100")
                                 .cloned()
-                                .unwrap_or_else(|| "100".into())
+                                .unwrap_or_else(|| "111".into())
                         } else {
                             "100".into()
                         },
@@ -344,6 +345,7 @@ mod tests {
             referer: false,
             media_hosts: vec![],
             capabilities: vec![],
+            rating_map: Default::default(),
         }
     }
 

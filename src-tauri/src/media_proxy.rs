@@ -208,7 +208,8 @@ async fn serve<R: Runtime>(
 
     let manager = app.state::<crate::warp::WarpManager>();
     let wireguard = app.state::<crate::wireguard::WireGuardManager>();
-    let client = match manager.build_media_client(&wireguard) {
+    let dns = app.state::<crate::dns::DnsManager>();
+    let client = match manager.build_media_client(&wireguard, &dns) {
         Ok(client) => client,
         Err(error) => {
             eprintln!(

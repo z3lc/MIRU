@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { searchBoorus, BOORU_CONFIGS, getAvailableBooruConfigs, type BooruDefinition, type BooruPost, type SearchPagination } from "../booru";
 import { postKey } from "../lib/media";
+import { expandTagAliases } from "../lib/tagAliases";
 import { isIos } from "../lib/platform";
 import type { Settings } from "../types/settings";
 
@@ -136,7 +137,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     lastSubmission.current = key;
     setValidationMessage(""); setSubmittedQuery(clean); setPage(1); setSearchRevision(revision => revision + 1);
   }, [query, source, submittedQuery, page, loading, errors.length, selectedSources.join("|")]);
-  const identity = JSON.stringify([source, selectedSources, activeQueries, showFollowing, settings.nsfw, settings.blacklistedTags, settings.cacheSizeMb, (settings.warpEnabled && !isIos()), settings.sourceOptions]);
+  const identity = JSON.stringify([source, selectedSources, activeQueries, showFollowing, settings.ratingPreference, settings.nsfw, settings.blacklistedTags, settings.tagAliases, settings.cacheSizeMb, (settings.warpEnabled && !isIos()), settings.sourceOptions]);
   const appliedIdentity = useRef(identity);
   const navigationLock = useRef(false);
   const processedRevision = useRef(0);
@@ -308,7 +309,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
       const tagCount = !showFollowing && !showForYou ? countSearchTags(submittedQuery.trim()) : 0;
       const invalidDanbooru = selectedSources.length === 1 && selectedSources[0] === "Danbooru" && tagCount > 2;
       const sourcesToSearch = selectedSources.filter(name => !(name === "Danbooru" && tagCount > 2));
-      const taskSpecs = sourcesToSearch.flatMap(name => activeQueries.map(search => ({ name, search })));
+      const taskSpecs = sourcesToSearch.flatMap(name => activeQueries.flatMap(search => expandTagAliases(search, settings.tagAliases).map(expanded => ({ name, search: expanded }))));
       if (!activeQueries.length || !activeQueries[0] || !selectedSources.length || taskSpecs.length === 0 || invalidDanbooru) {
         processedRevision.current = searchRevision;
         if (invalidDanbooru) setValidationMessage("Danbooru only supports searches with 2 or fewer tags.");
@@ -412,7 +413,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
             try {
               const result = await searchBoorus(
                 provider.source, provider.query, providerPage,
-                settings.cacheSizeMb, settings.sourceOptions, settings.nsfw
+                settings.cacheSizeMb, settings.sourceOptions, settings.ratingPreference !== "general"
               );
               if (result.errors.length > 0) {
                 provider.failed = true;
@@ -431,9 +432,11 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
                     provider.skipRawPosts--;
                     continue;
                   }
-                  if (!settings.nsfw && !["g", "s", "safe"].includes(post.rating?.toLowerCase())) {
-                    ratingFiltered++;
-                    continue;
+                  const providerConfig = booruConfigs.find(config => config.name === post.source);
+                  if (providerConfig?.rating_map) {
+                    const ratingOrder: Record<string, number> = { general: 0, safe: 0, sensitive: 1, questionable: 2, explicit: 3 };
+                    const actual = ratingOrder[post.rating?.toLowerCase() ?? "unknown"];
+                    if (actual == null || actual > ratingOrder[settings.ratingPreference]) { ratingFiltered++; continue; }
                   }
                   if (post.tags.some(tag => blacklist.has(tag.toLowerCase()))) {
                     blacklistFiltered++;
@@ -603,7 +606,7 @@ export function useBooruSearch(settings: Settings, warpInitialised: boolean, war
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
 
-  }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.nsfw, settings.blacklistedTags, settings.cacheSizeMb, settings.sourceOptions, settings.warpEnabled, showForYou, showFollowing, followedArtists.join("\\u0000"), activeQueries.join("\\u0000"), selectedSources.join("\\u0000"), warpInitialised, warpConnected, onSearchStart]);
+  }, [searchRevision, identity, submittedQuery, source, page, settings.sources, settings.ratingPreference, settings.nsfw, settings.blacklistedTags, settings.tagAliases, settings.cacheSizeMb, settings.sourceOptions, settings.warpEnabled, showForYou, showFollowing, followedArtists.join("\\u0000"), activeQueries.join("\\u0000"), selectedSources.join("\\u0000"), warpInitialised, warpConnected, onSearchStart]);
 
 
   return { query, setQuery, source, setSource, selectSource, availableSources, booruConfigs, posts, setPosts, errors, loading, page, setPage, pagination, knownPages, navigateToPage,

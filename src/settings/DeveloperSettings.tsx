@@ -62,6 +62,9 @@ export function DeveloperSettings() {
           const now = current && typeof current === "object" ? current as Record<string, unknown> : {};
           const combined = { ...old, ...now };
           if (Array.isArray(old.blacklistedTags) || Array.isArray(now.blacklistedTags)) combined.blacklistedTags = [...new Set([...(Array.isArray(now.blacklistedTags) ? now.blacklistedTags : []), ...(Array.isArray(old.blacklistedTags) ? old.blacklistedTags : [])])];
+          const oldAliases = old.tagAliases && typeof old.tagAliases === "object" ? old.tagAliases as Record<string, unknown> : {};
+          const currentAliases = now.tagAliases && typeof now.tagAliases === "object" ? now.tagAliases as Record<string, unknown> : {};
+          combined.tagAliases = Object.fromEntries([...new Set([...Object.keys(currentAliases), ...Object.keys(oldAliases)])].map(tag => [tag, [...new Set([...(Array.isArray(currentAliases[tag]) ? currentAliases[tag] as string[] : []), ...(Array.isArray(oldAliases[tag]) ? oldAliases[tag] as string[] : [])])]]));
           localStorage.setItem(key, JSON.stringify(combined));
         } else if (key === "miru-search-counts") {
           const a = current && typeof current === "object" ? current as Record<string, number> : {};
